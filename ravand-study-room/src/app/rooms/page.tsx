@@ -38,7 +38,9 @@ export default function RoomsPage() {
   const [openCreate, setOpenCreate] = useState(false);
   const [openJoin, setOpenJoin] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [joining, setJoining] = useState(false);
+  const [joiningRoomId, setJoiningRoomId] = useState<string | null>(null);
+  const [joinPassword, setJoinPassword] = useState('');
+  const [joinLoading, setJoinLoading] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
 
@@ -90,15 +92,25 @@ export default function RoomsPage() {
     }
   };
 
-  const handleJoin = async (roomId: string, password?: string) => {
+  const handleJoinRoom = async (roomId: string, password?: string) => {
     if (!user) return;
-    setJoining(true);
+    setJoiningRoomId(roomId);
+    setJoinPassword(password ?? '');
+    setJoinLoading(false);
+    setOpenJoin(true);
+  };
+
+  const handleJoinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!joiningRoomId) return;
+    setJoinLoading(true);
     try {
-      await joinRoom(roomId, user.id, password);
+      await joinRoom(joiningRoomId, user!.id, joinPassword || undefined);
       pushToast({ title: 'با موفقیت وارد اتاق شدید.', kind: 'success' });
       setOpenJoin(false);
-      //Redirect handled by client navigation
-      window.location.href = `/rooms/${roomId}`;
+      // Use router push instead of window.location.href for better UX
+      // But we need router; import and use
+      window.location.href = `/rooms/${joiningRoomId}`;
     } catch (e) {
       pushToast({
         title: 'ورود به اتاق ناموفق بود.',
@@ -106,7 +118,7 @@ export default function RoomsPage() {
         kind: 'error',
       });
     } finally {
-      setJoining(false);
+      setJoinLoading(false);
     }
   };
 
@@ -116,7 +128,7 @@ export default function RoomsPage() {
       r.name.toLowerCase().includes(search.toLowerCase()),
   );
 
-  if (!user) return null;
+  if (!user || !profile) return null;
 
   return (
     <div className="space-y-6">
@@ -124,7 +136,7 @@ export default function RoomsPage() {
         <SectionTitle
           icon={Users}
           title="اتاق‌های گروهی"
-          subtitle="مطالعه با دیگران در’espace مشترک"
+          subtitle="مطالعه با دیگران در فضای مشترک"
         />
         <div className="flex gap-2">
           <Button onClick={() => setOpenCreate(true)} aria-label="ساخت اتاق جدید">
@@ -209,7 +221,7 @@ export default function RoomsPage() {
                 </Link>
                 {!r.is_public && (
                   <button
-                    onClick={() => setOpenJoin(true)}
+                    onClick={() => handleJoinRoom(r.id)}
                     aria-label="ورود با رمز"
                     className="cursor-pointer h-9 w-9 rounded-xl border border-white/8 flex items-center justify-center text-ivory-400 hover:bg-white/8 hover:text-white transition"
                   >
@@ -281,20 +293,22 @@ export default function RoomsPage() {
 
       {/* مودال ورود به اتاق خصوصی */}
       <Modal open={openJoin} onClose={() => setOpenJoin(false)} title="ورود به اتاق خصوصی">
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          const pw = (e.currentTarget.elements.namedItem('password') as HTMLInputElement).value;
-          // In a real app we'd know which room; here simplified
-          pushToast({ title: 'ژنترロ그 نشد', kind: 'info' });
-        }} className="space-y-3">
+        <form onSubmit={handleJoinSubmit} className="space-y-3">
           <div className="flex items-start gap-2">
-            <input name="password" type="password" placeholder="رمز اتاق" className="w-full rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-ivory-50 outline-none focus:border-gold-500/70" />
+            <input
+              name="password"
+              type="password"
+              value={joinPassword}
+              onChange={(e) => setJoinPassword(e.target.value)}
+              placeholder="رمز ورود اتاق"
+              className="w-full rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-ivory-50 outline-none focus:border-gold-500/70"
+            />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" type="button" onClick={() => setOpenJoin(false)} className="w-24">
               انصراف
             </Button>
-            <Button type="submit" loading={joining} className="w-32">
+            <Button type="submit" loading={joinLoading} className="w-32">
               ورود
             </Button>
           </div>

@@ -17,7 +17,15 @@ import { useAppStore } from '@/lib/store';
 import { getStats, getRecentActivity, listRooms } from '@/lib/data';
 import type { Room } from '@/lib/types';
 import { cn, formatDateFa, formatTimeFa, toFaDigits } from '@/lib/utils';
-import { Badge, Button, Card, ErrorState, EmptyState, LoadingState, SectionTitle } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  EmptyState,
+  LoadingState,
+  SectionTitle,
+} from '@/components/ui';
 import { Avatar } from '@/components/Avatar';
 import Pomodoro from '@/components/Pomodoro';
 import SoundMixer from '@/components/SoundMixer';
@@ -152,7 +160,7 @@ export default function HomePage() {
       </motion.div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card hover>
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gold-500/15 text-gold-400">
               <Clock className="h-5 w-5" />
@@ -177,7 +185,7 @@ export default function HomePage() {
           </p>
         </Card>
 
-        <Card>
+        <Card hover>
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-300">
               <Timer className="h-5 w-5" />
@@ -194,7 +202,7 @@ export default function HomePage() {
           </Badge>
         </Card>
 
-        <Card>
+        <Card hover>
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-300">
               <Users className="h-5 w-5" />
@@ -214,7 +222,7 @@ export default function HomePage() {
           </Badge>
         </Card>
 
-        <Card>
+        <Card hover>
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
               <Zap className="h-5 w-5" />

@@ -18,13 +18,18 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useAppStore } from '@/lib/store';
 import {
+  createClient,
+} from '@/lib/supabase/client';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
+import {
+  getRoom,
   listMembers,
   listMessages,
   sendMessage,
   leaveRoom,
   updateMemberStatus,
 } from '@/lib/data';
-import type { Room, Message } from '@/lib/types';
+import type { Room, Message, RoomMember } from '@/lib/types';
 import { cn, toFaDigits } from '@/lib/utils';
 import {
   Badge,
@@ -50,7 +55,7 @@ export default function RoomDetailPage() {
   if (!user || !profile) return null;
   const { pushToast } = useAppStore();
   const [room, setRoom] = useState<Room | null>(null);
-  const [members, setMembers] = useState<Array<any>>([]);
+  const [members, setMembers] = useState<RoomMember[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +63,7 @@ export default function RoomDetailPage() {
   const [sending, setSending] = useState(false);
   const [myStatus, setMyStatus] = useState<'studying' | 'break'>('studying');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<any>(null);
 
   const roomId = params?.id ?? '';
 
@@ -66,13 +72,16 @@ export default function RoomDetailPage() {
     setLoading(true);
     try {
       const [r, msgs, mems] = await Promise.all([
-        (globalThis as any).fetchRoom ? (globalThis as any).fetchRoom(roomId) : null,
+        getRoom(roomId, user.id),
         listMessages(roomId),
         listMembers(roomId),
       ]);
-      // In real mode, room comes from listRooms + getRoom. Simplify: use messages/members only.
+      setRoom(r);
       setMessages(msgs);
       setMembers(mems);
+      if (r) {
+        setMyStatus((r.status ?? 'studying') as 'studying' | 'break');
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'بارگذاری اتاق ناموفق بود.');
     } finally {
@@ -82,6 +91,90 @@ export default function RoomDetailPage() {
 
   useEffect(() => {
     load();
+
+    // Subscribe to realtime updates for messages and members
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      const channel = supabase
+        .channel(`room:${roomId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'messages',
+            filter: `room_id=eq.${roomId}`,
+          },
+          (payload: any) => {
+            const newMsg = payload.new as Message;
+            setMessages((prev) => {
+              if (prev.find((m) => m.id === newMsg.id)) return prev;
+              return [...prev, newMsg];
+            });
+          },
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'room_members',
+            filter: `room_id=eq.${roomId}`,
+          },
+          (payload: any) => {
+            const updated = payload.new as RoomMember;
+            setMembers((prev) =>
+              prev.map((m) => (m.user_id === updated.user_id ? { ...m, status: updated.status, last_seen: updated.last_seen } : m)),
+            );
+          },
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'room_members',
+            filter: `room_id=eq.${roomId}`,
+          },
+          (payload: any) => {
+            const newMember = payload.new as RoomMember;
+            setMembers((prev) =>
+              prev.find((m) => m.user_id === newMember.user_id)
+                ? prev
+                : [...prev, newMember],
+            );
+            setRoom((r) =>
+              r ? { ...r, member_count: (r.member_count ?? 0) + 1 } : r,
+            );
+          },
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'DELETE',
+            schema: 'public',
+            table: 'room_members',
+            filter: `room_id=eq.${roomId}`,
+          },
+          (payload: any) => {
+            const removed = payload.old as RoomMember;
+            setMembers((prev) => prev.filter((m) => m.user_id !== removed.user_id));
+            setRoom((r) =>
+              r ? { ...r, member_count: Math.max(0, (r.member_count ?? 0) - 1) } : r,
+            );
+          },
+        )
+        .subscribe();
+
+      channelRef.current = channel;
+
+      return () => {
+        if (channelRef.current) {
+          supabase.removeChannel(channelRef.current);
+          channelRef.current = null;
+        }
+      };
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, user]);
 
@@ -130,6 +223,7 @@ export default function RoomDetailPage() {
 
   if (loading) return <LoadingState label="بارگذاری اتاق…" />;
   if (error) return <ErrorState message={error} onRetry={load} />;
+  if (!room) return <ErrorState message="اتاق یافت نشد." onRetry={load} />;
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-14rem)]">
@@ -138,14 +232,14 @@ export default function RoomDetailPage() {
         <Card>
           <div className="p-4 border-b border-white/8">
             <div className="flex items-center gap-3 mb-3">
-              <Avatar name={room?.name ?? 'اتاق'} avatar="gold" size="md" />
+              <Avatar name={room.name} avatar={room.owner_avatar ?? 'gold'} size="md" />
               <div>
                 <p className="text-sm font-bold text-ivory-50 truncate w-32">
-                  {room?.name ?? 'اتاق'}
+                  {room.name}
                 </p>
                 <span className="text-[10px] text-ivory-500">
-                  {room?.is_public ? 'عمومی' : 'خصوصی'} ・{' '}
-                  {toFaDigits(room?.member_count ?? members.length)} نفر
+                  {room.is_public ? 'عمومی' : 'خصوصی'} ・{' '}
+                  {toFaDigits(room.member_count ?? members.length)} نفر
                 </span>
               </div>
             </div>
@@ -184,13 +278,13 @@ export default function RoomDetailPage() {
                       }
                     >
                       <Avatar
-                        name={m.user_name ?? 'کاربر'}
-                        avatar={m.user_avatar ?? 'gold'}
+                        name={m.display_name ?? 'کاربر'}
+                        avatar={m.avatar ?? 'gold'}
                         size="sm"
                         status={status as any}
                       />
                       <span className="flex-1 truncate text-sm text-ivory-200">
-                        {m.user_name ?? 'کاربر'}
+                        {m.display_name ?? 'کاربر'}
                       </span>
                       <span className="shrink-0">
                         <Icon className="h-3.5 w-3.5" />
@@ -241,7 +335,7 @@ export default function RoomDetailPage() {
               <ChevronLeft className="h-4 w-4" />
             </button>
             <div>
-              <p className="text-sm font-bold text-ivory-50">{room?.name ?? 'اتاق'} </p>
+              <p className="text-sm font-bold text-ivory-50">{room.name}</p>
               <p className="text-[11px] text-ivory-500">چت گروهی</p>
             </div>
           </div>
@@ -281,15 +375,13 @@ export default function RoomDetailPage() {
                       isMe
                         ? 'bg-gradient-to-br from-gold-400 to-gold-600 text-ink-950 rounded-tr-none'
                         : 'bg-white/6 text-ivory-100 rounded-tl-none',
-                    )}
-                    >
+                    )}>
                       {msg.content}
                     </div>
                     <div className={cn(
                       'flex items-center gap-1.5 mt-0.5',
                       isMe ? 'justify-end' : 'justify-start',
-                    )}
-                    >
+                    )}>
                       {!isMe && (
                         <Avatar
                           name={msg.sender_name ?? 'کاربر'}

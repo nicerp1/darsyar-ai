@@ -23,6 +23,7 @@
 
   --animate-float: float 7s ease-in-out infinite;
   --animate-pulse-soft: pulseSoft 2.4s ease-in-out infinite;
+  --animate-glow: glow 3s ease-in-out infinite alternate;
 
   @keyframes float {
     0%, 100% { transform: translateY(0px); }
@@ -31,6 +32,10 @@
   @keyframes pulseSoft {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.45; }
+  }
+  @keyframes glow {
+    0% { box-shadow: 0 0 20px rgba(217, 169, 79, 0.15); }
+    100% { box-shadow: 0 0 40px rgba(217, 169, 79, 0.35); }
   }
 }
 
@@ -165,6 +170,16 @@ input[type='range'].ravand-range::-moz-range-thumb {
   filter: blur(5px);
   user-select: none;
   pointer-events: none;
+}
+
+/* انیمیشن صفحه */
+.page-enter {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: pageFadeIn 0.4s ease-out forwards;
+}
+@keyframes pageFadeIn {
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

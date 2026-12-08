@@ -28,6 +28,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  asChild?: boolean;
 }
 
 const buttonVariants: Record<ButtonVariant, string> = {
@@ -56,10 +57,14 @@ export function Button({
   className,
   children,
   disabled,
+  asChild = false,
   ...rest
 }: ButtonProps) {
+  const Comp = asChild ? (({ className, ...props }: any) => (
+    <span className={className} {...props} />
+  )) : 'button';
   return (
-    <button
+    <Comp
       className={cn(
         'inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50',
         buttonVariants[variant],
@@ -71,7 +76,7 @@ export function Button({
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" />}
       {children}
-    </button>
+    </Comp>
   );
 }
 
@@ -80,16 +85,19 @@ export function Button({
 export function Card({
   className,
   children,
+  hover,
 }: {
   className?: string;
   children: ReactNode;
+  hover?: boolean;
 }) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
-      className={cn('glass rounded-3xl p-5 sm:p-6', className)}
+      whileHover={hover ? { y: -4 } : undefined}
+      className={cn('glass rounded-3xl p-5 sm:p-6', hover && 'transition-all duration-300', className)}
     >
       {children}
     </motion.section>
