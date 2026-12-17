@@ -20,6 +20,39 @@
   nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
 
+  const phone = window.matchMedia('(max-width: 640px)');
+  const samples = document.getElementById('feature-samples');
+  const tiles = Array.from(samples.querySelectorAll('.tile'));
+  const switcher = document.createElement('div');
+  switcher.className = 'feature-switch';
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', 'انتخاب نمونهٔ امکانات');
+  const titles = ['برنامه', 'آمار', 'اتاق‌ها', 'پیام‌ها', 'دستگاه‌ها'];
+  function showFeature(index) {
+    tiles.forEach((tile, i) => {
+      tile.hidden = phone.matches && i !== index;
+      switcher.children[i].setAttribute('aria-pressed', String(i === index));
+    });
+  }
+  tiles.forEach((tile, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = titles[i];
+    tile.id = 'sample-' + i;
+    button.setAttribute('aria-controls', tile.id);
+    button.addEventListener('click', () => showFeature(i));
+    switcher.append(button);
+  });
+  samples.before(switcher);
+  showFeature(0);
+  phone.addEventListener('change', () => { setMenu(false); showFeature(0); });
+  document.addEventListener('click', event => {
+    if (nav.classList.contains('open') && !header.contains(event.target)) setMenu(false);
+  });
+  header.addEventListener('focusout', event => {
+    if (event.relatedTarget && !header.contains(event.relatedTarget)) setMenu(false);
+  });
+
   /* planner demo: ticking tasks updates the counter and the bar */
   const tasks = [...document.querySelectorAll(".tasks input")];
   const doneEl = document.querySelector("[data-done]");

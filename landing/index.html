@@ -110,9 +110,9 @@
     </script>
     <link rel="preload" href="/fonts/Lalezar-Arabic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/KalamehWeb-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/landing/home.css?v=1">
+    <link rel="stylesheet" href="/landing/home.css?v=2">
     <script src="/landing/invite.js" defer></script>
-    <script src="/landing/home.js?v=1" defer></script>
+    <script src="/landing/home.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">رفتن به محتوای اصلی</a>
@@ -144,16 +144,25 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1>هر روز،<br>یک پله بالاتر</h1>
+          <h1>هر روز،<br><span>یک پله بالاتر<svg class="phone-only headline-mark" viewBox="0 0 220 16" aria-hidden="true"><path d="M5 12Q76 -1 213 8M38 14Q135 5 192 11" fill="none" stroke="#f59a51" stroke-width="4" stroke-linecap="round"/></svg></span></h1>
+          <p class="phone-only phone-intro">با برنامه‌ریز درسی روند، روزت رو بچین،<br>با دوستات درس بخون و پیشرفتت رو ببین.</p>
           <p class="lead">روند، برنامه‌ریز درسی آنلاین تو، کمکت می‌کند هدف درسی‌ات را مشخص کنی، برنامهٔ هر روز را بچینی و ببینی واقعاً چقدر جلو آمده‌ای. برنامه، ساعت مطالعه، هم‌درس‌ها و دستیار هوشمند، همه یک‌جا.</p>
           <div class="hero-actions">
-            <a class="btn" href="https://app.ravandstudy.ir/">ورود به اپلیکیشن</a>
-            <a class="btn btn-ghost" href="#how">ببین چطور کار می‌کند</a>
+            <a class="btn" href="https://app.ravandstudy.ir/"><span class="wide-label">ورود به اپلیکیشن</span><span class="phone-only">شروع رایگان</span><svg class="phone-only" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+            <a class="btn btn-ghost" href="#how"><span class="wide-label">ببین چطور کار می‌کند</span><span class="phone-only">چطور کار می‌کنه؟</span></a>
           </div>
           <p class="hero-note">رایگان است و در مرورگر گوشی و کامپیوتر باز می‌شود</p>
         </div>
 
         <div class="hero-art" aria-hidden="true">
+          <svg class="phone-only trail" viewBox="0 0 380 265" fill="none" aria-hidden="true">
+            <path d="M316 201C398 123 344 52 256 73S49 223 18 143Q7 118 46 94" stroke="#9981d3" stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round"/>
+            <g fill="#ffc953" stroke="#502f83" stroke-width="1.4" stroke-linejoin="round">
+              <path d="M294 24Q294 40 310 42Q295 44 292 59Q290 44 276 42Q291 39 294 24Z"/>
+              <path d="M64 158Q65 169 76 170Q65 172 64 182Q62 172 52 170Q63 168 64 158Z"/>
+            </g>
+            <path d="m120 28-5-13m-4 22-13-6m24-6 2-10" stroke="#ef7c56" stroke-width="3" stroke-linecap="round"/>
+          </svg>
           <svg class="stairs" viewBox="-215 -10 860 600" role="presentation">
             <g transform="matrix(-1 0 0 1 430 0)">
               <g class="risers">
@@ -170,7 +179,7 @@
           </svg>
 
           <div class="chip chip-goal">
-            <span class="chip-title">هدف آذر</span>
+            <span class="chip-title"><span class="wide-label">هدف آذر</span><span class="phone-only">هدف این ماه</span></span>
             <strong>۸۰ ساعت مطالعه</strong>
             <span class="bar"><span style="width:64%"></span></span>
             <span class="chip-meta">۵۱ ساعت از ۸۰</span>
@@ -235,7 +244,7 @@
           <p>به‌جای چند اپ جدا برای برنامه، تایمر و گروه درسی، همه‌چیز در روند کنار هم است.</p>
         </div>
 
-        <div class="bento">
+        <div class="bento" id="feature-samples">
           <!-- Planner -->
           <article class="tile tile-planner">
             <div class="tile-copy">
