@@ -18,9 +18,9 @@
   };
   menuBtn.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
   nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menuBtn.focus(); } });
 
-  const phone = window.matchMedia('(max-width: 640px)');
+  const compactNav = window.matchMedia('(max-width: 880px)');
   const samples = document.getElementById('feature-samples');
   const tiles = Array.from(samples.querySelectorAll('.tile'));
   const switcher = document.createElement('div');
@@ -28,24 +28,33 @@
   switcher.setAttribute('role', 'group');
   switcher.setAttribute('aria-label', 'انتخاب نمونهٔ امکانات');
   const titles = ['برنامه', 'آمار', 'اتاق‌ها', 'پیام‌ها', 'دستگاه‌ها'];
+  const icons = [
+    'M6 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
+    'M4 20V10m8 10V4m8 16v-7',
+    'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20c0-7 15-7 15 0M18 5a4 4 0 0 1 0 7m1 3q3 1 3 5',
+    'M5 18a9 9 0 1 1 4 2.5L3 22ZM8 10h8m-8 4h5',
+    'M11 18H3V5h17v3M2 21h9m4-10h6v10h-6Z'
+  ];
   function showFeature(index) {
     tiles.forEach((tile, i) => {
-      tile.hidden = phone.matches && i !== index;
+      tile.hidden = i !== index;
       switcher.children[i].setAttribute('aria-pressed', String(i === index));
     });
   }
   tiles.forEach((tile, i) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = titles[i];
+    button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[i]}"/></svg><span class="short-name">${titles[i]}</span><span class="long-name"></span>`;
+    button.querySelector('.long-name').textContent = tile.querySelector('h3').textContent;
     tile.id = 'sample-' + i;
     button.setAttribute('aria-controls', tile.id);
     button.addEventListener('click', () => showFeature(i));
     switcher.append(button);
   });
   samples.before(switcher);
+  samples.parentElement.classList.add('interactive');
   showFeature(0);
-  phone.addEventListener('change', () => { setMenu(false); showFeature(0); });
+  compactNav.addEventListener('change', () => setMenu(false));
   document.addEventListener('click', event => {
     if (nav.classList.contains('open') && !header.contains(event.target)) setMenu(false);
   });
