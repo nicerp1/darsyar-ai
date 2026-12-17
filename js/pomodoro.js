@@ -41,12 +41,14 @@ const Pomodoro = (function () {
         Object.entries(values).forEach(([id, value]) => { const input = document.getElementById(id); if (input) input.value = value; });
     }
 
-    function saveTimerSettings() {
-        const settings = Storage.getSettings();
+    async function saveTimerSettings() {
+        const settings = { ...Storage.getSettings() };
         settings.pomodoroWork = Math.min(180, Math.max(1, Number(document.getElementById('pomo-setting-work')?.value) || 25));
         settings.pomodoroShortBreak = Math.min(60, Math.max(1, Number(document.getElementById('pomo-setting-short')?.value) || 5));
         settings.pomodoroLongBreak = Math.min(120, Math.max(1, Number(document.getElementById('pomo-setting-long')?.value) || 15));
-        Storage.saveSettings(settings); resetTimer(); loadSettings(); timeLeft = totalDuration; updateDisplay();
+        try { await Storage.saveConfirmed('settings',settings); }
+        catch (error) { Utils.showToast(error.message || 'ذخیره تنظیمات انجام نشد.', 'error'); return; }
+        resetTimer(); loadSettings(); timeLeft = totalDuration; updateDisplay();
         Utils?.closeModal('modal-pomodoro-settings');
         Utils?.showToast('زمان‌های تایمر در دیتابیس ذخیره شد.', 'success');
     }
@@ -301,6 +303,8 @@ const Pomodoro = (function () {
 
         if (mainBtn) { mainBtn.innerHTML = label; mainBtn.setAttribute('aria-label',isRunning?'توقف موقت تایمر':'شروع یا ادامهٔ تمرکز'); }
         if (fsMainBtn) { fsMainBtn.innerHTML = label; fsMainBtn.setAttribute('aria-label',isRunning?'توقف موقت تایمر':'شروع یا ادامهٔ تمرکز'); }
+        const view = document.getElementById('view-pomodoro');
+        if (view) { view.dataset.timerState = timerState; view.dataset.timerMode = currentMode; }
         window.WebStudio?.timerState(timerState, currentMode);
     }
 
@@ -511,7 +515,7 @@ const Pomodoro = (function () {
         toggleTimer,
         enterFullscreenFocus,
         exitFullscreenFocus,
-        saveTimerSettings,
+        saveTimerSettings: () => RavandPending.run(document.querySelector('#modal-pomodoro-settings [type="submit"]'), saveTimerSettings),
         openSettings,
         setTaskFromExternal,
         addTaskSubmit,

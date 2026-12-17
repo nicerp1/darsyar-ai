@@ -65,7 +65,7 @@ const WebStudio = (() => {
         const sidebar = document.getElementById('sidebar');
         if (sidebar && !sidebar.querySelector('.studio-drawer-top')) {
             const top = document.createElement('div'); top.className = 'studio-drawer-top';
-            top.innerHTML = `<span class="studio-drawer-avatar">${icon('user')}</span><button type="button" class="studio-drawer-close" aria-label="بستن منو" onclick="App.closeMobileSidebar()">${icon('close')}</button>`;
+            top.innerHTML = `<button type="button" class="studio-drawer-close" aria-label="بستن منو" onclick="App.closeMobileSidebar()">${icon('close')}</button>`;
             sidebar.querySelector('.sidebar-header')?.append(top);
             const mobileWeb = matchMedia('(max-width: 720px)').matches;
             sidebar.setAttribute('aria-hidden', String(mobileWeb)); sidebar.inert = mobileWeb;

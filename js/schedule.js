@@ -138,6 +138,11 @@ const Schedule = (function () {
         task.status = done ? 'completed' : 'pending';
         await Storage.saveConfirmed('schedule', schedule);
     }
-    return { getState, getOwnDays, addOwnTask, setOwnTaskDone, init, toggleAdminDrawer, selectAdminStudent, openEditTaskModal, saveTaskSubmit, deleteCurrentTask, launchPomoForTask, renderReports, openForStudent, printSchedule };
+    function changeTask(remove) {
+        const save = document.getElementById('save-schedule-task');
+        const del = document.getElementById('delete-schedule-task');
+        return RavandPending.run(remove ? del : save, remove ? deleteCurrentTask : saveTaskSubmit, [remove ? save : del]);
+    }
+    return { getState, getOwnDays, addOwnTask, setOwnTaskDone, init, toggleAdminDrawer, selectAdminStudent, openEditTaskModal, saveTaskSubmit: () => changeTask(false), deleteCurrentTask: () => changeTask(true), launchPomoForTask, renderReports, openForStudent, printSchedule };
 })();
 window.Schedule = Schedule;

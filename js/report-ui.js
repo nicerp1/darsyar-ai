@@ -133,6 +133,7 @@
         }
         const owner = Storage.getCurrentUser()?.username;
         saving = true;
+        const finish = RavandPending.begin(save);
         save.disabled = true;
         save.textContent = 'در حال ذخیره…';
         try {
@@ -154,6 +155,7 @@
         } catch (failure) {
             if (dialog.open && owner === Storage.getCurrentUser()?.username) error.textContent = failure.message || 'ذخیره انجام نشد.';
         } finally {
+            finish();
             saving = false;
             save.disabled = false;
             save.textContent = 'ذخیرهٔ گزارش';

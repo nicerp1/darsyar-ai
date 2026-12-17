@@ -11,6 +11,7 @@ const StudyFlow=(()=>{
         const task = schedule[day]?.tasks[index];
         if (busy || !task || manager || task.status === 'completed') return;
         busy = true;
+        const finish = RavandPending.begin(document.querySelector(`.scm-task[data-d="${day}"][data-t="${index}"] .scm-check`));
         try {
             Pomodoro.finishTaskSession(task.id);
             const used = new Set(Storage.get('task_completions',[]).flatMap(c => c.recordIds || []));
@@ -26,7 +27,7 @@ const StudyFlow=(()=>{
             Utils.showToast('تسک انجام شد · ' + StudyWorkspace.duration(seconds), 'success');
         } catch (error) {
             Utils.showToast(error.message || 'ثبت انجام تسک ممکن نشد.', 'error');
-        } finally { busy = false; }
+        } finally { finish(); busy = false; }
     }
     return {post,decorate,iso,jalali};
 })();

@@ -448,11 +448,11 @@ const StudyRooms = (() => {
             case 'share': share(); return;
             case 'copy': try { await navigator.clipboard.writeText($('#sr-link').value); toast('لینک کپی شد.'); } catch { $('#sr-link').select(); toast('لینک را دستی کپی کن.'); } return;
             case 'join-link': show('ورود با دعوت', '<form data-form="invite"><label>لینک دعوت<input name="link" type="url" required dir="ltr" placeholder="https://…"></label><button class="sr-btn primary" type="submit">ورود به اتاق</button></form>'); return;
-            case 'join': await act('join',{id}); return;
+            case 'join': return RavandPending.run(b, () => act('join',{id}));
             case 'group': case 'solo':
                 if (snapshot.mode !== action) { lastPhase=undefined; await act('mode',{mode:action}); } return;
-            case 'soloStart': await act(action,{focus:Number(prefs.focus),rest:Number(prefs.rest)}); return;
-            case 'soloPause': case 'soloResume': case 'soloReset': case 'start': case 'end': await act(action); return;
+            case 'soloStart': return RavandPending.run(b, () => act(action,{focus:Number(prefs.focus),rest:Number(prefs.rest)}));
+            case 'soloPause': case 'soloResume': case 'soloReset': case 'start': case 'end': return RavandPending.run(b, () => act(action));
             case 'leave': if (await act(action)) { dialog().close(); $('[data-sr="directory"]').focus(); } return;
             case 'invite': if (confirm('لینک‌های قبلی برای اعضای جدید دیگر معتبر نیستند. ادامه می‌دهی؟') && await act('invite')) share(); return;
             case 'close-room': if (confirm('اتاق برای همه بسته شود؟') && await act('close')) dialog().close(); return;
@@ -485,6 +485,7 @@ const StudyRooms = (() => {
         e.preventDefault(); unlockAudio();
         const submit=form.querySelector('[type="submit"]'), account=user();
         if (submit.disabled || busy) return;
+        const finishSubmit = RavandPending.begin(submit);
         submit.disabled=true;
         const t = new FormData(form), get = key => t.get(key), num = key => Number(get(key));
         try {
@@ -515,7 +516,7 @@ const StudyRooms = (() => {
             }
             if (dialog().open) dialog().close();
         } catch (err) { toast(err.message); status(err.message); }
-        finally { submit.disabled=false; }
+        finally { finishSubmit(); submit.disabled=false; }
     }
     return { enter, exit, reset, hasInvite };
 })();

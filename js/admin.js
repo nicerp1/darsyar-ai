@@ -46,6 +46,7 @@ const Admin = (function () {
         const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || 'عملیات انجام نشد.'); return payload;
     }
     async function refreshOverview(notify = true) {
+        const finish = RavandPending.begin(document.getElementById('admin-refresh'));
         const button = document.getElementById('admin-refresh'); if (button) button.disabled = true;
         try {
             const payload = await request('/api/admin-students'); students = payload.students || []; accountType = payload.accountType || accountType;
@@ -53,7 +54,7 @@ const Admin = (function () {
             populateGradeFilter(); applyFilters(); renderPriority(); renderStats(); configureRoleUI();
             if (selectedUsername && students.some(item => item.username === selectedUsername)) await selectStudent(selectedUsername, false); else clearSelection();
             if (notify) Utils.showToast('اطلاعات تازه شد.', 'success');
-        } catch (error) { Utils.showToast(error.message, 'error'); } finally { if (button) button.disabled = false; }
+        } catch (error) { Utils.showToast(error.message, 'error'); } finally { finish(); if (button) button.disabled = false; }
     }
     function populateGradeFilter() {
         const select = document.getElementById('admin-grade-filter'); if (!select) return; const selected = select.value;

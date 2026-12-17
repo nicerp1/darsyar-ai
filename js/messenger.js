@@ -133,11 +133,12 @@ const Messenger=(()=>{
             document.body.classList.add('im-open');active=true;layout();mountExtras();desk().animateOpen();
             const version=epoch;
             const lastRequest=lastListRefresh;
-            void cacheReadThreads().then(cached=>{
+            const finishThreads = RavandPending.begin($('im-threads'));
+            void cacheReadThreads().catch(()=>null).then(cached=>{
                 if(!active||version!==epoch)return;
                 if(cached&&lastListRefresh===lastRequest){threads=cached;renderThreads();}
-                void refreshList();
-            });
+                return refreshList();
+            }).finally(finishThreads);
             connectEvents();
             poll=setInterval(()=>{
                 if(!active||document.hidden)return;
@@ -202,6 +203,7 @@ const Messenger=(()=>{
         feedback('در حال دریافت گفتگو…');
         $('im-send').disabled=$('im-input').disabled=$('im-attach').disabled=$('im-emoji-toggle').disabled=true;
         if($('im-voice'))$('im-voice').disabled=true;
+        const finishChat = RavandPending.begin($('im-avatar'));
         let cached;
         try{
             cached=await cacheRead(target);
@@ -221,6 +223,7 @@ const Messenger=(()=>{
             }
             return Boolean(cached);
         }finally{
+            finishChat();
             if(seq===sequence&&version===epoch){
                 selecting=false;
                 if(active){

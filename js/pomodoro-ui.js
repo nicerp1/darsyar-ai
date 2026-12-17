@@ -20,7 +20,8 @@
         root = document.createElement('div'); root.id = 'pmx'; root.className = 'pmx'; root.dataset.mode = 'work'; root.dataset.state = 'idle';
         root.innerHTML = `
         <header class="pmx-head">
-            <div class="pmx-title"><h2>تمرکز</h2><p>یک بازه آرام برای مطالعه عمیق</p></div>
+            <div class="pmx-title"><h2>تمرکز فردی</h2></div>
+            <button type="button" class="pmx-icon" data-act="scene" aria-label="تغییر پس‌زمینه">${ico('landscape')}</button>
             <button type="button" class="pmx-icon" data-act="settings" aria-label="تنظیم زمان‌ها">${ico('tune')}</button>
         </header>
         <div class="pmx-layout">
@@ -34,7 +35,7 @@
                 </button>
                 <div class="pmx-dial" role="timer" aria-live="off">
                     <svg viewBox="0 0 280 280" aria-hidden="true">
-                        <circle class="ticks" cx="140" cy="140" r="134"/>
+                        <circle class="ticks" cx="140" cy="140" r="108" pathLength="60"/>
                         <circle class="bg" cx="140" cy="140" r="120"/>
                         <circle class="fg" id="pmx-ring" cx="140" cy="140" r="120"/>
                     </svg>
@@ -47,7 +48,9 @@
                     <button type="button" class="pmx-ctl" data-act="full" aria-label="حالت تمام‌صفحه">${ico('fullscreen')}</button>
                 </div>
             </section>
-            <aside class="pmx-side">
+            <dialog class="pmx-panel" aria-label="کارهای امروز">
+                <button class="pmx-icon" data-act="dismiss" type="button" aria-label="بستن">${ico('close')}</button>
+                <aside class="pmx-side">
                 <div class="pmx-stats" id="pmx-stats"></div>
                 <section class="pmx-card" id="pmx-pick">
                     <header><h3>انتخاب تسک</h3><span class="pmx-note">از برنامه‌ی امروز</span></header>
@@ -58,7 +61,7 @@
                     <form class="pmx-add" id="pmx-add" autocomplete="off"><input id="pmx-new" type="text" maxlength="80" placeholder="افزودن کار جدید…" aria-label="کار جدید"><button type="submit" aria-label="افزودن">${ico('add')}</button></form>
                     <ul class="pmx-list" id="pmx-list"></ul>
                 </section>
-            </aside>
+            </aside></dialog>
         </div>`;
         view.prepend(root);
         root.addEventListener('click', onClick);
@@ -88,10 +91,23 @@
         $('.pmx-seg').dataset.i = String(Math.max(0, MODES.findIndex(m => m[0] === mode)));
         $$('.pmx-seg [data-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
         set($('#pmx-digits'), 'textContent', q('pomo-display-time')?.textContent || '');
-        set($('#pmx-status'), 'textContent', container.querySelector('.pomo-status-label')?.textContent || (running ? 'در حال تمرکز' : 'آماده برای شروع'));
+        const paused = view.dataset.timerState === 'paused';
+        const phase = paused ? 'مکث' : mode === 'work' ? (running ? 'در حال تمرکز' : 'زمان تمرکز') : 'زمان استراحت';
+        set($('#pmx-status'), 'textContent', phase);
+        const modeTitle = document.querySelector('#focus-fullscreen-overlay .focus-static-label span');
+        const modeText = MODES.find(([id]) => id === mode)?.[1] || 'تمرکز';
+        if (modeTitle && modeTitle.textContent !== modeText) modeTitle.textContent = modeText;
+        const fullLabel = document.querySelector('#focus-fullscreen-overlay .focus-static-dial small');
+        if (fullLabel && fullLabel.textContent !== phase) fullLabel.textContent = phase;
         set($('#pmx-task'), 'textContent', q('pomo-active-task-label')?.textContent || 'مطالعه و تمرکز آزاد');
-        if (oldRing) { const ring = $('#pmx-ring'); if (oldRing.style.strokeDasharray) ring.style.strokeDasharray = oldRing.style.strokeDasharray; if (oldRing.style.strokeDashoffset !== '') ring.style.strokeDashoffset = oldRing.style.strokeDashoffset; }
-        const play = $('#pmx-play'), label = (btn?.textContent || '').trim() || (running ? 'توقف موقت' : 'شروع تمرکز');
+        if (oldRing) { const ring = $('#pmx-ring'); if (oldRing.style.strokeDasharray) ring.style.strokeDasharray = oldRing.style.strokeDasharray; if (oldRing.style.strokeDashoffset !== '') ring.style.strokeDashoffset = String(2 * Math.PI * 120 - parseFloat(oldRing.style.strokeDashoffset)); }
+        const play = $('#pmx-play'), label = running ? 'توقف موقت' : paused ? 'ادامه' : mode === 'work' ? 'شروع تمرکز' : 'شروع استراحت';
+        const fullPlay = q('fs-btn-pomo-play');
+        if (fullPlay && fullPlay.dataset.caption !== label) {
+            fullPlay.dataset.caption = label;
+            fullPlay.setAttribute('aria-label', label);
+            fullPlay.innerHTML = `${ico(running ? 'pause' : 'play_arrow')}<span>${label}</span>`;
+        }
         const html = `${ico(running ? 'pause' : 'play_arrow')}<span>${esc(label)}</span>`;
         if (cache.play !== html) { cache.play = html; play.innerHTML = html; play.setAttribute('aria-label', running ? 'توقف موقت تایمر' : 'شروع یا ادامهٔ تمرکز'); }
         stats(); options(); list(); cycle();
@@ -113,10 +129,10 @@
 
     function options() {
         const sel = document.getElementById('pomo-task-selector'); if (!sel) return;
-        const cur = sel.value;
+        const cur = sel.selectedIndex;
         const html = [...sel.options].map((o, i) => {
             const parts = o.textContent.split('·'), name = parts[0].trim(), meta = (parts[1] || '').trim(), free = i === 0;
-            return `<button type="button" class="pmx-opt" role="radio" aria-checked="${o.value === cur}" data-v="${esc(o.value)}">${ico(free ? 'self_improvement' : 'task_alt')}<span><strong>${esc(name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
+            return `<button type="button" class="pmx-opt" role="radio" aria-checked="${i === cur}" data-v="${i}">${ico(free ? 'self_improvement' : 'task_alt')}<span><strong>${esc(name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
         }).join('');
         if (cache.opts !== html) { cache.opts = html; $('#pmx-opts').innerHTML = html; }
     }
@@ -132,8 +148,9 @@
     function onClick(e) {
         const t = e.target.closest('[data-act],[data-mode],[data-v],[data-id],[data-del]'); if (!t || !root.contains(t)) return;
         const P = window.Pomodoro;
+        if (t === root || !t.matches('button')) return;
         if (t.dataset.mode) return P?.switchMode(t.dataset.mode);
-        if (t.dataset.v != null) { const sel = document.getElementById('pomo-task-selector'); if (!sel) return; sel.value = t.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
+        if (t.dataset.v != null) { const sel = document.getElementById('pomo-task-selector'); if (!sel) return; sel.selectedIndex = Number(t.dataset.v); sel.dispatchEvent(new Event('change', { bubbles: true })); sync(); $('.pmx-panel').close(); return; }
         if (t.dataset.id) return P?.toggleTaskDone(t.dataset.id);
         if (t.dataset.del) return P?.deleteTask(t.dataset.del);
         switch (t.dataset.act) {
@@ -141,7 +158,9 @@
             case 'reset': return P?.resetTimer();
             case 'full': return P?.enterFullscreenFocus();
             case 'settings': return P?.openSettings();
-            case 'tasks': return $('#pmx-pick').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+            case 'dismiss': return $('.pmx-panel').close();
+            case 'scene': return changeScene();
+            case 'tasks': return $('.pmx-panel').showModal();
         }
     }
     function onAdd(e) {
@@ -151,6 +170,22 @@
         old.value = input.value; input.value = ''; window.Pomodoro?.addTaskSubmit(); input.focus();
     }
 
-    function refresh() { cache = {}; if (!mount()) return; observe(); sync(); }
+    const scenes = {library:'کتابخانه شب',rain:'پنجره بارانی',cafe:'کافه دنج',forest:'کلبه جنگلی'};
+    function setScene(name) {
+        const scene = Object.hasOwn(scenes,name) ? name : 'library';
+        root.dataset.scene = scene;
+        const full = document.getElementById('focus-fullscreen-overlay');
+        if (full) full.dataset.scene = scene;
+        const button = $('[data-act="scene"]');
+        button.title = button.ariaLabel = 'تغییر پس‌زمینه · ' + scenes[scene];
+    }
+    function changeScene() {
+        const names = Object.keys(scenes);
+        const next = names[(names.indexOf(root.dataset.scene)+1)%names.length];
+        setScene(next);
+        Storage.set('pomodoro_scene', next);
+        Utils.showToast(scenes[next], 'info');
+    }
+    function refresh() { cache = {}; if (!mount()) return; setScene(Storage.get('pomodoro_scene') || Storage.get('study_room_preferences',{})?.theme); observe(); sync(); }
     document.addEventListener('pomodoro:rendered', refresh);
 })();

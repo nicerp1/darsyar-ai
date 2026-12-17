@@ -13,7 +13,7 @@
         overlay.dataset.fsx = '1';
         const dial = overlay.querySelector('.focus-static-dial'), card = overlay.querySelector('.focus-static-card');
         ring = document.createElementNS(SVG, 'svg'); ring.setAttribute('viewBox', '0 0 280 280'); ring.setAttribute('class', 'fsx-ring'); ring.setAttribute('aria-hidden', 'true');
-        ring.innerHTML = '<circle class="ticks" cx="140" cy="140" r="134"/><circle class="bg" cx="140" cy="140" r="120"/><circle class="fg" cx="140" cy="140" r="120"/>';
+        ring.innerHTML = '<circle class="ticks" cx="140" cy="140" r="108" pathLength="60"/><circle class="bg" cx="140" cy="140" r="120"/><circle class="fg" cx="140" cy="140" r="120"/>';
         dial.prepend(ring);
         clock = document.createElement('div'); clock.className = 'fsx-clock'; clock.setAttribute('aria-hidden', 'true'); overlay.prepend(clock);
         cycle = document.createElement('div'); cycle.className = 'fsx-cycle'; cycle.setAttribute('aria-hidden', 'true'); dial.after(cycle);
@@ -29,7 +29,9 @@
         if (!overlay?.classList.contains('active')) return;
         const old = document.getElementById('pomo-circle-progress'), fg = ring.querySelector('.fg');
         if (old?.style.strokeDasharray && fg.style.strokeDasharray !== old.style.strokeDasharray) fg.style.strokeDasharray = old.style.strokeDasharray;
-        if (old && old.style.strokeDashoffset !== '' && fg.style.strokeDashoffset !== old.style.strokeDashoffset) fg.style.strokeDashoffset = old.style.strokeDashoffset;   // only write on change: the observer watches this subtree
+        const remaining = old?.style.strokeDashoffset;
+        const offset = remaining ? String(2 * Math.PI * 120 - parseFloat(remaining)) : '0';
+        if (fg.dataset.offset !== offset) { fg.dataset.offset = offset; fg.style.strokeDashoffset = offset; }   // only write on change: the observer watches this subtree
         const pmx = document.getElementById('pmx'), btn = document.getElementById('fs-btn-pomo-play');
         const mode = pmx?.dataset.mode || document.getElementById('view-pomodoro')?.dataset.timerMode || 'work';
         const running = pmx ? pmx.dataset.state === 'running' : /توقف/.test(btn?.textContent || '');
