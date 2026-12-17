@@ -79,6 +79,9 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         const toggle = (page,name) => page.locator(`.sr-stage button[data-sr="${name}"]`);
         const isOpen = async (page,name) => await toggle(page,name).getAttribute('aria-expanded')==='true';
         assert.equal(await isOpen(a.page,'goals'),false);
+        assert.equal(await isOpen(a.page,'members'),true);
+        assert.equal(await b.page.locator('.sr-faces .sr-avatar:visible').count(),2);
+        await press(a.page,'members');
         assert.equal(await isOpen(a.page,'members'),false);
         await press(a.page,'members');
         await press(a.page,'goals');
@@ -98,8 +101,8 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         await a.page.locator('[data-form="prefs"] button[type="submit"]').click();
         await a.page.waitForFunction(()=>document.querySelector('#view-study-rooms').dataset.themeRoom==='rain');
         assert.equal(data.study_room_preferences.tick,true);
-        await press(a.page,'members');
-        await press(a.page,'goals');
+        if (!await isOpen(a.page,'members')) await press(a.page,'members');
+        if (await isOpen(a.page,'goals')) await press(a.page,'goals');
         await press(b.page,'members');
         assert.equal(await isOpen(b.page,'members'),true);
         await press(b.page,'goals');

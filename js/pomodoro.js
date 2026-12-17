@@ -345,8 +345,8 @@ const Pomodoro = (function () {
         let optionsHtml = `<option value="مطالعه و تمرکز آزاد">مطالعه و تمرکز آزاد</option>`;
         const tasks = todaySchedule?.tasks || todaySchedule?.slots || [];
         if (tasks.length) {
-            tasks.filter(task => task.subject).forEach(task => {
-                optionsHtml += `<option value="${esc(task.subject)}" data-task-id="${esc(task.id || '')}">${esc(task.subject)} · ${Utils.toPersianDigits(task.durationMinutes || 60)} دقیقه</option>`;
+            tasks.filter(task => task?.subject).forEach((task,index) => {
+                optionsHtml += `<option value="${esc(task.subject)}" data-task-id="${esc(task.id || `task-${todayDayIndex}-${index}`)}">${esc(task.subject)} · ${Utils.toPersianDigits(task.durationMinutes || 60)} دقیقه</option>`;
             });
         }
         (Storage.get('pomo_tasks', []) || []).filter(task=>task.title && !task.done).forEach(task=>{
@@ -356,10 +356,16 @@ const Pomodoro = (function () {
         for (const picker of [select,document.getElementById('fs-pomo-task-selector')].filter(Boolean)) {
             picker.innerHTML = optionsHtml;
             if (![...picker.options].some(option => option.value === currentTaskName)) picker.add(new Option(currentTaskName, currentTaskName));
-            picker.value = currentTaskName;
+            selectCurrentOption(picker);
             picker.onchange = function () { selectTask(this.value,this.selectedOptions[0]?.dataset.taskId || null); };
         }
         syncTaskDisplay();
+    }
+
+    function selectCurrentOption(picker) {
+        const match = currentTaskId && Array.from(picker.options).find(option => option.dataset.taskId === String(currentTaskId));
+        if (match) picker.selectedIndex = match.index;
+        else picker.value = currentTaskName;
     }
 
     function syncTaskDisplay() {
@@ -367,7 +373,7 @@ const Pomodoro = (function () {
             const label=document.getElementById(id);if(label)label.textContent=currentTaskName;
         }
         for (const id of ['pomo-task-selector','fs-pomo-task-selector']) {
-            const picker=document.getElementById(id);if(picker)picker.value=currentTaskName;
+            const picker=document.getElementById(id);if(picker)selectCurrentOption(picker);
         }
     }
 
@@ -494,6 +500,12 @@ const Pomodoro = (function () {
         init,
         switchMode,
         startTimer,
+        finishTaskSession(id) {
+            if (id && currentTaskId === id && currentMode === 'work' && timerState === 'running') {
+                reconcileTimer();
+                if (currentMode === 'work') pauseTimer();
+            }
+        },
         pauseTimer,
         resetTimer,
         toggleTimer,

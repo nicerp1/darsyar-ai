@@ -111,3 +111,27 @@ if (require.main === module) test('focus credit clips expired presence, study ph
 });
 
 module.exports = { call };
+
+if (require.main === module) test('a frozen participant stays visible, accrues focus once and stops at break', async t => {
+    records.clear();
+    let clock = Date.UTC(2026,11,17,10);
+    t.mock.method(Date,'now',()=>clock);
+    const {room:{id}} = await good('alice','create',{name:'تمرکز',visibility:'public',focus:10,rest:2});
+    await good('bob','join',{id});
+    await good('alice','start',{id});
+    const initial = await good('bob','pulse',{id,background:true});
+    const seconds = result => result.people.find(p=>p.id==='bob')?.seconds;
+    clock += 420000;
+    assert.equal(seconds(await good('alice','pulse',{id})),420);
+    assert.equal(seconds(await good('bob','pulse',{id})),420);
+    await good('bob','mode',{id,mode:'solo'});
+    await good('bob','soloStart',{id,focus:5,rest:2});
+    clock += 345000;
+    assert.equal(seconds(await good('alice','pulse',{id})),720);
+    const resumed = await good('bob','pulse',{id});
+    assert.equal(seconds(resumed),720);
+    assert.equal(resumed.people.find(p=>p.self).phase,'break');
+    assert.equal(initial.people.length,2);
+    await good('bob','leave',{id});
+    assert.equal(seconds(await good('alice','pulse',{id})),undefined);
+});

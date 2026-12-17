@@ -10,6 +10,26 @@ const Admin = (function () {
     function configureRoleUI() {
         const user = Storage.getCurrentUser(); accountType = user?.accountType || (user?.username === 'kiankaki' ? 'admin' : 'advisor');
         const owner = accountType === 'admin';
+        const root = document.getElementById('view-admin');
+        root.classList.toggle('platform-owner',owner);
+        if (owner && !root.querySelector('.platform-nav')) {
+            const nav = document.createElement('nav');
+            nav.className = 'platform-nav';
+            nav.setAttribute('aria-label','بخش‌های مدیریت');
+            for (const [value,label] of [['overview','دانش‌آموزان'],['system','هوش مصنوعی'],['recovery','بازیابی حساب']]) {
+                const button = document.createElement('button');
+                button.type='button';
+                button.textContent=label;
+                button.setAttribute('aria-pressed',String(value==='overview'));
+                button.onclick=()=>{
+                    root.dataset.panel=value;
+                    for (const b of nav.children) b.setAttribute('aria-pressed',String(b===button));
+                };
+                nav.append(button);
+            }
+            root.querySelector('.counselor-hero').after(nav);
+        }
+        if (!owner) delete root.dataset.panel;
         document.getElementById('advisor-link-card')?.classList.toggle('hidden', owner);
         document.getElementById('admin-system-settings')?.classList.toggle('hidden', !owner);
         document.getElementById('admin-password-recovery')?.classList.toggle('hidden', !owner);
@@ -18,6 +38,7 @@ const Admin = (function () {
         document.getElementById('admin-plan-control')?.classList.toggle('hidden', !owner || !App.isFeatureEnabled('subscription'));
         document.getElementById('admin-role-title').textContent = owner ? 'مرکز مدیریت پلتفرم' : 'پنل مشاوره روند';
         document.getElementById('admin-role-subtitle').textContent = owner ? 'نمای کلی دانش‌آموزان، کیفیت سرویس و عملیات آموزشی.' : 'دانش‌آموزها، برنامه‌ها و گزارش‌های مطالعه را یک‌جا مدیریت کنید.';
+        if (!selectedUsername) overview();
         const model = document.getElementById('admin-ai-model'); if (model) model.value = Storage.getSettings().aiModel || 'gapgpt-qwen-3.5';
     }
     async function request(url, options = {}) {
@@ -30,7 +51,7 @@ const Admin = (function () {
             const payload = await request('/api/admin-students'); students = payload.students || []; accountType = payload.accountType || accountType;
             summaries = new Map((payload.summaries || []).map(item => [item.username, item])); Storage.saveUsers(students);
             populateGradeFilter(); applyFilters(); renderPriority(); renderStats(); configureRoleUI();
-            if (selectedUsername && students.some(item => item.username === selectedUsername)) await selectStudent(selectedUsername, false); else if (!students.length) clearSelection();
+            if (selectedUsername && students.some(item => item.username === selectedUsername)) await selectStudent(selectedUsername, false); else clearSelection();
             if (notify) Utils.showToast('اطلاعات تازه شد.', 'success');
         } catch (error) { Utils.showToast(error.message, 'error'); } finally { if (button) button.disabled = false; }
     }
@@ -57,11 +78,60 @@ const Admin = (function () {
         const active = students.filter(item => summaryOf(item.username).status === 'active').length, completed = students.reduce((sum, item) => sum + Number(summaryOf(item.username).completed || 0), 0), attention = students.length - active;
         [['admin-stat-users', students.length], ['admin-stat-cards', active], ['admin-stat-exams', completed], ['admin-stat-researches', attention]].forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.textContent = pd(value); });
     }
-    async function selectStudent(username, notify = true) {
-        selectedUsername = String(username || '').trim().toLowerCase(); applyFilters();
-        try { selectedPayload = await request(`/api/admin-students?username=${encodeURIComponent(selectedUsername)}`); renderStudentDetail(); if (notify) Utils.showToast('پرونده دانش‌آموز باز شد.', 'info'); } catch (error) { Utils.showToast(error.message, 'error'); }
+    let selectionVersion = 0;
+    function overview() {
+        const target = document.getElementById('admin-student-empty');
+        if (accountType !== 'admin') {
+            target.innerHTML = '<h3>پروندهٔ دانش‌آموز</h3><p>برای دیدن برنامه و گزارش‌ها یک نفر را از فهرست انتخاب کنید.</p>';
+            return;
+        }
+        const active = students.filter(s=>summaryOf(s.username).status === 'active').length;
+        const percent = students.length ? Math.round(active*100/students.length) : 0;
+        const follow = students.filter(s=>summaryOf(s.username).status === 'attention');
+        const minutes = students.reduce((sum,s)=>sum+(Number(summaryOf(s.username).reportMinutes)||0),0);
+        target.innerHTML = `<div class="platform-health"><div class="platform-ring" style="--share:${percent}%"><strong>${pd(percent)}٪</strong></div>
+            <div><h3>فعالیت دانش‌آموزان</h3><p>${pd(active)} نفر از ${pd(students.length)} نفر فعال‌اند</p>
+            <small>${pd(Math.floor(minutes/60))} ساعت و ${pd(minutes%60)} دقیقه مطالعه در گزارش‌ها</small></div></div>
+            <div class="platform-follow"><h3>نیازمند پیگیری <span>${pd(follow.length)}</span></h3>
+            ${follow.slice(0,5).map((item,i)=>`<button type="button" data-follow="${i}"><b>${esc(item.name||item.username)}</b><span>${esc(summaryOf(item.username).reasons?.[0]||'بررسی پرونده')}</span><span aria-hidden="true">←</span></button>`).join('') || `<p>${students.length?'کسی در صف پیگیری نیست.':'هنوز دانش‌آموزی ثبت نشده است.'}</p>`}
+            ${follow.length>5?'<button type="button" class="platform-all">نمایش همه در فهرست</button>':''}</div>`;
+        target.querySelectorAll('[data-follow]').forEach(button=>button.onclick=()=>selectStudent(follow[button.dataset.follow].username));
+        const more=target.querySelector('.platform-all');
+        if(more) more.onclick=()=>{
+            document.getElementById('admin-status-filter').value='attention';
+            document.getElementById('admin-grade-filter').value='all';
+            document.getElementById('admin-student-search').value='';
+            applyFilters();
+            document.getElementById('admin-student-search').focus();
+        };
     }
-    function clearSelection() { selectedUsername = ''; selectedPayload = null; document.getElementById('admin-student-content')?.classList.add('hidden'); document.getElementById('admin-student-empty')?.classList.remove('hidden'); }
+    async function selectStudent(username, notify = true) {
+        const version = ++selectionVersion;
+        selectedUsername = String(username || '').trim().toLowerCase(); applyFilters();
+        const empty = document.getElementById('admin-student-empty');
+        selectedPayload = null;
+        document.getElementById('admin-student-content').classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.textContent='در حال باز کردن پرونده…';
+        try {
+            const payload = await request('/api/admin-students?username=' + encodeURIComponent(selectedUsername));
+            if (version !== selectionVersion) return;
+            selectedPayload = payload;
+            renderStudentDetail();
+            if (notify && matchMedia('(max-width: 900px)').matches)
+                document.querySelector('.counselor-profile').scrollIntoView({block:'start'});
+        } catch(error) {
+            if (version === selectionVersion) { clearSelection(); Utils.showToast(error.message,'error'); }
+        }
+    }
+    function clearSelection() {
+        selectionVersion++;
+        selectedUsername = ''; selectedPayload = null;
+        document.getElementById('admin-student-content').classList.add('hidden');
+        document.getElementById('admin-student-empty').classList.remove('hidden');
+        overview();
+        applyFilters();
+    }
     function renderStudentDetail() {
         if (!selectedPayload) return; const { student, data } = selectedPayload, summary = summaryOf(student.username);
         document.getElementById('admin-student-empty')?.classList.add('hidden'); document.getElementById('admin-student-content')?.classList.remove('hidden');
@@ -83,7 +153,7 @@ const Admin = (function () {
         box.innerHTML = tasks.slice(0, 8).map(task => `<article class="counselor-task" style="--task-color:${esc(task.color || '#2856d8')}"><span>${pd(task.index + 1)}</span><div><strong>${esc(task.subject)}</strong><small>${esc(task.day)} · ${pd(task.durationMinutes || 60)} دقیقه</small></div><em>${esc(({completed:'انجام شد',partial:'نیمه‌تمام',missed:'انجام نشد',pending:'در انتظار'})[task.status] || 'در انتظار')}</em></article>`).join('') || '<div class="counselor-list-empty"><p>هنوز برنامه‌ای ثبت نشده است.</p></div>';
     }
     function renderReport(history, results, reports, chatReports) {
-        const box = document.getElementById('admin-study-report'); const rows = reports.slice(-12).reverse().map(item => `<tr><td>${esc(item.date || '—')}</td><td><strong>${esc(item.subject || '—')}</strong><small>${esc(item.notes || '')}</small></td><td>${esc(item.start || '—')}–${esc(item.end || '—')}</td><td>${pd(item.minutes || 0)} دقیقه</td><td><span class="report-status ${esc(item.status || 'completed')}">${esc(({completed:'انجام شد',partial:'نیمه‌تمام',missed:'انجام نشد'})[item.status] || 'ثبت‌شده')}</span></td></tr>`).join('');
+        const box = document.getElementById('admin-study-report'); const rows = reports.slice(-12).reverse().map(item => `<tr><td>${esc(item.date || '—')}</td><td><strong>${esc(item.subject || '—')}</strong><small>${esc(item.notes || '')}</small></td><td>${item.start && item.end ? esc(item.start)+'–'+esc(item.end) : '—'}</td><td>${pd(item.minutes || 0)} دقیقه</td><td><span class="report-status ${esc(item.status || 'completed')}">${esc(({completed:'انجام شد',partial:'نیمه‌تمام',missed:'انجام نشد'})[item.status] || 'ثبت‌شده')}</span></td></tr>`).join('');
         const exams = results.slice(-5).reverse().map(item => `<li><span>${esc(item.examTitle || 'آزمون')}</span><strong>${pd(item.scorePercentage || 0)}٪</strong></li>`).join('');
         const safety = chatReports.slice(-5).reverse().map(item => `<li class="chat-report-item"><span>${esc(item.reason || 'پیام گزارش‌شده')}</span><small>${esc(item.snapshot?.text || '')}</small></li>`).join('');
         box.innerHTML = `<div class="counselor-report-table"><table><thead><tr><th>تاریخ</th><th>درس و توضیح</th><th>بازه</th><th>مدت</th><th>نتیجه</th></tr></thead><tbody>${rows || '<tr><td colspan="5">هنوز گزارش دستی ثبت نشده است.</td></tr>'}</tbody></table></div><aside><h5>گزارش‌های ایمنی گفت‌وگو</h5><ul>${safety || '<li><span>پیام گزارش‌شده‌ای وجود ندارد.</span></li>'}</ul><p>${pd(history.length)} روز سابقه مطالعه ثبت شده است.</p></aside>`;
@@ -137,6 +207,6 @@ const Admin = (function () {
         if (accountType !== 'admin' || !selectedUsername) return; const username = selectedUsername, typed = prompt(`برای حذف دائمی، نام کاربری ${username} را وارد کنید:`); if (typed?.trim().toLowerCase() !== username) return Utils.showToast('حذف لغو شد.', 'warning'); if (!confirm(`تمام اطلاعات @${username} برای همیشه حذف شود؟`)) return;
         try { await request('/api/admin-students', { method: 'DELETE', body: JSON.stringify({ action: 'deleteStudent', username, confirmation: typed }) }); students = students.filter(item => item.username !== username); clearSelection(); applyFilters(); renderPriority(); renderStats(); Storage.saveUsers(students); Utils.showToast('حساب و داده‌های دانش‌آموز حذف شد.', 'success'); } catch (error) { Utils.showToast(error.message, 'error'); }
     }
-    return { init, refreshOverview, applyFilters, selectStudent, linkStudent, unlinkSelectedStudent, savePrivateNote, openStudentSchedule, openStudentChat, saveSystemSettings, changeSelectedPlan, deleteSelectedStudent, createPasswordResetLink, copyPasswordResetLink };
+    return { init, clearSelection, refreshOverview, applyFilters, selectStudent, linkStudent, unlinkSelectedStudent, savePrivateNote, openStudentSchedule, openStudentChat, saveSystemSettings, changeSelectedPlan, deleteSelectedStudent, createPasswordResetLink, copyPasswordResetLink };
 })();
 window.Admin = Admin;

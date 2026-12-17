@@ -1,0 +1,75 @@
+/* Owner workspace. Keep the advisor panel on its existing layout. */
+#view-admin.platform-owner {
+    --pa-bg:var(--studio-surface,var(--bg-card));
+    --pa-ink:var(--studio-ink,var(--text-main));
+    --pa-muted:var(--studio-muted,var(--text-muted));
+    --pa-line:var(--studio-line,var(--border-color));
+    --pa-brand:var(--studio-accent,#7861dc);
+    --pa-tint:color-mix(in srgb,var(--pa-brand) 9%,var(--pa-bg));
+    color:var(--pa-ink);
+}
+#view-admin .platform-nav { display:none; }
+#view-admin.platform-owner .counselor-hero {
+    background:radial-gradient(ellipse at 0 100%,#7552bc 0%,transparent 58%),linear-gradient(125deg,#393375,#201d45);
+    border:0; border-radius:22px; padding:24px 28px; margin-bottom:14px; box-shadow:none;
+}
+#view-admin.platform-owner .counselor-hero::after {
+    background:none; border:1px solid #ffffff24; border-radius:50%; left:18%; top:-125px;
+    box-shadow:0 0 0 24px #ffffff08,0 0 0 50px #ffffff08,0 0 0 78px #ffffff06;
+}
+#view-admin.platform-owner .counselor-hero h2 { color:white; font-size:clamp(20px,2vw,28px); }
+#view-admin.platform-owner .counselor-hero :is(p,.counselor-kicker) { color:#e5dfff; }
+#view-admin.platform-owner .counselor-refresh { color:white; background:#ffffff18; }
+#view-admin.platform-owner .platform-nav { display:flex; gap:4px; width:fit-content; max-width:100%; padding:4px; border-radius:15px; background:var(--pa-bg); border:1px solid var(--pa-line); margin:0 0 18px; }
+.platform-nav button,.platform-back,.platform-follow button { font:inherit; cursor:pointer; color:inherit; border:0; background:none; min-height:44px; }
+.platform-nav button,.platform-back { padding:6px 18px; font-weight:700; font-size:13px; border-radius:11px; }
+.platform-nav button[aria-pressed=true],.platform-back { background:var(--pa-tint,var(--bg-card)); color:var(--pa-ink,var(--text-main)); }
+.platform-back { margin-bottom:12px; }
+#view-admin.platform-owner:not([data-panel=system]) #admin-system-settings,
+#view-admin.platform-owner:not([data-panel=recovery]) #admin-password-recovery,
+#view-admin.platform-owner:is([data-panel=system],[data-panel=recovery]) :is(.counselor-kpis,.counselor-layout),
+#view-admin.platform-owner #admin-attention-list { display:none!important; }
+#view-admin.platform-owner .counselor-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+#view-admin.platform-owner :is(.counselor-kpis article,.counselor-roster,.counselor-card,.counselor-profile) {
+    background:var(--pa-bg); color:var(--pa-ink); border:1px solid var(--pa-line); border-radius:19px; box-shadow:0 4px 18px #19104405; min-width:0;
+}
+#view-admin.platform-owner .counselor-kpis article {
+    display:grid; grid-template-columns:1fr auto; gap:4px; align-items:center; padding:16px; --tone:var(--pa-brand);
+}
+#view-admin.platform-owner .counselor-kpis article:nth-child(2) { --tone:#169a81; }
+#view-admin.platform-owner .counselor-kpis article:nth-child(3) { --tone:#5180df; }
+#view-admin.platform-owner .counselor-kpis article:nth-child(4) { --tone:#d78b26; }
+#view-admin.platform-owner .counselor-kpis article > span { position:static; grid-column:2; grid-row:1/3; display:grid; place-items:center; width:42px; height:42px; font-size:22px; border-radius:14px; color:var(--tone); background:color-mix(in srgb,var(--tone) 12%,transparent); }
+#view-admin.platform-owner .counselor-kpis small { grid-column:1; grid-row:1; font-size:12px; color:var(--pa-muted); }
+#view-admin.platform-owner .counselor-kpis strong { grid-column:1; grid-row:2; font-size:26px; color:var(--pa-ink); }
+#view-admin.platform-owner .counselor-layout { display:grid; grid-template-columns:minmax(270px,31%) minmax(0,1fr); gap:16px; align-items:start; margin-top:16px; }
+#view-admin.platform-owner :is(.counselor-roster,.counselor-profile) { position:static; padding:16px; scroll-margin-top:90px; }
+#view-admin.platform-owner .counselor-student-list { max-height:55dvh; overflow:auto; }
+#view-admin.platform-owner .counselor-student { min-height:62px; border-radius:14px; transition:background .16s ease; }
+#view-admin.platform-owner .counselor-student:is(:hover,.active),.platform-follow button:hover,.platform-nav button:hover { background:var(--pa-tint); }
+#view-admin.platform-owner .counselor-student.active { border-color:var(--pa-brand); }
+#view-admin.platform-owner #admin-student-empty:not(.hidden) { display:block; min-height:0; padding:0; text-align:right; background:none; border:0; }
+.platform-health { display:flex; gap:22px; align-items:center; padding:24px; background:linear-gradient(115deg,var(--pa-bg),var(--pa-tint)); border:1px solid var(--pa-line); border-radius:16px; }
+.platform-ring { flex:none; display:grid; place-items:center; width:108px; aspect-ratio:1; border-radius:50%; background:conic-gradient(var(--pa-brand) var(--share),var(--pa-line) 0); }
+.platform-ring strong { display:grid; place-items:center; width:84%; aspect-ratio:1; background:var(--pa-bg); color:var(--pa-ink); border-radius:50%; font-size:22px; }
+#view-admin .platform-health h3,#view-admin .platform-follow h3 { margin:0; color:var(--pa-ink); font-size:16px; }
+#view-admin .platform-health p,.platform-health small,.platform-follow button span { font-size:13px; line-height:2; color:var(--pa-muted); }
+.platform-follow { padding:20px 4px 4px; }
+.platform-follow h3 span { display:inline-block; padding:2px 10px; font-size:12px; border-radius:10px; background:var(--pa-tint); }
+.platform-follow button { width:100%; padding:12px 8px; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:12px; text-align:start; font-size:14px; overflow-wrap:anywhere; border-bottom:1px solid var(--pa-line); }
+.platform-follow button span:last-child { font-size:20px; }
+#view-admin.platform-owner :is(button,select,input):focus-visible { outline:2px solid var(--pa-brand); outline-offset:2px; }
+@media(max-width:900px) {
+    #view-admin.platform-owner .counselor-layout { grid-template-columns:minmax(0,1fr); }
+    #view-admin.platform-owner .counselor-student-list { max-height:32dvh; }
+    #view-admin.platform-owner .counselor-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    #view-admin.platform-owner .counselor-kpis article { padding:12px; }
+    #view-admin.platform-owner .counselor-kpis article > span { width:30px; height:30px; font-size:18px; }
+    #view-admin.platform-owner .counselor-hero { padding:18px; gap:12px; flex-wrap:wrap; }
+    #view-admin.platform-owner .platform-nav { width:100%; }
+    .platform-nav button { padding:6px 4px; font-size:12px; flex:1; }
+    .platform-health { padding:14px; gap:12px; }
+    .platform-ring { width:76px; }
+    .platform-ring strong { font-size:16px; }
+    #view-admin.platform-owner .counselor-system > div:last-child { grid-template-columns:1fr; }
+}

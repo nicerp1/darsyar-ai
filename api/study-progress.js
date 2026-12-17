@@ -19,17 +19,20 @@ module.exports=async(req,res)=>{
             if(!task)return res.status(400).json({error:'ابتدا تسک را انتخاب کنید.'});
             const records=await getDataValue(actor.username,'focus_records',[]);
             const used=new Set(completions.flatMap(c=>c.recordIds||[]));
-            const ids=Array.isArray(body.recordIds)?[...new Set(body.recordIds)].slice(0,100):[];
+            const ids=Array.isArray(body.recordIds)?[...new Set(body.recordIds)].slice(0,1000):[];
             const selected=records.filter(r=>ids.includes(r.id)&&!used.has(r.id)&&r.seconds>0&&(r.taskId===task.id||(!r.taskId&&r.subject===task.subject)));
             if(!ids.length||selected.length!==ids.length)return res.status(400).json({error:'زمان ثبت‌شدهٔ قابل استفاده برای این تسک وجود ندارد.'});
             proof={source:'timer',recordIds:ids,seconds:selected.reduce((s,r)=>s+r.seconds,0)};
         }else{
             const {date,start,end}=body,subject=String(task?.subject||body.subject||'').trim().slice(0,100);
             const validDate=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
-            if(!validDate || date>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()) || !subject || !/^([01]\d|2[0-3]):[0-5]\d$/.test(start||'') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end||''))return res.status(400).json({error:'تاریخ و ساعت گزارش معتبر نیست.'});
-            const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));const minutes=mins(end)-mins(start);
-            if(minutes<=0)return res.status(400).json({error:'ساعت پایان باید بعد از شروع، در همان روز باشد.'});
-            const report={id:crypto.randomUUID(),date,subject,start,end,minutes,status:task&&!reportOnly?'completed':(['completed','partial','missed'].includes(body.status)?body.status:'completed'),notes:String(body.notes||'').slice(0,500),createdAt:new Date().toISOString(),...(task?{taskId:body.taskId}:{})};
+            if(!validDate || date>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()) || !subject)return res.status(400).json({error:'تاریخ یا عنوان معتبر نیست.'});
+            const durationOnly = reportOnly && body.minutes !== undefined;
+            const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
+            const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+            const minutes = durationOnly ? body.minutes : (typeof start === 'string' && typeof end === 'string' && clock.test(start) && clock.test(end) ? mins(end)-mins(start) : 0);
+            if(!Number.isInteger(minutes) || minutes<1 || minutes>1440)return res.status(400).json({error:'مدت مطالعه معتبر نیست.'});
+            const report={id:crypto.randomUUID(),date,subject,...(durationOnly ? {} : {start,end}),minutes,status:task&&!reportOnly?'completed':(['completed','partial','missed'].includes(body.status)?body.status:'completed'),notes:String(body.notes||'').slice(0,500),createdAt:new Date().toISOString(),...(task?{taskId:body.taskId}:{})};
             reports.push(report);writes.push({key:'manual_reports',value:reports});proof={source:'manual',reportId:report.id};
         }
         if(completesTask){task.status='completed';completions.push({id:crypto.randomUUID(),taskId:task.id,dayIndex:Number(body.dayIndex),...proof,createdAt:new Date().toISOString()});writes.push({key:'schedule',value:schedule},{key:'task_completions',value:completions});}

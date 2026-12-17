@@ -158,3 +158,12 @@
     #plan-log .log-history { margin: 5px 16px 14px; }
     .log-launch { padding: 0 9px; }
 }
+
+#plan-log-form .log-hours { font-size:16px; gap:12px; }
+#plan-log-form .log-hours input[name=hours] { height:78px; text-align:center; font-size:32px; font-weight:800; border-radius:18px; background:var(--log-tint); }
+#plan-log-form #log-duration { text-align:center; font-size:13px; color:var(--log-muted); }
+#plan-log .log-options { border-block:1px solid var(--log-border); padding:10px 0; min-width:0; }
+#plan-log .log-options summary { cursor:pointer; font-size:13px; padding:8px; overflow-wrap:anywhere; }
+#plan-log .log-options[open] > :not(summary) { margin-block:10px; }
+#plan-log .log-period { grid-template-columns:1fr; }
+#plan-log .log-presets { justify-content:center; }

@@ -164,8 +164,16 @@
         void list.offsetWidth;
         const cls = reduced() || !animate ? '' : dir > 0 ? 'in-next' : dir < 0 ? 'in-prev' : 'in-rise';
         if (cls) list.classList.add(cls);
+        const recorded = new Map();
+        if (!manager) {
+            for (const item of Storage.get('task_completions', []) || []) {
+                if (item.dayIndex === sel) recorded.set(item.taskId, item.source === 'timer' ? Number(item.seconds) : 0);
+            }
+        }
         const fresh = [];
         list.innerHTML = day.tasks.map((t, i) => {
+            const seconds = t.status === 'completed' && recorded.get(t.id);
+            const actual = seconds > 0 ? 'تمرکز ' + pd(Math.floor(seconds / 60)) + ' د' + (seconds % 60 ? ' و ' + pd(seconds % 60) + ' ث' : '') : '';
             const st = STATUS[t.status] || STATUS.pending, key = `${sel}:${t.id}`;
             if (t.status === 'completed' && seen.has(key) && seen.get(key) !== 'completed') fresh.push(i);
             return `<article class="scm-task is-${t.status}" data-d="${sel}" data-t="${i}" style="--c:${esc(t.color)};--i:${i}">
@@ -173,7 +181,7 @@
                 <button type="button" class="scm-body" data-act="edit" aria-label="ویرایش ${esc(t.subject)}">
                     <strong>${esc(t.subject)}</strong>
                     ${t.note ? `<small>${esc(t.note)}</small>` : ''}
-                    <span class="scm-meta"><span>${ico('schedule')}${dur(t.durationMinutes)}</span>${st[1] ? `<em class="${st[1]}">${st[0]}</em>` : ''}</span>
+                    <span class="scm-meta"><span>${ico('schedule')}${dur(t.durationMinutes)}</span>${actual ? '<span>' + actual + '</span>' : ''}${st[1] ? `<em class="${st[1]}">${st[0]}</em>` : ''}</span>
                 </button>
                 ${manager ? '' : `<button type="button" class="scm-play" data-act="focus" aria-label="شروع تمرکز برای ${esc(t.subject)}">${ico('play_arrow')}</button>`}
             </article>`;

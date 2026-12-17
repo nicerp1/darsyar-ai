@@ -18,23 +18,13 @@
         return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     }
 
-    function clockNow() {
-        return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
-    }
-
-    function toMinutes(time) {
-        if (!time) return NaN;
-        const [hour, minute] = time.split(':').map(Number);
-        return hour * 60 + minute;
-    }
-
-    function fromMinutes(time) {
-        return [Math.floor(time / 60), time % 60].map(value => String(value).padStart(2, '0')).join(':');
-    }
-
+    const options = form.querySelector('.log-options');
     function updateDuration() {
-        const minutes = toMinutes(fields.end.value) - toMinutes(fields.start.value);
-        duration.textContent = minutes > 0 ? Utils.toPersianDigits(minutes) + ' دقیقه' : '—';
+        const raw = fields.hours.value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+            .replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٫,،]/g,'.');
+        const hours = /^(?:\d+\.?\d*|\.\d+)$/.test(raw) ? Number(raw) : 0;
+        const minutes = hours <= 24 ? Math.round(hours * 60) : 0;
+        duration.textContent = minutes ? Utils.toPersianDigits(minutes) + ' دقیقه' : 'مثلاً ۱٫۵ یعنی یک ساعت و نیم';
         form.querySelectorAll('[data-min]').forEach(button => {
             button.setAttribute('aria-pressed', String(minutes === Number(button.dataset.min)));
         });
@@ -53,7 +43,7 @@
         fields.task.disabled = !fromPlan;
         fields.task.required = fromPlan;
         fields.manualSubject.disabled = fromPlan;
-        fields.manualSubject.required = !fromPlan;
+        fields.manualSubject.required = false;
     }
 
     function refreshContext() {
@@ -78,14 +68,17 @@
             groups.get(task.dayIndex).append(new Option(task.subject, String(index)));
         });
         fields.mode[0].disabled = !tasks.length;
-        fields.mode.value = tasks.length ? 'plan' : 'manual';
+        fields.mode.value = selection && tasks.length ? 'plan' : 'manual';
         if (selection) {
             const index = tasks.findIndex(task => task.dayIndex === selection.dayIndex && task.id === selection.taskId);
             if (index >= 0) fields.task.value = String(index);
         }
         fields.date.max = dateKey();
         fields.date.value = fields.date.max;
-        fields.end.value = clockNow();
+        options.open = false;
+        const selected = tasks[Number(fields.task.value)];
+        options.querySelector('summary').textContent = fields.mode.value === 'plan' && fields.task.value !== ''
+            ? selected.subject + ' · تغییر جزئیات' : 'درس، تاریخ و جزئیات بیشتر';
         error.textContent = '';
         history.open = false;
         updateSource();
@@ -93,6 +86,7 @@
         updateDuration();
         Schedule.renderReports();
         dialog.showModal();
+        fields.hours.focus();
     }
 
     function close() {
@@ -105,25 +99,23 @@
     document.addEventListener('schedule:rendered', refreshContext);
     dialog.querySelector('.log-close').addEventListener('click', close);
 
+    form.addEventListener('invalid', e => { if (options.contains(e.target)) options.open = true; }, true);
     form.addEventListener('input', event => {
         error.textContent = '';
         if (event.target.name === 'mode') updateSource();
+        if (['mode','task','manualSubject'].includes(event.target.name)) {
+            const title = fields.mode.value === 'plan' ? fields.task.selectedOptions[0]?.text : fields.manualSubject.value.trim();
+            options.querySelector('summary').textContent = title ? title + ' · تغییر جزئیات' : 'درس، تاریخ و جزئیات بیشتر';
+        }
         if (event.target.name === 'date') updateDateLabel();
-        if (event.target.name === 'start' || event.target.name === 'end') updateDuration();
+        if (event.target.name === 'hours') updateDuration();
     });
 
     form.querySelector('.log-presets').addEventListener('click', event => {
         const button = event.target.closest('[data-min]');
         if (!button) return;
         const length = Number(button.dataset.min);
-        const end = toMinutes(fields.end.value || clockNow());
-        if (end < length) {
-            fields.start.value = '00:00';
-            fields.end.value = fromMinutes(length);
-        } else {
-            fields.end.value = fromMinutes(end);
-            fields.start.value = fromMinutes(end - length);
-        }
+        fields.hours.value = String(Number((length / 60).toFixed(4)));
         error.textContent = '';
         updateDuration();
     });
@@ -132,15 +124,11 @@
         event.preventDefault();
         if (saving || Schedule.getState().manager) return;
         const task = fields.mode.value === 'plan' && fields.task.value !== '' ? tasks[Number(fields.task.value)] : null;
-        const subject = task?.subject || fields.manualSubject.value.trim();
-        if (!subject) {
-            error.textContent = 'درس یا عنوان تسک را وارد کن.';
-            fields.manualSubject.focus();
-            return;
-        }
-        if (!(updateDuration() > 0)) {
-            error.textContent = 'ساعت پایان باید بعد از شروع و در همان روز باشد.';
-            fields.end.focus();
+        const subject = task?.subject || fields.manualSubject.value.trim() || 'مطالعه آزاد';
+        const minutes = updateDuration();
+        if (!minutes) {
+            error.textContent = 'مدت مطالعه باید بین یک دقیقه و ۲۴ ساعت باشد.';
+            fields.hours.focus();
             return;
         }
         const owner = Storage.getCurrentUser()?.username;
@@ -151,8 +139,7 @@
             await StudyFlow.post({
                 source: 'plan-report',
                 date: fields.date.value,
-                start: fields.start.value,
-                end: fields.end.value,
+                minutes,
                 status: fields.status.value,
                 notes: fields.notes.value,
                 ...(task ? { taskId: task.id, dayIndex: task.dayIndex } : { subject })
