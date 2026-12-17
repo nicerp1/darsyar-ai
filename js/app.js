@@ -305,7 +305,16 @@ const App = (function () {
             sidebar.setAttribute('aria-hidden', String(isWebMobile && !open));
             sidebar.inert = isWebMobile && !open;
         }
-        if (isWebMobile && open) document.querySelector('.studio-drawer-close')?.focus({ preventScroll: true });
+        if (isWebMobile && open) {
+            const profile = sidebar?.querySelector('.drawer-profile');
+            if (profile) {
+                const user = Storage.getCurrentUser();
+                profile.querySelector('strong').textContent = user?.name || user?.username || 'حساب کاربری';
+                profile.querySelector('.drawer-face').innerHTML = window.ProfileStudio ? ProfileStudio.avatarHTML(user?.avatar) : WebStudio.icon('user');
+                profile.setAttribute('aria-current', document.getElementById('view-profile')?.classList.contains('active') ? 'page' : 'false');
+            }
+            document.querySelector('.studio-drawer-close')?.focus({ preventScroll: true });
+        }
         else if (isWebMobile && closeHadFocus) menuButton?.focus({ preventScroll: true });
     }
 

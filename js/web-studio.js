@@ -37,11 +37,11 @@ const WebStudio = (() => {
     let ready = false;
     const mobileTabForRoute = route => {
         if (['dashboard','stats','pomodoro','schedule','profile'].includes(route)) return route;
-        if (route === 'study-rooms') return 'pomodoro';
+        if (route === 'study-rooms') return 'study-rooms';
         if (['chat','admin','legal','subscription'].includes(route)) return 'profile';
         return 'stats';
     };
-    const viewLabels = { dashboard:'امروزِ تو', pomodoro:'اتاق تمرکز', 'study-rooms':'اتاق مطالعه', chat:'گفت‌وگو', schedule:'برنامه من', stats:'آمار و پیشرفت', 'ai-assistant':'هوش مصنوعی روند', flashcards:'فلش‌کارت', 'ai-writing':'کارگاه نوشتن', 'ai-research':'پژوهش', gamification:'لیگ و دوستان', admin:'پنل مشاوره', profile:'پروفایل', legal:'قوانین و حریم خصوصی' };
+    const viewLabels = { dashboard:'امروزِ تو', pomodoro:'اتاق مطالعهٔ فردی', 'study-rooms':'اتاق مطالعهٔ گروهی', chat:'گفت‌وگو', schedule:'برنامه من', stats:'آمار و پیشرفت', 'ai-assistant':'هوش مصنوعی روند', flashcards:'فلش‌کارت', 'ai-writing':'کارگاه نوشتن', 'ai-research':'پژوهش', gamification:'لیگ و دوستان', admin:'پنل مشاوره', profile:'پروفایل', legal:'قوانین و حریم خصوصی' };
 
     function init() {
         if (!enabled() || ready) return;
@@ -59,14 +59,35 @@ const WebStudio = (() => {
         });
         const dashboardLabel = document.querySelector('#nav-dashboard > span');
         if (dashboardLabel) dashboardLabel.textContent = 'امروزِ تو';
-        const timerLabel = document.querySelector('#nav-pomodoro > span');
-        if (timerLabel) timerLabel.textContent = 'اتاق تمرکز';
+        const individual = document.getElementById('nav-pomodoro');
+        const group = document.getElementById('nav-study-rooms');
+        const chat = document.getElementById('nav-chat');
+        const mobileMenu = matchMedia('(max-width: 720px)');
+        function orderMenu() {
+            if (mobileMenu.matches) {
+                document.getElementById('nav-dashboard').after(individual, chat, group);
+            } else {
+                document.getElementById('nav-dashboard').after(group, individual);
+                document.getElementById('nav-stats').after(chat);
+            }
+            individual.querySelector('span').textContent = mobileMenu.matches ? 'مطالعهٔ فردی' : 'اتاق مطالعهٔ فردی';
+            group.querySelector('span').textContent = mobileMenu.matches ? 'مطالعهٔ گروهی' : 'اتاق مطالعهٔ گروهی';
+            chat.querySelector('span').textContent = mobileMenu.matches ? 'گفت‌وگو' : 'گفت‌وگو و یادداشت‌ها';
+        }
+        orderMenu();
+        mobileMenu.addEventListener('change', orderMenu);
         document.querySelector('.menu-toggle-btn')?.setAttribute('aria-label', 'باز کردن منو');
         const sidebar = document.getElementById('sidebar');
         if (sidebar && !sidebar.querySelector('.studio-drawer-top')) {
             const top = document.createElement('div'); top.className = 'studio-drawer-top';
             top.innerHTML = `<button type="button" class="studio-drawer-close" aria-label="بستن منو" onclick="App.closeMobileSidebar()">${icon('close')}</button>`;
             sidebar.querySelector('.sidebar-header')?.append(top);
+            const profile = document.createElement('button');
+            profile.type = 'button';
+            profile.className = 'drawer-profile';
+            profile.innerHTML = `<span class="drawer-face" aria-hidden="true"></span><span class="drawer-identity"><strong dir="auto"></strong><small>پروفایل من</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>`;
+            profile.onclick = () => { App.closeMobileSidebar(); App.navigate('profile'); };
+            sidebar.append(profile);
             const mobileWeb = matchMedia('(max-width: 720px)').matches;
             sidebar.setAttribute('aria-hidden', String(mobileWeb)); sidebar.inert = mobileWeb;
             matchMedia('(max-width: 720px)').addEventListener('change', event => {
