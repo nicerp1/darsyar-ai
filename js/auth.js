@@ -8,6 +8,8 @@ const Auth = (function () {
     let registerDraft = { accountType: 'student', name: '', grade: 'دوازدهم تجربی', ageGroup: 'adult', legalAccepted: false, parentalConsent: false };
 
     function init() {
+        currentTab = 'login';
+        registerStep = 1;
         let seen = false;
         try { seen = !!localStorage.getItem('ravand.tour.v1'); } catch {}
         if (!seen && !location.hash.startsWith('#room=')) return showTour();
@@ -39,9 +41,6 @@ const Auth = (function () {
         function finish() {
             try { localStorage.setItem('ravand.tour.v1','done'); } catch {}
             switchTab('login');
-            const title = document.getElementById('auth-heading');
-            title.tabIndex = -1;
-            title.focus({preventScroll:true});
         }
         function go(to) {
             index = Math.max(0, Math.min(steps.length - 1, to));
@@ -113,10 +112,6 @@ const Auth = (function () {
                     <div class="auth-mobile-brand"><img src="icons/ravand-192.png?v=2" alt="" width="42" height="42"><strong>روند</strong></div>
                     <div class="rv-toy" aria-hidden="true"></div>
                     <div class="auth-panel-heading"><h1 id="auth-heading">${heading}</h1><p>${intro}</p></div>
-                    <div class="auth-tabs" role="tablist" aria-label="نوع دسترسی">
-                        <button type="button" role="tab" aria-selected="${currentTab === 'login'}" class="auth-tab-btn ${currentTab === 'login' ? 'active' : ''}" onclick="Auth.switchTab('login')">ورود</button>
-                        <button type="button" role="tab" aria-selected="${currentTab === 'register'}" class="auth-tab-btn ${currentTab === 'register' ? 'active' : ''}" onclick="Auth.switchTab('register')">ثبت‌نام</button>
-                    </div>
                     ${currentTab === 'register' ? `<div class="auth-step-indicator" aria-label="مرحله ${registerStep} از ۳"><span class="${registerStep >= 1 ? 'active' : ''}"></span><span class="${registerStep >= 2 ? 'active' : ''}"></span><span class="${registerStep >= 3 ? 'active' : ''}"></span><small>${registerStep} / ۳</small></div>` : ''}
                     <form id="auth-form" class="auth-form" onsubmit="event.preventDefault(); ${currentTab === 'register' && registerStep < 3 ? `Auth.goToRegisterStep(${registerStep + 1})` : 'Auth.handleAuthSubmit()'};">
                         ${currentTab === 'register' && registerStep === 1 ? `
@@ -141,6 +136,11 @@ const Auth = (function () {
                             <div class="auth-submit-row">${currentTab === 'register' ? '<button type="button" class="auth-back-button" onclick="Auth.goToRegisterStep(2)" aria-label="بازگشت"><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>' : ''}<button type="submit" id="btn-auth-submit" class="auth-primary-button"><span class="material-symbols-outlined" aria-hidden="true">${currentTab === 'login' ? 'login' : 'person_add'}</span>${currentTab === 'login' ? 'ورود به روند' : 'ایجاد حساب'}</button></div>
                         ` : ''}
                     </form>
+                    <div class="rv-account-link">
+                        ${currentTab === 'login'
+                            ? `حساب نداری؟ <button type="button" onclick="Auth.switchTab('register')">ساخت حساب کاربری</button>`
+                            : `حساب داری؟ <button type="button" onclick="Auth.switchTab('login')">ورود به روند</button>`}
+                    </div>
                     <p class="auth-legal-note">با ادامه، استفاده از روند تابع <a href="privacy.html" target="_blank" rel="noopener">قوانین و حریم خصوصی</a> است.</p>
                 </section>
             </main>`;
@@ -161,6 +161,10 @@ const Auth = (function () {
         currentTab = tab;
         registerStep = 1;
         renderAuthUI();
+        const heading = document.getElementById('auth-heading');
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+        window.scrollTo(0,0);
     }
 
     function escapeHtml(value) {

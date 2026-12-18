@@ -4,7 +4,7 @@
     const dayNames = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
     const fa = value => window.Utils?.toPersianDigits ? Utils.toPersianDigits(value) : String(value ?? '');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-    const icon = name => `<span class="material-symbols-outlined" aria-hidden="true">${name}</span>`;
+    const icon = name => WebStudio.workspaceIcon(name);
     const indexToday = () => (new Date().getDay() + 1) % 7;
     const localIso = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const dateOffset = offset => { const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() + offset); return date; };

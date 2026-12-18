@@ -47,9 +47,16 @@ const ProfileStudio = (() => {
                 <button type="button" class="pf-row" data-open="info"><span class="pf-ico">${icon('user')}</span><span class="pf-text"><strong>اطلاعات شخصی</strong><small>${esc(user.name || '—')}${user.grade ? ' · ' + esc(user.grade) : ''}</small></span><i class="pf-chev" aria-hidden="true"></i></button>
                 <button type="button" class="pf-row" data-open="password"><span class="pf-ico">${icon('shield')}</span><span class="pf-text"><strong>رمز عبور</strong><small>تغییر رمز ورود به حساب</small></span><i class="pf-chev" aria-hidden="true"></i></button>
             </section>
-            ${native() ? '' : `<section class="pf-group"><h3>نمایش</h3>
+            <section class="pf-group"><h3>تنظیمات نمایش</h3>
+                <div class="pf-design" role="group" aria-label="ظاهر روند">
+                    <p>ظاهر روند</p>
+                    <button type="button" data-design="classic"><i aria-hidden="true"></i>تم ۱ · عادی</button>
+                    <button type="button" data-design="clay"><i aria-hidden="true"></i>تم ۲ · خمیری</button>
+                </div>
+                ${native() ? '' : `
                 <div class="pf-row"><span class="pf-ico">${icon('spark')}</span><span class="pf-text"><strong>انیمیشن صفحه‌ها</strong><small>با رعایت تنظیم کاهش حرکت دستگاه</small></span><button type="button" class="pf-switch" role="switch" aria-checked="${motionOn}" aria-label="انیمیشن صفحه‌ها"><i></i></button></div>
-            </section>`}
+                `}
+            </section>
             <section class="pf-group">
                 <button type="button" class="pf-row" data-act="logout"><span class="pf-ico">${icon('arrow')}</span><span class="pf-text"><strong>خروج از حساب</strong></span></button>
                 <button type="button" class="pf-row pf-danger" data-act="delete"><span class="pf-ico">${icon('close')}</span><span class="pf-text"><strong>حذف حساب</strong><small>حذف حساب و اطلاعات قابل بازگشت نیست.</small></span></button>
@@ -60,6 +67,11 @@ const ProfileStudio = (() => {
         sheet.addEventListener('click', event => { if (event.target === sheet) sheet.close(); });
         root.querySelector('.pf').addEventListener('click', onClick);
         root.querySelector('.pf-switch')?.addEventListener('click', toggleMotion);
+        root.querySelector('.pf-design').addEventListener('click', event => {
+            const button = event.target.closest('[data-design]');
+            if (button && !button.disabled) setAppearance(user.username, button.dataset.design, true);
+        });
+        paintAppearance();
     }
 
     function onClick(event) {
@@ -160,6 +172,67 @@ const ProfileStudio = (() => {
         finally { toggle.disabled = false; }
     }
 
-    return { init, avatarHTML, applyMotion };
+    const designKey = username => 'ravand.design.' + username;
+    let activeSheet, loadingSheet, pendingButton;
+
+    function paintAppearance() {
+        const current = activeSheet ? 'clay' : 'classic';
+        root?.querySelectorAll('[data-design]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.design === current));
+            button.disabled = !!loadingSheet;
+            if (loadingSheet && button.dataset.design === 'clay' && pendingButton !== button) {
+                pendingButton = button;
+                loadingSheet.finish = RavandPending.begin(button);
+            }
+        });
+    }
+
+    function setAppearance(username, design, save) {
+        const html = document.documentElement;
+        function settle(success) {
+            loadingSheet?.finish?.();
+            loadingSheet = pendingButton = null;
+            if (success) {
+                html.classList.toggle('rv-clay-on', design === 'clay');
+                if (save) {
+                    try { localStorage.setItem(designKey(username), design); }
+                    catch { Utils.showToast('تم اعمال شد ولی روی دستگاه ذخیره نشد.', 'warning'); }
+                }
+            } else Utils.showToast('تم بارگیری نشد. دوباره تلاش کن.', 'error');
+            paintAppearance();
+        }
+        if (design !== 'clay') {
+            loadingSheet?.remove();
+            activeSheet?.remove();
+            activeSheet = null;
+            settle(true);
+            return;
+        }
+        if (activeSheet || loadingSheet) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'css/clay-workspace.css';
+        loadingSheet = link;
+        paintAppearance();
+        const timeout = setTimeout(() => complete(false), 15000);
+        function complete(ok) {
+            clearTimeout(timeout);
+            if (loadingSheet !== link) return;
+            if (ok) activeSheet = link;
+            else link.remove();
+            settle(ok);
+        }
+        link.onload = () => complete(true);
+        link.onerror = () => complete(false);
+        document.head.append(link);
+    }
+
+    function restoreAppearance(user) {
+        let design = 'classic';
+        try { if (user && localStorage.getItem(designKey(user.username)) === 'clay') design = 'clay'; } catch {}
+        setAppearance(user?.username, design, false);
+    }
+
+    return { init, avatarHTML, applyMotion, restoreAppearance };
 })();
 window.ProfileStudio = ProfileStudio;

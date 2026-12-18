@@ -102,6 +102,7 @@ const App = (function () {
 
     function checkAuthAndRender() {
         const user = Storage.getCurrentUser();
+        ProfileStudio.restoreAppearance(user);
         const authView = document.getElementById('auth-view');
         const appLayout = document.getElementById('app-main-layout');
 

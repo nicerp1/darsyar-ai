@@ -6,7 +6,7 @@
 (function () {
     'use strict';
     const pd = v => (window.Utils?.toPersianDigits ? Utils.toPersianDigits(v) : String(v));
-    const ico = n => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
+    const ico = n => WebStudio.workspaceIcon(n);
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
     const CATS = [['all', 'همه دروس', '🗂️'], ['زیست', 'زیست‌شناسی', '🧬'], ['شیمی', 'شیمی', '🧪'], ['فیزیک', 'فیزیک', '⚡'], ['ریاضی', 'ریاضیات', '📐'], ['فارسی', 'ادبیات', '📖'], ['عربی', 'عربی', '📜'], ['انگلیسی', 'انگلیسی', '🌍'], ['سایر', 'عمومی', '💡']];
     const BOXES = [['شروع یادگیری', '۱ روز'], ['آشنایی', '۲ روز'], ['در حال تثبیت', '۴ روز'], ['یادآوری قوی', '۷ روز'], ['تسلط', '۱۵ روز']];

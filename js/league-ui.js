@@ -7,7 +7,7 @@
     'use strict';
     const pd = v => (window.Utils?.toPersianDigits ? Utils.toPersianDigits(v) : String(v ?? ''));
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const ico = n => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
+    const ico = n => WebStudio.workspaceIcon(n);
     const avatar = value => window.ProfileStudio?.avatarHTML ? ProfileStudio.avatarHTML(value) : ico('person');
     const LEVELS = ['تازه‌کار', 'پوینده', 'پرتلاش', 'نخبه', 'استاد'], T = [0, 200, 600, 1200, 2500, 5000];
     const lvl = n => LEVELS[Math.max(1, Math.min(5, Number(n) || 1)) - 1];

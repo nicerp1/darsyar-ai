@@ -6,7 +6,7 @@
     'use strict';
     const pd = v => (window.Utils?.toPersianDigits ? Utils.toPersianDigits(v) : String(v));
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const ico = n => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
+    const ico = n => WebStudio.workspaceIcon(n);
     const MODES = [['work', 'تمرکز'], ['shortBreak', 'استراحت کوتاه'], ['longBreak', 'استراحت بلند']];
     const $ = (s, r = root) => r?.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];

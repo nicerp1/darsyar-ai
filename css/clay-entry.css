@@ -84,15 +84,23 @@
 #auth-view .rv-clay .auth-panel {background:white;color:var(--ink);border:none;box-shadow:none}
 #auth-view .rv-clay .auth-panel-heading {text-align:center}
 #auth-view .rv-clay :is(.auth-panel-heading h1,.form-label,.auth-role-option strong,legend) {color:var(--ink)}
-#auth-view .rv-clay :is(.auth-panel-heading p,.auth-legal-note,.auth-tab-btn,.auth-role-option small) {color:var(--soft)}
-#auth-view .rv-clay :is(.auth-tabs,.form-control,.auth-role-option,.auth-back-button) {
+#auth-view .rv-clay :is(.auth-panel-heading p,.auth-legal-note,.auth-role-option small) {color:var(--soft)}
+#auth-view .rv-clay :is(.form-control,.auth-role-option,.auth-back-button) {
     background:#f0f5fb;border:1px solid #e8eff7;border-radius:18px;box-shadow:var(--press);color:var(--ink);
 }
 #auth-view .rv-clay .form-control:focus {border-color:var(--blue);outline:2px solid #bddcff}
 #auth-view .rv-clay .form-control::placeholder {color:#687994}
-#auth-view .rv-clay :is(.auth-tab-btn.active,.auth-role-option.active) {
-    background:white;border-radius:14px;color:var(--blue);box-shadow:0 3px 9px #26467024;
+#auth-view .rv-clay .auth-panel .auth-role-option.active {
+    background:#e9f3ff;border-color:#3680ed;color:#074aad;box-shadow:0 3px 9px #26467024;
 }
+#auth-view .rv-clay .auth-role-option.active :is(strong,small) {color:#153e80}
+#auth-view .rv-clay .auth-step-indicator {color:var(--soft)}
+#auth-view .rv-clay .auth-step-indicator span {background:#dbe5f1}
+#auth-view .rv-clay .auth-step-indicator span.active {background:var(--blue)}
+#auth-view .rv-account-link {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;color:var(--ink);font-size:14px;margin-top:12px}
+#auth-view .rv-account-link button {font:inherit;font-weight:800;min-height:44px;color:#064fc5;background:transparent;border:none;cursor:pointer;padding:0 3px}
+#auth-view .rv-account-link button:hover {text-decoration:underline}
+#auth-view .rv-clay .auth-panel .auth-legal-note {margin-top:5px}
 #auth-view .rv-clay :is(.auth-forgot,.auth-legal-note a,.auth-input-wrap button,.auth-input-wrap>span) {color:var(--blue)}
 #auth-view .rv-replay {font-size:13px;align-self:center}
 #auth-view .rv-symbol {display:inline-flex;align-items:center}

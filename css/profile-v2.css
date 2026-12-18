@@ -1,5 +1,23 @@
 /* Profile v2 — built from scratch. Works on phone, app and desktop. Tokens come from mobile-redesign.css. */
 .pf-page { color: var(--m-ink); }
+.material-symbols-outlined svg.studio-icon.workspace-icon {width:max(1em,18px);height:max(1em,18px);vertical-align:middle}
+.pf-design { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px; }
+.pf-design p { grid-column:1/-1; margin:0; color:var(--m-ink); font-size:13px; font-weight:700; }
+.pf-design button {
+    display:grid; gap:9px; justify-items:center; min-height:84px; border-radius:17px;
+    color:var(--m-ink); background:var(--m-raised); border:2px solid transparent;
+    padding:12px 4px; font-size:13px; font-weight:700; cursor:pointer;
+}
+.pf-design button[aria-pressed=true] { border-color:var(--m-accent); background:color-mix(in srgb,var(--m-accent) 10%,var(--m-surface)); }
+.pf-design button:disabled { cursor:progress; }
+.pf-design i { display:flex; gap:5px; align-items:center; padding:7px; border-radius:10px; background:var(--m-surface); border:1px solid var(--m-line); }
+.pf-design i:before,.pf-design i:after { content:""; width:21px; height:21px; background:var(--m-accent); border-radius:6px; }
+.pf-design i:after { width:32px; opacity:.5; }
+.pf-design [data-design=clay] i { background:#e2f2ff; border-color:white; box-shadow:inset 0 -3px 4px #3675c72b,0 4px 9px #102f6024; }
+.pf-design [data-design=clay] i:before,.pf-design [data-design=clay] i:after {
+    border-radius:10px; background:#126bff; box-shadow:inset 0 3px 4px #ffffff94,inset 0 -4px 5px #0e31775c,0 3px 5px #2c4d7e38;
+}
+.pf-design [data-design=clay] i:after { background:#ff9654; opacity:1; }
 .pf { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; font-size: 14px; line-height: 1.6; }
 .pf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pf button, .pf input, .pf select { font-family: inherit; }

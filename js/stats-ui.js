@@ -7,7 +7,7 @@
     'use strict';
     const pd = v => (window.Utils?.toPersianDigits ? Utils.toPersianDigits(v) : String(v));
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const ico = n => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
+    const ico = name => WebStudio.workspaceIcon(name);
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
     const DAY_S = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'], DAY_L = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
     const PALETTE = ['var(--m-accent)', '#2fb386', '#f0a63a', '#e5607a', '#4aa3df', '#9b8cf0', '#8a93a6'];

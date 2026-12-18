@@ -5,6 +5,23 @@ const WebStudio = (() => {
     const pd = value => Utils.toPersianDigits(value);
     const localDate = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const paths = {
+        expand_more:'<path d="m6 9 6 6 6-6"/>',
+        bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+        landscape:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 6-7 4 5 2-2 5 5"/><circle cx="16" cy="8" r="1"/>',
+        hourglass_top:'<path d="M5 3h14M5 21h14M7 3v4l10 10v4M17 3v4L7 17v4"/>',
+        mail:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
+        person_add:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 6 0 0 1 14 0m3-14v6m-3-3h6"/>',
+        person_remove:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 6 0 0 1 14 0m0-11h6"/>',
+        wifi_off:'<path d="m3 3 18 18M2 9l4-3m4-1q7-1 12 4M6 13q3-3 6-3m-3 7q3-3 6 0"/>',
+        local_fire_department:'<path d="M12 2c1 6-7 7-7 13a7 7 0 1 0 14 0c0-3-1-5-3-7l-1 4c0-5-1-8-3-10Z"/>',
+        check:'<path d="m4 12 5 5L20 6"/>',
+        chevron_left:'<path d="m15 6-6 6 6 6"/>',
+        tune:'<path d="M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m8 4v6"/>',
+        download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+        ios_share:'<path d="M12 15V3m-5 5 5-5 5 5M7 11H4v10h16V11h-3"/>',
+        trending_up:'<path d="m3 17 7-7 4 4 7-8m-6 0h6v6"/>',
+        trending_down:'<path d="m3 7 7 7 4-4 7 8m-6 0h6v-6"/>',
+        all_inclusive:'<path d="M12 12c-12-17-12 17 0 0s12 17 0 0Z"/>',
         home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
         timer:'<circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 7v5l3 2M18 5l2-2"/>',
         calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2m-8 3h2"/>',
@@ -34,6 +51,17 @@ const WebStudio = (() => {
         target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
     };
     const icon = (name, cls = '') => `<svg class="studio-icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.spark}</svg>`;
+    const workspaceIcons = {
+        add:'plus', auto_awesome:'spark', checklist:'note', emoji_events:'trophy', filter_alt_off:'close',
+        fullscreen:'expand', group:'people', groups:'people', military_tech:'trophy', person:'user',
+        psychology:'spark', replay:'reset', school:'book', task_alt:'check', touch_app:'target',
+        undo:'reset', verified_user:'shield', workspace_premium:'trophy', check_circle:'check', self_improvement:'leaf',
+        play_arrow:'play', play_circle:'play', edit_note:'note', edit_calendar:'note',
+        event_available:'calendar', style:'cards', calendar_month:'calendar', leaderboard:'trophy',
+        forum:'chat', monitoring:'chart', event_note:'calendar', menu_book:'book',
+        date_range:'calendar', today:'calendar', rocket_launch:'spark', bolt:'spark'
+    };
+    const workspaceIcon = name => `<span class="material-symbols-outlined" aria-hidden="true">${icon(workspaceIcons[name] || name, 'workspace-icon')}</span>`;
     let ready = false;
     const mobileTabForRoute = route => {
         if (['dashboard','stats','pomodoro','schedule','profile'].includes(route)) return route;
@@ -245,6 +273,6 @@ const WebStudio = (() => {
         const label = view.querySelector('.pomo-status-label');
         if (label) label.textContent = state==='running' ? (mode==='work'?'در حال تمرکز':'نوبت استراحت توست') : state==='paused'?'هر وقت آماده‌ای، ادامه بده':'آماده یک شروع تازه';
     }
-    return { enabled, init, icon, dashboard, refreshGoal, enter, chatContext, editTask, report, focusNext, preparePomodoro, timerState };
+    return { enabled, init, icon, workspaceIcon, dashboard, refreshGoal, enter, chatContext, editTask, report, focusNext, preparePomodoro, timerState };
 })();
 window.WebStudio = WebStudio;
