@@ -13,6 +13,9 @@ const StudyRooms = (() => {
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     const digits = v => String(v).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const extra = {
+        roomChat:'<path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/>',
+        roomSend:'<path d="M3 12 21 3l-5 18-5-7-8-2Zm8 2L21 3"/>',
+        roomClose:'<path d="m6 6 12 12M6 18 18 6"/>',
         settings: '<circle cx="12" cy="12" r="3"/><path d="M20 12a8 8 0 0 0-.3-2l1.3-1.3-2-3.4-1.8.5a8 8 0 0 0-3.4-2L13.3 2h-2.6l-.5 1.8a8 8 0 0 0-3.4 2L5 5.3 3 8.7 4.3 10a8 8 0 0 0 0 4L3 15.3l2 3.4 1.8-.5a8 8 0 0 0 3.4 2l.5 1.8h2.6l.5-1.8a8 8 0 0 0 3.4-2l1.8.5 2-3.4-1.3-1.3a8 8 0 0 0 .3-2Z"/>',
         lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',
         globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
@@ -78,6 +81,7 @@ const StudyRooms = (() => {
     }
     function status(message) { if (root) $('.sr-notice').textContent = message; }
     function toast(message) { Utils.showToast(message, 'info'); }
+    let chat;
     function mount() {
         root = document.getElementById('view-study-rooms');
         root.innerHTML = `<div class="sr-layout">
@@ -102,6 +106,7 @@ const StudyRooms = (() => {
                 </div>
                 <div class="sr-dimmer" aria-hidden="true"></div>
                 <div class="sr-drawers" hidden>
+                    ${drawer('chat','گفت‌وگو','roomChat',RoomChat.template(ico))}
                     ${drawer('goals','هدف‌های من','target',`<div class="sr-goal-tools">${button('plan','انتخاب از برنامه','calendar')}${button('goal','افزودن تسک','plus')}</div><div class="sr-goal-list"></div>`)}
                     ${drawer('members','اعضای اتاق','people','<div class="sr-member-list"></div><div class="sr-reactions"></div>')}
                 </div>
@@ -115,6 +120,7 @@ const StudyRooms = (() => {
             </section>
             <dialog class="sr-dialog" aria-labelledby="sr-dialog-title"></dialog>
         </div>`;
+        chat = RoomChat.mount({root, request, user, ico, esc, digits, avatar});
         root.addEventListener('click', clicked);
         root.addEventListener('submit', submitted);
         root.addEventListener('change', changed);
@@ -149,12 +155,13 @@ const StudyRooms = (() => {
         $('[data-sr="directory"]').setAttribute('aria-expanded', String(directory));
         $('.sr-header').inert = compact.matches && directory;
         $('.sr-drawers').inert = compact.matches && directory;
-        for (const name of ['goals','members']) {
+        for (const name of ['goals','members','chat']) {
             const expanded = Boolean(snapshot && !prefs.minimal && openDrawers.has(name));
             const toggle = $(`[data-sr="${name}"]`);
             toggle.setAttribute('aria-expanded', String(expanded));
             $(`#sr-${name}`).inert = !expanded;
         }
+        chat.sync(active && !prefs.minimal ? snapshot : null, openDrawers.has('chat'));
         const panelOpen = directory || Boolean(snapshot && !prefs.minimal && openDrawers.size);
         root.classList.toggle('sr-panel-open', panelOpen);
         $('.sr-lobby').inert = $('.sr-session').inert = compact.matches && panelOpen;
@@ -311,6 +318,7 @@ const StudyRooms = (() => {
     function exit() {
         if (!active) return;
         active = false; token++; clearInterval(interval); clearInterval(ticker);
+        chat?.sync(null, false);
         if (snapshot && user()) suspend = request('suspend', {id:snapshot.room.id}, true).catch(()=>{});
         if ($('.sr-dialog').open) $('.sr-dialog').close();
         if (document.fullscreenElement === root) void document.exitFullscreen?.().catch(()=>{});
@@ -423,10 +431,12 @@ const StudyRooms = (() => {
                 directoryOpen = true; filter = 'public'; paint();
                 $('[data-sr="close-directory"]').focus({preventScroll:true});
                 return;
-            case 'members': case 'goals':
+            case 'members': case 'goals': case 'chat':
                 if (openDrawers.has(action)) openDrawers.delete(action);
                 else {
                     if (compact.matches) openDrawers.clear();
+                    if (action === 'chat') openDrawers.delete('goals');
+                    if (action === 'goals') openDrawers.delete('chat');
                     openDrawers.add(action);
                 }
                 directoryOpen = false;
