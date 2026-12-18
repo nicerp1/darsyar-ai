@@ -8,11 +8,87 @@ const Auth = (function () {
     let registerDraft = { accountType: 'student', name: '', grade: 'دوازدهم تجربی', ageGroup: 'adult', legalAccepted: false, parentalConsent: false };
 
     function init() {
+        let seen = false;
+        try { seen = !!localStorage.getItem('ravand.tour.v1'); } catch {}
+        if (!seen && !location.hash.startsWith('#room=')) return showTour();
         renderAuthUI();
         setupKeyListeners();
     }
 
     function setupKeyListeners() { /* Native form submit handles Enter; avoid duplicate authentication requests. */ }
+
+    function showTour() {
+        const view = document.getElementById('auth-view');
+        const steps = [
+            ['به روند', 'خوش اومدی!', 'از اولین درس صبح تا مرور آخر شب، اینجا می‌تونی برای درس‌هات برنامه بریزی و ببینی چقدر جلو رفتی.'],
+            ['امروز', 'چی بخونم؟', 'درس‌ها و زمان هر کدوم رو توی برنامهٔ هفتگی بچین. هر روز کارهای همون روز رو ببین و بعد از مطالعه تیک بزن.'],
+            ['تنهایی یا', 'کنار دوستات', 'برای خودت تایمر تمرکز بذار یا وارد اتاق گروهی شو. می‌تونی با بقیه هم‌زمان درس بخونی و وقت استراحت گپ بزنی.'],
+            ['ببین چقدر', 'جلو اومدی', 'زمان مطالعه‌ات رو با تایمر یا دستی ثبت کن. توی گزارش هفتگی ساعت‌های مطالعه‌ات رو مقایسه کن و برای هفتهٔ بعد هدف بذار.']
+        ];
+        let index = 0, touch;
+        view.innerHTML = `<main class="rv-tour" dir="rtl" aria-label="آشنایی با روند">
+            <header><span><img src="icons/ravand-192.png" width="36" height="36" alt="">روند</span>
+            <button type="button" class="rv-skip">رد کردن</button></header>
+            <div class="rv-scene"><div class="rv-toy" aria-hidden="true"></div></div>
+            <section><div class="rv-dots">${steps.map((_,i)=>`<button type="button" aria-label="اسلاید ${i+1}"></button>`).join('')}</div>
+            <div class="rv-copy" aria-live="polite" aria-atomic="true"></div>
+            <button type="button" class="rv-next"><span></span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button></section>
+        </main>`;
+        const tour = view.firstElementChild;
+        const dots = [...tour.querySelectorAll('.rv-dots button')];
+        function finish() {
+            try { localStorage.setItem('ravand.tour.v1','done'); } catch {}
+            switchTab('login');
+            const title = document.getElementById('auth-heading');
+            title.tabIndex = -1;
+            title.focus({preventScroll:true});
+        }
+        function go(to) {
+            index = Math.max(0, Math.min(steps.length - 1, to));
+            const [lead, focus, description] = steps[index];
+            tour.dataset.slide = index;
+            tour.querySelector('.rv-copy').innerHTML = `<h1>${lead} <em>${focus}</em></h1><p>${description}</p>`;
+            tour.querySelector('.rv-next span').textContent = index === steps.length-1 ? 'ورود به روند' : 'بعدی';
+            dots.forEach((dot,i)=>dot.setAttribute('aria-current', String(index === i)));
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                tour.querySelector('.rv-toy').animate([{opacity:0,transform:'translateY(12px) scale(.96)'},{opacity:1,transform:'none'}],{duration:330,easing:'ease-out'});
+            }
+        }
+        tour.querySelector('.rv-skip').onclick = finish;
+        tour.querySelector('.rv-next').onclick = () => index === steps.length-1 ? finish() : go(index + 1);
+        dots.forEach((dot,i)=>dot.onclick=()=>go(i));
+        tour.onkeydown = e => {
+            if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                go(index + (e.key === 'ArrowLeft' ? 1 : -1));
+            }
+        };
+        tour.ontouchstart = e => { touch = e.touches.length === 1 ? e.touches[0] : null; };
+        tour.ontouchend = e => {
+            if (!touch) return;
+            const dx = e.changedTouches[0].clientX - touch.clientX;
+            const dy = e.changedTouches[0].clientY - touch.clientY;
+            touch = null;
+            if (Math.abs(dx) > Math.max(45, Math.abs(dy)*1.5)) go(index + Math.sign(dx));
+        };
+        go(0);
+    }
+
+    function entryIcon(name) {
+        const path = {
+            person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 21v-2a7 5 0 0 1 14 0v2',
+            lock:'M7 10V7a5 5 0 0 1 10 0v3M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M12 14v3',
+            visibility:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+            visibility_off:'M3 3l18 18M9 5Q17 3 22 12l-3 4M5 8l-3 4q6 9 14 6',
+            school:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',
+            support_agent:'M3 15v-4a9 9 0 0 1 18 0v5q0 5-8 5M3 11h4v6H3zM21 11h-4v6h4z',
+            arrow_forward:'M4 12h16m-7-7 7 7-7 7',
+            arrow_back:'M20 12H4m7-7-7 7 7 7',
+            login:'M11 4H4v16h7M21 12H9m5-5-5 5 5 5',
+            person_add:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21a7 6 0 0 1 14 0M19 8v6m-3-3h6'
+        };
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path[name]}"/></svg>`;
+    }
 
     function renderAuthUI() {
         const authContainer = document.getElementById('auth-view');
@@ -21,9 +97,10 @@ const Auth = (function () {
         const heading = currentTab === 'login' ? 'ورود به روند' : (registerStep === 1 ? 'حساب تازه بساز' : registerStep === 2 ? 'حریم خصوصی و رضایت' : 'راه ورودت را بساز');
         const intro = currentTab === 'login' ? 'به برنامهٔ درسی، تایمر تمرکز و گزارش مطالعه‌ات دسترسی پیدا کن.' : (registerStep === 1 ? 'نوع حساب را انتخاب کن و رایگان از روند استفاده کن.' : registerStep === 2 ? 'این موارد برای امن و شفاف بودن تجربه ضروری‌اند.' : 'یک نام کاربری و رمز امن انتخاب کن.');
         authContainer.innerHTML = `
-            <main class="auth-shell">
+            <main class="auth-shell rv-clay" data-tab="${currentTab}">
                 <section class="auth-story" aria-label="درباره روند">
                     <div class="auth-story-brand"><img src="icons/ravand-192.png?v=2" alt="" width="48" height="48"><span><strong>روند</strong><small>همراه مسیر یادگیری</small></span></div>
+                    <div class="rv-toy" aria-hidden="true"></div>
                     <div class="auth-story-content">
                         <span class="auth-eyebrow"><i></i> مسیر خودت را بساز</span>
                         <div class="auth-story-title">هر روز،<br><em>یک قدم جلوتر.</em></div>
@@ -34,7 +111,8 @@ const Auth = (function () {
                 </section>
                 <section class="auth-panel" aria-labelledby="auth-heading">
                     <div class="auth-mobile-brand"><img src="icons/ravand-192.png?v=2" alt="" width="42" height="42"><strong>روند</strong></div>
-                    <div class="auth-panel-heading"><span class="auth-kicker">فضای یادگیری شخصی</span><h1 id="auth-heading">${heading}</h1><p>${intro}</p></div>
+                    <div class="rv-toy" aria-hidden="true"></div>
+                    <div class="auth-panel-heading"><h1 id="auth-heading">${heading}</h1><p>${intro}</p></div>
                     <div class="auth-tabs" role="tablist" aria-label="نوع دسترسی">
                         <button type="button" role="tab" aria-selected="${currentTab === 'login'}" class="auth-tab-btn ${currentTab === 'login' ? 'active' : ''}" onclick="Auth.switchTab('login')">ورود</button>
                         <button type="button" role="tab" aria-selected="${currentTab === 'register'}" class="auth-tab-btn ${currentTab === 'register' ? 'active' : ''}" onclick="Auth.switchTab('register')">ثبت‌نام</button>
@@ -66,6 +144,17 @@ const Auth = (function () {
                     <p class="auth-legal-note">با ادامه، استفاده از روند تابع <a href="privacy.html" target="_blank" rel="noopener">قوانین و حریم خصوصی</a> است.</p>
                 </section>
             </main>`;
+        for (const icon of authContainer.querySelectorAll('.material-symbols-outlined')) {
+            icon.className = 'rv-symbol';
+            icon.innerHTML = entryIcon(icon.textContent);
+        }
+        if (currentTab === 'login') {
+            const replay = document.createElement('button');
+            replay.className = 'rv-replay';
+            replay.textContent = 'نمایش معرفی روند';
+            replay.onclick = showTour;
+            authContainer.querySelector('.auth-panel').append(replay);
+        }
     }
 
     function switchTab(tab) {
@@ -122,7 +211,7 @@ const Auth = (function () {
         const input = document.getElementById('auth-password'), icon = document.getElementById('auth-password-icon');
         if (!input) return;
         const visible = input.type === 'text'; input.type = visible ? 'password' : 'text';
-        if (icon) icon.textContent = visible ? 'visibility' : 'visibility_off';
+        if (icon) icon.innerHTML = entryIcon(visible ? 'visibility' : 'visibility_off');
     }
 
     function fillDemo(type) {
