@@ -108,7 +108,7 @@ const Schedule = (function () {
     }
     function launchPomoForTask(dayIndex, taskIndex) { const task = current()[dayIndex]?.tasks?.[taskIndex]; if (!task || adminTarget) return; Pomodoro?.setTaskFromExternal(task.subject, task.durationMinutes, task.id); App?.navigate('pomodoro'); }
     function renderReports() {
-        const box = document.getElementById('manual-report-list'); if (!box || adminTarget) return; const reports = Storage.get('manual_reports', []) || [];
+        const box = document.getElementById('manual-report-list'); if (!box || (adminTarget && !document.querySelector('#view-dashboard.active'))) return; const reports = Storage.get('manual_reports', []) || [];
         const displayDate = value => {
             const day = new Date(value + 'T12:00:00');
             return Number.isNaN(day.getTime()) ? value : StudyFlow.jalali(day);
@@ -117,9 +117,9 @@ const Schedule = (function () {
     }
     document.getElementById('manual-report-list')?.addEventListener('click', event => {
         const button = event.target.closest('[data-remove-report]');
-        if (button && !adminTarget) void removeManualReport(button.dataset.removeReport);
+        if (button && (!adminTarget || document.querySelector('#view-dashboard.active'))) void removeManualReport(button.dataset.removeReport);
     });
-    async function removeManualReport(id) { if (!confirm('این گزارش حذف شود؟')) return; try { await Storage.saveConfirmed('manual_reports', (Storage.get('manual_reports',[])||[]).filter(item => item.id !== id)); renderReports(); } catch(error) { Utils.showToast(error.message,'error'); } }
+    async function removeManualReport(id) { if (!confirm('این گزارش حذف شود؟')) return; try { await Storage.saveConfirmed('manual_reports', (Storage.get('manual_reports',[])||[]).filter(item => item.id !== id)); renderReports(); if (document.querySelector("#view-dashboard.active")) Dashboard.init(); } catch(error) { Utils.showToast(error.message,'error'); } }
     function openForStudent(username) { requestedTarget = username; App.navigate('schedule'); toggleAdminDrawer(true); }
     function printSchedule() { Utils?.printElement('schedule-printable-area', adminTarget ? `برنامه ${adminTarget.name || adminTarget.username}` : 'برنامه مطالعاتی هفتگی روند'); }
     const getState = () => ({ days: current(), manager: Boolean(adminTarget), target: adminTarget });

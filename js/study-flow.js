@@ -9,9 +9,14 @@ const StudyFlow=(()=>{
     function decorate(rows,isManager){schedule=rows;manager=Boolean(isManager);const root=document.getElementById('schedule-days-list');if(!root)return;let modes=document.getElementById('sf-view-modes');if(!modes){modes=document.createElement('div');modes.id='sf-view-modes';modes.className='sw-segments';root.parentElement.before(modes);}modes.innerHTML=`<button type="button" aria-pressed="${!week}">نمای روزانه</button><button type="button" aria-pressed="${week}">جدول هفته</button>`;modes.children[0].onclick=()=>{week=false;decorate(schedule,manager);};modes.children[1].onclick=()=>{week=true;decorate(schedule,manager);};root.classList.toggle('sf-week-grid',week);root.querySelectorAll('.schedule-day-card').forEach((day,d)=>day.querySelectorAll('.day-task').forEach((node,t)=>{const task=rows[d].tasks[t];node.classList.toggle('sf-done',task.status==='completed');let checkbox=node.querySelector('.sf-check');if(!checkbox){checkbox=document.createElement('button');checkbox.type='button';checkbox.className='sf-check';node.prepend(checkbox);}checkbox.setAttribute('role','checkbox');checkbox.setAttribute('aria-checked',String(task.status==='completed'));checkbox.setAttribute('aria-label',`ثبت انجام ${task.subject}`);checkbox.disabled=manager||task.status==='completed';checkbox.innerHTML=task.status==='completed'?WebStudio.icon('check'):'';checkbox.onclick=()=>complete(d,t); }));}
     async function complete(day,index) {
         const task = schedule[day]?.tasks[index];
-        if (busy || !task || manager || task.status === 'completed') return;
+        if (manager) return;
+        const button = document.querySelector(`.scm-task[data-d="${day}"][data-t="${index}"] .scm-check`);
+        return completeOwn(day, task, button);
+    }
+    async function completeOwn(day, task, trigger) {
+        if (busy || !task || task.status === 'completed') return;
         busy = true;
-        const finish = RavandPending.begin(document.querySelector(`.scm-task[data-d="${day}"][data-t="${index}"] .scm-check`));
+        const finish = RavandPending.begin(trigger);
         try {
             Pomodoro.finishTaskSession(task.id);
             const used = new Set(Storage.get('task_completions',[]).flatMap(c => c.recordIds || []));
@@ -23,12 +28,13 @@ const StudyFlow=(()=>{
             }
             await post({source:'timer',dayIndex:day,taskId:task.id,recordIds:records.map(r => r.id)});
             const seconds = records.reduce((sum,r) => sum + Number(r.seconds),0);
-            await Schedule.init();
+            if (document.querySelector('#view-dashboard.active')) Dashboard.init();
+            else if (document.querySelector('#view-schedule.active') && !Schedule.getState().manager) await Schedule.init();
             Utils.showToast('تسک انجام شد · ' + StudyWorkspace.duration(seconds), 'success');
         } catch (error) {
             Utils.showToast(error.message || 'ثبت انجام تسک ممکن نشد.', 'error');
         } finally { finish(); busy = false; }
     }
-    return {post,decorate,iso,jalali};
+    return {post,decorate,iso,jalali,completeOwn};
 })();
 window.StudyFlow=StudyFlow;

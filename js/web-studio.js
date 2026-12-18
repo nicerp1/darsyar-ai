@@ -127,6 +127,7 @@ const WebStudio = (() => {
     }
 
     function enter(name) {
+        document.querySelector('#sidebar .drawer-profile')?.setAttribute('aria-current', name === 'profile' ? 'page' : 'false');
         const mobileTab = mobileTabForRoute(name);
         document.querySelectorAll('.studio-mobile-nav button').forEach(button=>{
             const active=button.dataset.mobileRoute===mobileTab;

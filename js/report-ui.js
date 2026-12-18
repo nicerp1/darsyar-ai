@@ -5,6 +5,10 @@
     const form = document.getElementById('plan-log-form');
     if (!dialog || !form) return;
 
+    // Both dashboard and schedule can launch this dialog.
+    document.body.append(dialog);
+    const onDashboard = () => Boolean(document.querySelector('#view-dashboard.active'));
+    const canReport = () => onDashboard() || (document.querySelector('#view-schedule.active') && !Schedule.getState().manager);
     const fields = form.elements;
     const error = form.querySelector('.log-error');
     const save = form.querySelector('.log-save');
@@ -53,7 +57,7 @@
     }
 
     function open(selection) {
-        if (dialog.open || saving || Schedule.getState().manager || !document.getElementById('view-schedule').classList.contains('active')) return;
+        if (dialog.open || saving || !canReport()) return;
         tasks = Schedule.getOwnDays().flatMap(day => day.tasks.map(task => ({ ...task, dayIndex: day.dayIndex, day: day.day })));
         form.reset();
         fields.task.replaceChildren(new Option('یک تسک انتخاب کن', ''));
@@ -122,7 +126,7 @@
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (saving || Schedule.getState().manager) return;
+        if (saving || !canReport()) return;
         const task = fields.mode.value === 'plan' && fields.task.value !== '' ? tasks[Number(fields.task.value)] : null;
         const subject = task?.subject || fields.manualSubject.value.trim() || 'مطالعه آزاد';
         const minutes = updateDuration();
@@ -150,6 +154,7 @@
             if (document.getElementById('view-schedule').classList.contains('active') && !Schedule.getState().manager) {
                 await Schedule.init();
             }
+            if (onDashboard()) Dashboard.init();
             if (document.getElementById('view-stats').classList.contains('active')) Stats.init();
             Utils.showToast('گزارش مطالعه ثبت شد.', 'success');
         } catch (failure) {

@@ -133,6 +133,7 @@ const App = (function () {
     }
 
     function onUserChanged() {
+        window.PlanLog?.close();
         window.Messenger?.logout();
         window.StudyRooms?.reset();
         document.getElementById('sf-completion')?.close();
@@ -140,7 +141,16 @@ const App = (function () {
         checkAuthAndRender();
     }
 
+    function renderDrawerProfile() {
+        const profile = document.querySelector('#sidebar .drawer-profile');
+        const user = Storage.getCurrentUser();
+        if (!profile || !user) return;
+        profile.querySelector('strong').textContent = user.name || user.username;
+        profile.querySelector('.drawer-face').innerHTML = window.ProfileStudio ? ProfileStudio.avatarHTML(user.avatar) : WebStudio.icon('user');
+    }
+
     function renderUserHeader() {
+        renderDrawerProfile();
         const user = Storage.getCurrentUser();
         if (!user) return;
 
@@ -186,7 +196,7 @@ const App = (function () {
         }
         if (previousView === 'chat' && viewName !== 'chat') window.Messenger?.leave();
         if (previousView === 'study-rooms' && viewName !== previousView) window.StudyRooms?.exit();
-        if (previousView === 'schedule' && viewName !== previousView) window.PlanLog?.close();
+        if (viewName !== previousView) window.PlanLog?.close();
         currentView = viewName;
         if (!restore && (viewName !== previousView || !savedRoute())) saveRoute(viewName, '', !replace);
         document.body.classList.toggle('aw-chat-open',viewName==='ai-assistant'&&Boolean(window.WebStudio?.enabled()&&window.AIWorkspace));
@@ -306,13 +316,7 @@ const App = (function () {
             sidebar.inert = isWebMobile && !open;
         }
         if (isWebMobile && open) {
-            const profile = sidebar?.querySelector('.drawer-profile');
-            if (profile) {
-                const user = Storage.getCurrentUser();
-                profile.querySelector('strong').textContent = user?.name || user?.username || 'حساب کاربری';
-                profile.querySelector('.drawer-face').innerHTML = window.ProfileStudio ? ProfileStudio.avatarHTML(user?.avatar) : WebStudio.icon('user');
-                profile.setAttribute('aria-current', document.getElementById('view-profile')?.classList.contains('active') ? 'page' : 'false');
-            }
+            renderDrawerProfile();
             document.querySelector('.studio-drawer-close')?.focus({ preventScroll: true });
         }
         else if (isWebMobile && closeHadFocus) menuButton?.focus({ preventScroll: true });

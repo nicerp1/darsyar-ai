@@ -16,7 +16,7 @@
         const history = window.Stats?.getData?.().history || [];
         const hoursByDate = new Map(history.map(item => [item.date, Number(item.hours || 0)]));
         const week = Array.from({ length: 7 }, (_, i) => ({ date: dateOffset(i - 6), hours: hoursByDate.get(localIso(dateOffset(i - 6))) || 0 }));
-        const days = window.Schedule?.getState?.().days || [];
+        const days = window.Schedule?.getOwnDays?.() || [];
         const tasks = days[indexToday()]?.tasks || [];
         const settings = window.Storage?.getSettings?.() || {};
         const quotes = window.Storage?.get?.('quotes', []) || [];
@@ -61,19 +61,25 @@
                 <button type="button" class="ds-smart" data-go="flashcards"><span class="ds-tile-icon mint">${icon('style')}</span><span><small>مرور هوشمند</small><strong>${m.due ? `${fa(m.due)} کارت برای مرور` : 'فلش‌کارت‌ها'}</strong><em>مرور فاصله‌دار برای ماندگاری بهتر</em></span>${icon('chevron_left')}</button>
             </section>
             <section class="ds-card ds-plan"><header><div><h2>برنامه‌ی امروز</h2><p>${m.tasks.length ? `${fa(completed)} از ${fa(m.tasks.length)} تسک انجام شده` : 'برنامه‌ی امروز هنوز خالی است'}</p></div><button type="button" data-go="schedule">مشاهده برنامه ${icon('chevron_left')}</button></header>
-                ${m.tasks.length ? `<div class="ds-plan-progress"><i style="width:${Math.round(completed / m.tasks.length * 100)}%"></i></div><ul>${m.tasks.slice(0, 5).map((task, index) => `<li class="${task.status === 'completed' ? 'is-done' : ''}"><span class="ds-task-mark">${task.status === 'completed' ? icon('check') : ''}</span><span class="ds-task-copy"><strong>${esc(task.subject)}</strong><small>${fa(task.durationMinutes || 60)} دقیقه${task.note ? ` · ${esc(task.note)}` : ''}</small></span><button type="button" data-focus="${index}" aria-label="شروع تمرکز برای ${esc(task.subject)}" ${task.status === 'completed' ? 'disabled' : ''}>${icon('timer')}</button></li>`).join('')}</ul>` : `<div class="ds-empty">${icon('edit_calendar')}<p>برای شروع، یک تسک کوتاه به برنامه‌ی امروزت اضافه کن.</p><button type="button" data-act="addtask">افزودن تسک</button></div>`}
+                ${m.tasks.length ? `<div class="ds-plan-progress"><i style="width:${Math.round(completed / m.tasks.length * 100)}%"></i></div><ul>${m.tasks.slice(0, 5).map((task, index) => `<li class="${task.status === 'completed' ? 'is-done' : ''}"><button type="button" class="ds-check" data-complete="${esc(task.id)}" data-day="${indexToday()}" aria-label="ثبت گزارش ${esc(task.subject)}" role="checkbox" aria-checked="${task.status === 'completed'}" ${task.status === 'completed' ? 'disabled' : ''}><span class="ds-task-mark">${task.status === 'completed' ? icon('check') : ''}</span></button><span class="ds-task-copy"><strong>${esc(task.subject)}</strong><small>${fa(task.durationMinutes || 60)} دقیقه${task.note ? ` · ${esc(task.note)}` : ''}</small></span><button type="button" data-focus="${index}" aria-label="شروع تمرکز برای ${esc(task.subject)}" ${task.status === 'completed' ? 'disabled' : ''}>${icon('timer')}</button></li>`).join('')}</ul>` : `<div class="ds-empty">${icon('edit_calendar')}<p>برای شروع، یک تسک کوتاه به برنامه‌ی امروزت اضافه کن.</p><button type="button" data-act="addtask">افزودن تسک</button></div>`}
             </section>
             <section class="ds-card ds-week"><header><div><h2>روند ۷ روز گذشته</h2><p>${duration(m.week.reduce((sum, day) => sum + day.hours, 0))} مطالعه</p></div><button type="button" data-go="stats">آمار کامل ${icon('chevron_left')}</button></header><div class="ds-week-bars">${m.week.map((day, index) => `<div class="${index === 6 ? 'today' : ''}" title="${duration(day.hours)}"><span><i style="height:${Math.max(day.hours ? 6 : 0, day.hours / max * 100)}%"></i></span><small>${dayNames[(day.date.getDay() + 1) % 7]}</small></div>`).join('')}</div></section>
             <nav class="ds-tools" aria-label="دسترسی سریع">${[['timer','تمرکز','pomodoro'],['calendar_month','برنامه','schedule'],['style','فلش‌کارت','flashcards'],['leaderboard','لیگ','gamification'],['forum','گفت‌وگو','chat'],['monitoring','آمار','stats']].map(([glyph,label,route]) => `<button type="button" data-go="${route}">${icon(glyph)}<span>${label}</span></button>`).join('')}</nav>`;
     }
 
     async function onClick(event) {
-        const button = event.target.closest('[data-go],[data-act],[data-focus]'); if (!button || !root.contains(button)) return;
+        const button = event.target.closest('[data-go],[data-act],[data-focus],[data-complete]'); if (!button || !root.contains(button)) return;
+        if (button.dataset.complete) {
+            const day = Number(button.dataset.day);
+            const task = Schedule.getOwnDays()[day]?.tasks.find(t => t.id === button.dataset.complete);
+            if (!task || task.status === 'completed') return paint();
+            return StudyFlow.completeOwn(day, task, button);
+        }
         if (button.dataset.go) return window.App?.navigate(button.dataset.go);
         if (button.dataset.focus != null) return window.Schedule?.launchPomoForTask(indexToday(), Number(button.dataset.focus));
         if (button.dataset.act === 'goal') return window.Dashboard?.openEditGoalModal();
         if (button.dataset.act === 'addtask') return window.Schedule?.openEditTaskModal(indexToday(), -1);
-        if (button.dataset.act === 'report') { if (window.WebStudio?.report) return WebStudio.report(); window.App?.navigate('schedule'); return window.PlanLog?.open(); }
+        if (button.dataset.act === 'report') return window.PlanLog?.open();
         if (button.dataset.act === 'story') return window.ShareCard?.open();
     }
     document.addEventListener('dashboard:rendered', paint);
