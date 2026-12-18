@@ -405,7 +405,7 @@ const StudyRooms = (() => {
     const dayOptions = () => Schedule.getOwnDays().map((d,i) => `<option value="${i}" ${i===goalDay?'selected':''}>${esc(d.day)}</option>`).join('');
     function share() {
         const id = snapshot.room.id, key = snapshot.room.visibility === 'private' ? snapshot.invite : '';
-        const url = new URL(location.pathname, location.origin);
+        const url = new URL(location.pathname, window.DarsyarPlatform?.apiOrigin || location.origin);
         url.hash = 'room=' + id + (key ? '.' + key : '');
         show('دعوت دوستان', `<p>لینک را برای دوستانت بفرست. برای ورود باید وارد حساب روند باشند.</p><input type="url" id="sr-link" aria-label="لینک دعوت" dir="ltr" readonly value="${esc(url.href)}">${button('copy','کپی لینک','link','primary')}`);
     }

@@ -103,6 +103,10 @@
 #auth-view .rv-clay .auth-panel .auth-legal-note {margin-top:5px}
 #auth-view .rv-clay :is(.auth-forgot,.auth-legal-note a,.auth-input-wrap button,.auth-input-wrap>span) {color:var(--blue)}
 #auth-view .rv-replay {font-size:13px;align-self:center}
+#auth-view .rv-recovery {margin:-8px 0;color:var(--ink);font-size:13px;line-height:1.9}
+#auth-view .rv-recovery summary {display:flex;align-items:center;min-height:44px;cursor:pointer;color:#064fc5;font-weight:700}
+#auth-view .rv-recovery a {display:inline-block;color:#064fc5;font-weight:800;padding:8px}
+#auth-view .rv-recovery small {display:block;color:var(--soft);margin-bottom:10px}
 #auth-view .rv-symbol {display:inline-flex;align-items:center}
 #auth-view .auth-input-wrap>.rv-symbol {position:absolute;right:15px;z-index:1;pointer-events:none}
 #auth-view .rv-clay .auth-check {background:#f0f5fb;color:var(--ink);font-size:13px}

@@ -5,7 +5,7 @@
     const setTheme = theme => { if (native) capacitor.Plugins?.StatusBar?.setStyle?.({ style: theme === 'light' ? 'DARK' : 'LIGHT' }).catch(() => {}); };
     window.DarsyarPlatform = Object.freeze({
         native,
-        apiOrigin: native ? 'https://darsyar-ai.vercel.app' : '',
+        apiOrigin: native ? 'https://app.ravandstudy.ir' : '',
         setTheme
     });
     function setOffline(offline) {

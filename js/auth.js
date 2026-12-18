@@ -132,7 +132,12 @@ const Auth = (function () {
                         ${currentTab === 'login' || registerStep === 3 ? `
                             <div class="auth-field"><label class="form-label" for="auth-username">نام کاربری</label><div class="auth-input-wrap"><span class="material-symbols-outlined" aria-hidden="true">person</span><input type="text" id="auth-username" class="form-control" placeholder="نام کاربری‌ات را وارد کن" required autocomplete="username" autocapitalize="none"></div></div>
                             <div class="auth-field"><label class="form-label" for="auth-password">رمز عبور${currentTab === 'register' ? '؛ حداقل ۸ نویسه' : ''}</label><div class="auth-input-wrap"><span class="material-symbols-outlined" aria-hidden="true">lock</span><input type="password" id="auth-password" class="form-control" placeholder="رمز عبور" required minlength="${currentTab === 'register' ? '8' : '1'}" autocomplete="${currentTab === 'login' ? 'current-password' : 'new-password'}"><button type="button" onclick="Auth.togglePassword()" aria-label="نمایش یا پنهان کردن رمز عبور"><span class="material-symbols-outlined" id="auth-password-icon" aria-hidden="true">visibility</span></button></div></div>
-                            ${currentTab === 'login' ? '<button class="auth-forgot" type="button" onclick="Utils.showToast(\'برای بازیابی رمز با پشتیبانی روند تماس بگیرید.\', \'info\')">رمز عبور را فراموش کرده‌ای؟</button>' : ''}
+                            ${currentTab === 'login' ? `<details class="rv-recovery">
+                                <summary>رمز عبور را فراموش کرده‌ای؟</summary>
+                                برای بازیابی رمز به پشتیبانی روند در تلگرام پیام بده.
+                                <a dir="ltr" href="https://t.me/kiankakii" target="_blank" rel="noopener noreferrer">@kiankakii</a>
+                                <small>رمز عبور یا کد ورودت را برای کسی نفرست.</small>
+                            </details>` : ''}
                             <div class="auth-submit-row">${currentTab === 'register' ? '<button type="button" class="auth-back-button" onclick="Auth.goToRegisterStep(2)" aria-label="بازگشت"><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>' : ''}<button type="submit" id="btn-auth-submit" class="auth-primary-button"><span class="material-symbols-outlined" aria-hidden="true">${currentTab === 'login' ? 'login' : 'person_add'}</span>${currentTab === 'login' ? 'ورود به روند' : 'ایجاد حساب'}</button></div>
                         ` : ''}
                     </form>

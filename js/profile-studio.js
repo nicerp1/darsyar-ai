@@ -56,6 +56,11 @@ const ProfileStudio = (() => {
                 ${native() ? '' : `
                 <div class="pf-row"><span class="pf-ico">${icon('spark')}</span><span class="pf-text"><strong>انیمیشن صفحه‌ها</strong><small>با رعایت تنظیم کاهش حرکت دستگاه</small></span><button type="button" class="pf-switch" role="switch" aria-checked="${motionOn}" aria-label="انیمیشن صفحه‌ها"><i></i></button></div>
                 `}
+                <a class="pf-row" href="https://t.me/kiankakii" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+                    <span class="pf-ico">${icon('chat')}</span>
+                    <span class="pf-text"><strong>پشتیبانی روند در تلگرام</strong><small dir="ltr">@kiankakii</small></span>
+                    <i class="pf-chev" aria-hidden="true"></i>
+                </a>
             </section>
             <section class="pf-group">
                 <button type="button" class="pf-row" data-act="logout"><span class="pf-ico">${icon('arrow')}</span><span class="pf-text"><strong>خروج از حساب</strong></span></button>
