@@ -13,25 +13,33 @@
       "dest": "/landing/index.html"
     },
     {
-      "src": "^/(?:study-planner(?:/|\\.html)|landing/study-planner\\.html)$",
-      "has": [{ "type": "host", "value": "^ravandstudy\\.ir$" }],
+      "src": "^/(final-exam-planner|study-with-friends|spaced-review|study-hours|study-planner|program-rez-konkur|pomodoro|pomodoro-study-room|atamghar-motaleie|flashcard-laytnr|akhbar-motaleie|advisors)(?:/|\\.html)$",
+      "has": [
+        {
+          "type": "host",
+          "value": "^ravandstudy\\.ir$"
+        }
+      ],
       "status": 308,
-      "headers": { "Location": "https://ravandstudy.ir/study-planner" }
+      "headers": {
+        "Location": "https://ravandstudy.ir/$1"
+      }
     },
     {
-      "src": "^/(?:pomodoro-study-room(?:/|\\.html)|landing/pomodoro-study-room\\.html)$",
-      "has": [{ "type": "host", "value": "^ravandstudy\\.ir$" }],
+      "src": "^/landing/(final-exam-planner|study-with-friends|spaced-review|study-hours|study-planner|program-rez-konkur|pomodoro|pomodoro-study-room|atamghar-motaleie|flashcard-laytnr|akhbar-motaleie|advisors)\\.html$",
+      "has": [
+        {
+          "type": "host",
+          "value": "^ravandstudy\\.ir$"
+        }
+      ],
       "status": 308,
-      "headers": { "Location": "https://ravandstudy.ir/pomodoro-study-room" }
+      "headers": {
+        "Location": "https://ravandstudy.ir/$1"
+      }
     },
     {
-      "src": "^/(?:advisors(?:/|\\.html)|landing/advisors\\.html)$",
-      "has": [{ "type": "host", "value": "^ravandstudy\\.ir$" }],
-      "status": 308,
-      "headers": { "Location": "https://ravandstudy.ir/advisors" }
-    },
-    {
-      "src": "^/(study-planner|advisors|pomodoro-study-room|akhbar-motaleie|atamghar-motaleie|flashcard-laytnr|pomodoro|program-rez-konkur)/?$",
+      "src": "^/(final-exam-planner|study-with-friends|spaced-review|study-hours|study-planner|advisors|pomodoro-study-room|akhbar-motaleie|atamghar-motaleie|flashcard-laytnr|pomodoro|program-rez-konkur)/?$",
       "has": [{ "type": "host", "value": "^ravandstudy\\.ir$" }],
       "dest": "/landing/$1.html"
     },
