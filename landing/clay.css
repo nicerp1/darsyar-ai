@@ -1,0 +1,65 @@
+:root{
+ --paper:#f6faff;--ink:#172950;--muted:#495f80;--violet:#2458df;--line:#dbe8ff;
+ --soft:inset 4px 5px 8px #ffffffce,inset -5px -7px 12px #5477bd1b,0 6px 0 #d9e6fa,0 16px 30px #224f9817;
+}
+body .site-header{background:#f6fbff;border:0;box-shadow:0 6px 22px #204a8210}
+.sky{background:radial-gradient(ellipse at 30% 54%,#fff9,transparent 44%),linear-gradient(#f6fbff,#cfeaff 65%,#e0f2ff);border-radius:0 0 7vw 7vw;overflow:hidden}
+.stage{display:grid;grid-template-columns:45% 55%;align-items:center;padding-block:42px}
+.pitch h1{font:400 clamp(58px,6vw,92px)/1.15 var(--display);margin:0;color:var(--ink)}
+.pitch h1 span{display:inline-block;position:relative;color:#2055df;text-shadow:0 3px white}
+.pitch .headline-mark{position:absolute;width:80%;bottom:-6%;right:10%}
+.pitch .lead{font:500 21px/1.95 var(--body);margin:32px 0 24px;color:var(--muted)}
+.launch{display:flex;gap:14px;flex-wrap:wrap}
+body .btn,body .btn:hover{border:none;border-radius:20px;background:linear-gradient(#397bff,#124fe3);color:white;box-shadow:inset 0 4px 6px #ffffff59,inset 0 -4px 7px #12288642,0 5px #143db8,0 12px 22px #2054bb33}
+body .btn-ghost,body .btn-ghost:hover{background:white;color:#174cbe;box-shadow:var(--soft)}
+.pitch .hero-note{margin-top:22px;color:var(--muted)}
+.studio{position:relative;perspective:850px;isolation:isolate}
+.studio img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.studio i{position:absolute;border-radius:50%;width:7%;aspect-ratio:1;left:8%;top:24%;background:radial-gradient(circle at 30% 24%,white,#a899ff 24%,#6545df 74%,#c7acff);box-shadow:0 14px 18px #3a5ebb29}
+.studio i:nth-child(2){left:87%;top:12%;width:5%;background:radial-gradient(circle at 30% 20%,#fff9cd,#ffbb46 38%,#ff7927)}
+.studio i:first-child{left:1%;top:16%}
+.studio i:nth-child(3){left:96%;top:45%;width:3.5%}
+.launch .btn{text-decoration:none}
+@media(prefers-reduced-motion:no-preference){
+ .studio i{animation:bob 5s ease-in-out infinite alternate}
+ .studio i:nth-child(2){animation-delay:-3s}
+ @keyframes bob{to{transform:translate3d(0,-16px,60px)}}
+ .scene{transition:transform .32s ease}
+ .scene:hover{transform:perspective(800px) rotateX(3deg) translateY(-6px)}
+}
+body .how{padding:65px 0;background:var(--paper)}
+.section-head{text-align:center;margin-inline:auto}
+.journey{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;padding:0;margin:40px 0 0;list-style:none}
+.scene,body .tile,body .consult-card,body .guide-list a,body .faq details{border:0;border-radius:30px;box-shadow:var(--soft)}
+.scene{position:relative;padding:18px 22px 28px;background:linear-gradient(#d7eeff,white 68%)}
+.scene:nth-child(2){background:linear-gradient(#ffe5c7,white 68%)}
+.scene:nth-child(3){background:linear-gradient(#e0dbff,white 68%)}
+.scene:nth-child(4){background:linear-gradient(#c9f5eb,white 68%)}
+.figure{aspect-ratio:1;background:url('/images/intro-clay.png') 0 0/200% 200% no-repeat}
+.scene:nth-child(even) .figure{background-position-x:100%}
+.scene:nth-child(n+3) .figure{background-position-y:100%}
+.number{position:absolute;top:15px;right:15px;background:white;color:var(--violet);border-radius:50%;width:36px;text-align:center;font:bold 20px/36px var(--body);box-shadow:var(--soft)}
+.scene h3{font-size:23px;margin:12px 0 6px}
+.scene p{color:var(--muted);line-height:1.9}
+body .faq details{background:white;margin-bottom:16px;padding-inline:20px}
+body .final{background:linear-gradient(125deg,#4337b2,#1754cb);border-radius:48px 48px 0 0}
+@media(max-width:980px){.journey{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ .stage{grid-template-columns:100%;padding:10px 0 32px;text-align:center}
+ .studio{grid-row:1;width:min(95%,38svh,360px);margin:auto}
+ .pitch h1{font-size:clamp(34px,10vw,50px)}
+ .pitch br:first-child{display:none}
+ .pitch h1 span{margin-right:7px}
+ .pitch .lead,.launch .wide-label,.launch svg.phone-only{display:none}
+ .pitch .phone-intro{display:block;color:var(--muted);font:500 17px/1.85 var(--body);margin:20px 0}
+ .launch span.phone-only{display:inline}
+ .launch{justify-content:center;gap:10px}
+ .launch .btn{width:auto;flex:1;padding:13px 6px;font-size:16px;white-space:nowrap;min-width:0}
+ .pitch .hero-note{font-size:14px}
+ body .how{padding:44px 0}
+ .journey{gap:16px;margin-top:24px}
+ .scene{padding:12px}
+ .number{width:26px;font-size:16px;line-height:26px;top:6px;right:6px}
+ .scene h3{font-size:18px}
+ .scene p{font-size:14px}
+}

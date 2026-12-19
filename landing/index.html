@@ -111,6 +111,7 @@
     <link rel="preload" href="/fonts/Lalezar-Arabic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/KalamehWeb-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/landing/home.css?v=3">
+    <link rel="stylesheet" href="/landing/clay.css">
     <script src="/landing/invite.js" defer></script>
     <script src="/landing/home.js?v=3" defer></script>
 </head>
@@ -141,64 +142,20 @@
 
   <main id="main">
     <!-- ============ HERO ============ -->
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
+    <section class="sky">
+      <div class="wrap stage">
+        <div class="pitch">
           <h1>هر روز،<br><span>یک پله بالاتر<svg class="headline-mark" viewBox="0 0 220 16" aria-hidden="true"><path d="M5 12Q76 -1 213 8M38 14Q135 5 192 11" fill="none" stroke="#f59a51" stroke-width="4" stroke-linecap="round"/></svg></span></h1>
           <p class="phone-only phone-intro">با برنامه‌ریز درسی روند، روزت رو بچین،<br>با دوستات درس بخون و پیشرفتت رو ببین.</p>
           <p class="lead">با برنامه‌ریز درسی آنلاین روند، برای هر روزت برنامه بچین، کنار دوستات درس بخون و ببین چقدر به هدفت نزدیک شدی.</p>
-          <div class="hero-actions">
+          <div class="launch">
             <a class="btn" href="https://app.ravandstudy.ir/"><span class="wide-label">شروع رایگان</span><span class="phone-only">شروع رایگان</span><svg class="phone-only" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
             <a class="btn btn-ghost" href="#how"><span class="wide-label">روش کار روند</span><span class="phone-only">چطور کار می‌کنه؟</span></a>
           </div>
           <p class="hero-note">روی گوشی و کامپیوتر، بدون نیاز به نصب</p>
         </div>
 
-        <div class="hero-art" aria-hidden="true">
-          <svg class="trail" viewBox="0 0 380 265" fill="none" aria-hidden="true">
-            <path d="M316 201C398 123 344 52 256 73S49 223 18 143Q7 118 46 94" stroke="#9981d3" stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round"/>
-            <g fill="#ffc953" stroke="#502f83" stroke-width="1.4" stroke-linejoin="round">
-              <path d="M294 24Q294 40 310 42Q295 44 292 59Q290 44 276 42Q291 39 294 24Z"/>
-              <path d="M64 158Q65 169 76 170Q65 172 64 182Q62 172 52 170Q63 168 64 158Z"/>
-            </g>
-            <path d="m120 28-5-13m-4 22-13-6m24-6 2-10" stroke="#ef7c56" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-          <svg class="stairs" viewBox="-215 -10 860 600" role="presentation">
-            <g transform="matrix(-1 0 0 1 430 0)">
-              <g class="risers">
-                <path d="M-195 533 V600 M-87 485.5 V533 M21 452 V485.5 M311 343 V295.5 M419 295.5 V248 M527 248 V200.5" />
-              </g>
-              <rect class="tread" style="--i:0" x="-195" y="533" width="108" height="14" rx="2"/>
-              <rect class="tread" style="--i:1" x="-87" y="485.5" width="108" height="14" rx="2"/>
-              <rect class="tread" style="--i:3" x="311" y="295.5" width="108" height="14" rx="2"/>
-              <rect class="tread" style="--i:4" x="419" y="248" width="108" height="14" rx="2"/>
-              <rect class="tread" style="--i:5" x="527" y="200.5" width="108" height="14" rx="2"/>
-              <polygon class="flag" points="604,201.5 618,201.5 610,213.5 596,213.5"/>
-              <image class="climber" href="/landing/mascot-climb.webp" x="0" y="0" width="320" height="478"/>
-            </g>
-          </svg>
-
-          <div class="chip chip-goal">
-            <span class="chip-title">هدف این ماه</span>
-            <strong>۸۰ ساعت مطالعه</strong>
-            <span class="bar"><span style="width:64%"></span></span>
-            <span class="chip-meta">۵۱ ساعت از ۸۰</span>
-          </div>
-          <div class="chip chip-timer">
-            <span class="dot-live"></span>
-            امروز ۲:۱۵ ساعت
-          </div>
-          <div class="chip chip-done chip-done-1">
-            <svg viewBox="0 0 20 20" class="tick"><path d="M5 10.5l3.2 3L15 6.5"/></svg>
-            ۳۰ تست ریاضی
-          </div>
-          <div class="chip chip-done chip-done-2">
-            <svg viewBox="0 0 20 20" class="tick"><path d="M5 10.5l3.2 3L15 6.5"/></svg>
-            فیزیک، فصل ۲
-          </div>
-        </div>
-      </div>
-    </section>
+        <div class="studio" aria-hidden="true"><i></i><i></i><i></i><img src="/landing/clay-desk.png" fetchpriority="high" alt=""></div></div></section>
 
     <!-- ============ HOW: four steps ============ -->
     <section class="how" id="how" aria-labelledby="how-title">
@@ -208,27 +165,24 @@
           <p>از اولین برنامه تا آخرین تیک روز، چهار قدم پیش روته.</p>
         </div>
 
-        <ol class="steps">
-          <li class="steps-mascot" aria-hidden="true">
-            <img src="/landing/mascot-stand.webp" alt="" width="210" height="460" loading="lazy">
-          </li>
-          <li class="step" style="--n:0">
-            <span class="step-num">۱</span>
+        <ol class="journey">
+          <li class="scene" style="--n:0">
+            <div class="figure" aria-hidden="true"></div><span class="number">۱</span>
             <h3>هدفت را بنویس</h3>
             <p>امتحان پایان‌ترم، کنکور یا تمام کردن یک کتاب؛ هدف که روشن باشد، برنامه هم معنا پیدا می‌کند.</p>
           </li>
-          <li class="step" style="--n:1">
-            <span class="step-num">۲</span>
+          <li class="scene" style="--n:1">
+            <div class="figure" aria-hidden="true"></div><span class="number">۲</span>
             <h3>برنامه بچین</h3>
             <p>درس‌ها را به تسک‌های کوچک روزانه بشکن و برای هر روز هفته برنامه داشته باش.</p>
           </li>
-          <li class="step" style="--n:2">
-            <span class="step-num">۳</span>
+          <li class="scene" style="--n:2">
+            <div class="figure" aria-hidden="true"></div><span class="number">۳</span>
             <h3>بخوان و ثبت کن</h3>
             <p>زمان مطالعه‌ات را ثبت کن؛ تنها، یا کنار بقیه در اتاق مطالعه.</p>
           </li>
-          <li class="step" style="--n:3">
-            <span class="step-num">۴</span>
+          <li class="scene" style="--n:3">
+            <div class="figure" aria-hidden="true"></div><span class="number">۴</span>
             <h3>پیشرفتت را ببین</h3>
             <p>آمار ساعت‌ها و تسک‌های انجام‌شده نشان می‌دهد کجا خوب پیش رفته‌ای و کجا جا مانده‌ای.</p>
           </li>
