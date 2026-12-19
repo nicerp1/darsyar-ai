@@ -52,7 +52,7 @@ const AIAssistant = (function () {
         if (!feed) return;
 
         const messages = Storage.get('ai_chat_history', [
-            { role: 'assistant', content: 'سلام! من چت‌بات روند هستم. چطور کمکت کنم؟' }
+            { role: 'assistant', content: 'سلام! دستیار هوش مصنوعی روند هستم. چطور کمکت کنم؟' }
         ]);
 
         const display = pending ? [...messages, { role: 'user', content: pending }] : messages;
