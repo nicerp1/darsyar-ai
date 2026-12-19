@@ -159,6 +159,8 @@ const AIAssistant = (function () {
             })
         });
         if (!response.ok) {
+            if (response.status === 429) throw new Error('تعداد درخواست‌ها زیاده. کمی صبر کن و دوباره پیام رو بفرست.');
+            if (response.status === 504) throw new Error('پاسخ دستیار طول کشید. لطفاً دوباره تلاش کن.');
             throw new Error(response.status === 401
                 ? 'نشستت پایان یافته. دوباره وارد حساب شو.'
                 : 'پاسخی دریافت نشد. پیام برای تلاش دوباره حفظ شد.');
