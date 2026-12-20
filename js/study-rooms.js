@@ -41,7 +41,13 @@ const StudyRooms = (() => {
     const fragments = {};
     const compact = matchMedia('(max-width: 900px)');
     const openDrawers = new Set();
-    let directoryOpen = null, lastBackground = 0;
+    let directoryOpen = null, lastBackground = 0, pendingRefresh=false, historyAt=0;
+    function retryPending(){
+        if(active && pendingRefresh && !busy && !polling){
+            pendingRefresh=false;
+            void refresh(true);
+        }
+    }
 
     function setHtml(selector, html) {
         if (fragments[selector] !== html) { $(selector).innerHTML = html; fragments[selector] = html; }
@@ -55,10 +61,16 @@ const StudyRooms = (() => {
     }
     async function request(action, data = {}, keepalive = false) {
         const account = user();
-        const response = await fetch('/api/community?rooms=1', { method:'POST', credentials:'same-origin', cache:'no-store', keepalive, headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action, expectedUser:account, background:document.hidden, ...data }) });
+        const wasHidden=document.hidden;
+        const response = await fetch('/api/community?rooms=1', { method:'POST', credentials:'same-origin', cache:'no-store', keepalive, signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined, headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action, expectedUser:account, background:document.hidden, ...data }) });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw Object.assign(Error(result.error || 'ارتباط با اتاق برقرار نشد.'), { status:response.status });
-        if (account && account === user() && Array.isArray(result.history)) Storage.applyServerData({room_study_history:result.history});
+        if (account && account === user() && Array.isArray(result.history) && result.now>=historyAt) {
+            historyAt=result.now;
+            Storage.applyServerData({room_study_history:result.history});
+        }
+        // A foreground request may have finished after the visibility beacon.
+        if(active && !wasHidden && document.hidden && result.room) pendingRefresh=true;
         return result;
     }
     function defaultDrawers() {
@@ -204,9 +216,18 @@ const StudyRooms = (() => {
             closePanels(true);
             if (snapshot) { defaultDrawers(); paintPanels(); }
         });
+        const backgroundPulse=()=>{
+            if(!active||!snapshot?.room)return;
+            lastBackground=Date.now();
+            suspend=request('pulse',{id:snapshot.room.id,background:true},true).catch(()=>{lastBackground=0;});
+        };
+        // Blur can precede suspension; send before the page is frozen.
+        addEventListener('blur', backgroundPulse);
+        addEventListener('focus',()=>{if(active&&!document.hidden)void refresh(true);});
+        document.addEventListener('freeze',backgroundPulse);
         document.addEventListener('visibilitychange', () => {
             if (!active) return;
-            if (document.hidden && snapshot?.room) suspend = request('pulse', {id:snapshot.room.id}, true).catch(()=>{});
+            if (document.hidden) { if(Date.now()-lastBackground>1000)backgroundPulse(); }
             else if (!document.hidden) void refresh(true);
         });
         addEventListener('pageshow', event => { if (event.persisted && active) void refresh(true); });
@@ -325,7 +346,8 @@ const StudyRooms = (() => {
         paintGoals(); displayClock();
     }
     async function refresh(force = false) {
-        if (!active || polling || busy) return;
+        if (!active) return;
+        if (polling || busy) { if(force)pendingRefresh=true; return; }
         if (!force && document.hidden && (!snapshot || Date.now() - lastBackground < 60000)) return;
         if (document.hidden) lastBackground = Date.now();
         const epoch = token;
@@ -333,6 +355,11 @@ const StudyRooms = (() => {
         try {
             await suspend;
             if (!active || epoch !== token) return;
+            if (snapshot) {
+                const current = await request('pulse', { id:snapshot.room.id });
+                if (!active || epoch!==token) return;
+                accept(current);
+            }
             if (!document.hidden && (force || Date.now() - lastList > 18000)) {
                 const result = await request('list');
                 if (!active || epoch !== token) return;
@@ -343,15 +370,12 @@ const StudyRooms = (() => {
                     return;
                 }
             }
-            if (snapshot && active && epoch === token) {
-                const current = await request('pulse', { id:snapshot.room.id });
-                if (active && epoch === token) accept(current);
-            }
+
         } catch (e) {
             if (!active || epoch !== token) return;
             if (e.status === 404) { snapshot = null; paint(); }
             status(e.status ? e.message : 'در حال اتصال دوباره به اتاق…');
-        } finally { polling = false; }
+        } finally { polling = false; retryPending(); }
     }
     async function act(action, data = {}) {
         if (busy || polling && action === 'pulse') return;
@@ -366,11 +390,11 @@ const StudyRooms = (() => {
             if (['join','create','settings','leave','close'].includes(action)) lastList = 0;
             return result;
         } catch (e) { if (epoch === token && active) { status(e.message); toast(e.message); } }
-        finally { busy = false; }
+        finally { busy = false; retryPending(); }
     }
     async function enter() {
         if (!root) mount();
-        if (owner !== user()) { arenaTab='all';search='';$('.ra-filter input').value='';owner = user(); snapshot = rooms = null; filter = 'public'; prefs = readPrefs(); goalDay = day(); }
+        if (owner !== user()) { historyAt=0;arenaTab='all';search='';$('.ra-filter input').value='';owner = user(); snapshot = rooms = null; filter = 'public'; prefs = readPrefs(); goalDay = day(); }
         if (active) return;
         window.Pomodoro?.pauseTimer();
         active = true; token++; lastList = 0; directoryOpen = null; defaultDrawers(); paint();
@@ -385,7 +409,7 @@ const StudyRooms = (() => {
     }
     function exit() {
         if (!active) return;
-        active = false; token++; clearInterval(interval); clearInterval(ticker);
+        active = false; pendingRefresh=false; token++; clearInterval(interval); clearInterval(ticker);
         chat?.sync(null, false);
         arenaFocus=false;
         if (snapshot && user()) suspend = request('suspend', {id:snapshot.room.id}, true).catch(()=>{});

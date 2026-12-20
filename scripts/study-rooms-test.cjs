@@ -169,3 +169,73 @@ if (require.main === module) test('practice rooms, privacy and task credit', asy
     assert.equal((await good('alice','chatSend',{id,messageId:randomUUID(),text:'سلام'})).messages.length,1);
     assert.equal((await good('bob','chat',{id})).messages.length,1);
 });
+
+if (require.main === module) test('frozen class tab across public cycles: visible, saved, no duplicate task or break credit',async t=>{
+    records.clear();
+    const start=Date.parse('2026-12-20T10:00:00+03:30');
+    let now=start;
+    t.mock.method(Date,'now',()=>now);
+    const id=(await good('alice','list')).halls[0].id;
+    await good('alice','join',{id,taskId:'class'});
+    await good('alice','pulse',{id,background:true});
+    now+=97*60000; // No packets from Alice for three full rounds plus seven minutes.
+    const expected=82*60;
+    const peer=await good('bob','join',{id});
+    assert.equal(peer.people.find(p=>p.id==='alice')?.seconds,expected);
+    assert.equal((await good('bob','live')).studying,2);
+    const saved=await api.getMember('alice');
+    assert.equal(saved.seen,start);
+    assert.equal(saved.days['2026-12-20'],expected*1000);
+    assert.equal(saved.taskMs,expected*1000);
+    now+=60000;
+    const resumed=await good('alice','pulse',{id});
+    assert.equal(resumed.taskSeconds,expected+60);
+    assert.equal(resumed.people.find(p=>p.self).seconds,expected+60);
+    assert.equal((await good('alice','pulse',{id})).taskSeconds,expected+60);
+    await good('alice','leave',{id});
+    now+=60000;
+    assert.ok(!(await good('bob','pulse',{id})).people.some(p=>p.id==='alice'));
+});
+
+if (require.main === module) test('restoring stats after tab suspension credits once and never renews presence', async t=>{
+    records.clear();
+    const start=Date.parse('2026-12-20T23:40:00+03:30');
+    let now=start;
+    t.mock.method(Date,'now',()=>now);
+    const id=(await good('alice','list')).halls[0].id;
+    await good('alice','join',{id,background:true});
+    now+=70*60000;
+    const saved=await api.settleMember('alice');
+    assert.equal(saved.days['2026-12-20'],15*60000);
+    assert.equal(saved.days['2026-12-21'],45*60000);
+    assert.equal(saved.seen,start);
+    now+=24*3600000;
+    const ended=await api.settleMember('alice');
+    assert.equal(ended.totals[id],125*60000);
+    assert.equal((await api.settleMember('alice')).totals[id],ended.totals[id]);
+    assert.equal((await good('bob','live')).studying,0);
+});
+
+if(require.main===module) test('a background host is visible during class, with private task and pause boundaries',async t=>{
+    records.clear();
+    let now=Date.parse('2026-12-20T08:00:00+03:30');
+    t.mock.method(Date,'now',()=>now);
+    const {room:{id}}=await good('alice','create',{name:'کلاس',visibility:'public',focus:120,rest:10,taskId:'lesson'});
+    await good('alice','start',{id});
+    await good('alice','pulse',{id,background:true});
+    now+=90*60000;
+    const peer=await good('bob','join',{id});
+    assert.equal(peer.people.find(p=>p.id==='alice').seconds,5400);
+    assert.equal(peer.taskId,null);
+    assert.equal((await api.getMember('alice')).taskMs,5400000);
+    now+=35*60000;
+    const restored=await good('alice','pulse',{id});
+    assert.equal(restored.taskSeconds,7200);
+    assert.equal(restored.room.phase,'break');
+    await good('alice','mode',{id,mode:'solo'});
+    await good('alice','soloStart',{id,focus:60,rest:5,background:true});
+    now+=30*60000;
+    await good('alice','soloPause',{id,background:true});
+    now+=15*60000;
+    assert.equal((await good('alice','pulse',{id})).taskSeconds,9000);
+});
