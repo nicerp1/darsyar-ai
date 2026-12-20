@@ -56,7 +56,7 @@ async function call(actor,query,body,range){
                     if(params.id&&params.part) files.push([params.id,params.part]);
                     return r.fulfill(await call(username,params,req.postDataJSON()));
                 }
-                if(url.pathname.startsWith('/api/'))return r.fulfill({json:{ok:true,students:[],accountType:user.accountType,studying:10,rivals:4,items:[]}});
+                if(url.pathname.startsWith('/api/'))return r.fulfill({json:{ok:true,students:[],accountType:user.accountType,studying:10,items:[]}});
                 const file=path.resolve(__dirname,'..','.'+(url.pathname==='/'?'/index.html':url.pathname));
                 try{await fs.access(file);return await r.fulfill({path:file});}catch{return r.abort();}
             });

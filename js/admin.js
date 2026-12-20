@@ -50,19 +50,6 @@ const Admin = (function () {
         const finish = RavandPending.begin(document.getElementById('admin-refresh'));
         const button = document.getElementById('admin-refresh'); if (button) button.disabled = true;
         try {
-            document.getElementById('ra-admin')?.remove();
-            if(payload.accountType==='admin' && Array.isArray(payload.companions)){
-                const box=document.createElement('details');box.id='ra-admin';box.className='ra-admin';
-                const title=document.createElement('summary');
-                title.textContent='ربات‌های مطالعه · '+payload.companions.filter(p=>p.online).length+' آنلاین از '+payload.companions.length;
-                box.append(title);
-                for(const p of payload.companions){
-                    const row=document.createElement('p');
-                    row.textContent=p.name+' · ربات · '+(p.roomName||'آفلاین')+' · '+Math.floor(p.seconds/60)+' دقیقه امروز · '+p.seasonPoints+' دقیقه این ماه';
-                    box.append(row);
-                }
-                document.getElementById('admin-system-settings')?.after(box);
-            }
             const payload = await request('/api/admin-students'); students = payload.students || []; accountType = payload.accountType || accountType;
             summaries = new Map((payload.summaries || []).map(item => [item.username, item])); Storage.saveUsers(students);
             populateGradeFilter(); applyFilters(); renderPriority(); renderStats(); configureRoleUI();

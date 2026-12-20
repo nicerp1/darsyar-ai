@@ -35,11 +35,10 @@
     function showLive() {
         const card=root.querySelector('.ds-live');
         if (!card) return;
-        const {studying=0,rivals=0}=live||{};
-        const total=studying+rivals;
+        const total=live?.studying||0;
         card.classList.toggle('is-live',total>0);
         card.querySelector('strong').textContent=total ? fa(total)+' شرکت‌کننده در حال درس خوندن' : 'اتاق‌های مطالعه';
-        card.querySelector('small').textContent=rivals
+        card.querySelector('small').textContent=total
             ? 'توهم بهشون بپیوند'
             : 'در اتاق‌ها و لیگ، با بقیه رقابت کن!';
     }
@@ -55,7 +54,7 @@
                 headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'live'}),signal:controller.signal});
             if (!response.ok) throw Error();
             const data=await response.json();
-            if (![data.studying,data.rivals].every(n=>Number.isSafeInteger(n)&&n>=0)) throw Error();
+            if (!Number.isSafeInteger(data.studying)||data.studying<0) throw Error();
             if (pending===controller) live=data;
         } catch {
             if (pending===controller) live=null;

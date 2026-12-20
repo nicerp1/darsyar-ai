@@ -34,7 +34,7 @@
 body:has(.rv-viewer[open]){overflow:hidden}
 #view-admin.platform-owner .platform-nav{overflow:auto;white-space:nowrap}
 #view-admin:not(.platform-owner[data-panel=showcase]) .rv-admin,
-#view-admin.platform-owner[data-panel=showcase] :is(.counselor-kpis,.counselor-layout,#ra-admin){display:none!important}
+#view-admin.platform-owner[data-panel=showcase] :is(.counselor-kpis,.counselor-layout){display:none!important}
 .rv-admin{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2fr);gap:16px}
 .rv-admin :is(aside,form){padding:20px;align-self:start;display:grid;gap:15px;min-width:0;background:var(--pa-bg);border-radius:20px;border:1px solid var(--pa-line)}
 .rv-admin h3{margin:0;font-size:18px}

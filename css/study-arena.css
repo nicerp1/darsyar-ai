@@ -31,8 +31,6 @@
 .ra-card .ra-enter{margin-top:auto;color:#e0d1ff;font-weight:800}
 .ra-panel .sr-avatar{display:grid;place-items:center;line-height:normal;width:60px;height:60px;position:relative;overflow:hidden;border-radius:50%;background:#494564;color:white;text-align:center}
 .ra-panel .sr-avatar svg{width:100%;height:100%}
-.ra-friend{text-align:center;font-size:12px}
-.ra-friend .sr-avatar{width:36px;height:36px;margin:auto}
 .ra-banner{margin:18px 0;padding:24px 4%;min-height:180px}
 .ra-banner p{margin:12px 0}
 .ra-banner .ra-time,.ra-banner .ra-pill{background:#161628b8;max-width:100%;border:1px solid #ffffff38}
@@ -69,7 +67,7 @@
 }
 @media(prefers-reduced-motion:reduce){.ra-panel button{transition:none}}
 
-.ra-panel .ra-person .sr-avatar svg,.ra-panel .ra-friend .sr-avatar svg{display:block;position:absolute;inset:0}
+.ra-panel .ra-person .sr-avatar svg{display:block;position:absolute;inset:0}
 .ra-panel .sr-avatar i{inset:auto 5px 5px auto;z-index:1}
 .ra-panel .ra-top button,.ra-panel .ra-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:normal}
 .ra-panel .ra-pill{overflow-wrap:anywhere;white-space:normal}
@@ -85,6 +83,3 @@
 @media(max-width:360px){.ra-panel .ra-top button svg{display:none}.ra-panel .ra-tabs button{flex-basis:40%}}
 
 #view-study-rooms .ra-panel .sr-avatar svg.ps-avatar-art{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
-.ra-admin{padding:16px;margin-block:12px;border-radius:16px;border:1px solid var(--studio-line,#8885);font-size:14px}
-.ra-admin summary{cursor:pointer;font-weight:800}
-.ra-admin p{margin-block:12px;line-height:2}

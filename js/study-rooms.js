@@ -109,16 +109,15 @@ const StudyRooms = (() => {
         if(!r){
             const halls=rooms?[...(rooms.halls||[]),...rooms.public]:[];
             const list=(arenaTab==='mine'?(rooms?.private||[]):halls);
-            const matches=list.filter(room=>[room.name,...(room.bots||[]).map(p=>p.name)].some(t=>t.includes(search)));
+            const matches=list.filter(room=>room.name.includes(search));
             setHtml('.ra-top',`<div><small>سالن مطالعه</small><h2>همراه هم درس بخونیم</h2><p>${digits(halls.reduce((n,h)=>n+h.members,0))} نفر در اتاق‌های عمومی</p></div><div class="ra-row">${taskButton}${button('create','ساخت اتاق','plus','primary')}${button('join-link','ورود با لینک','link')}</div>`);
             setHtml('.ra-content',`<div class="ra-grid">${matches.map((h,i)=>`<button data-sr="join" data-id="${esc(h.id)}" class="ra-card ra-${h.theme}" ${h.members>=h.capacity?'disabled':''}>
                 <span class="ra-row"><b>${esc(h.name)}</b><small>${labels[h.phase]}</small></span>
                 <span class="ra-row"><span>${digits(h.focus)} دقیقه تمرکز · ${digits(h.rest)} استراحت</span><strong>${digits(h.members)} از ${digits(h.capacity)} نفر</strong></span>
-                ${h.bots?'<span class="ra-row">'+h.bots.filter(p=>!search||h.name.includes(search)||p.name.includes(search)).slice(0,4).map(p=>'<span class="ra-friend">'+avatar(p)+esc(p.name)+'</span>').join('')+'</span>':''}
                 <span class="ra-enter">${h.members>=h.capacity?'ظرفیت تکمیل':'ورود به اتاق ←'}</span></button>`).join('')}</div>${matches.length?'':rooms?'اتاقی پیدا نشد.':'در حال دریافت اتاق‌ها…'}`);
             return;
         }
-        const people=[...snapshot.people,...(snapshot.bots||[])], ranked=people.filter(p=>p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
+        const people=snapshot.people, ranked=people.filter(p=>p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
         const onBoard=arenaTab==='rank';
         const card=p=>{
             const rank=onBoard?ranked.findIndex(q=>q.seconds===p.seconds)+1:0;
@@ -131,8 +130,7 @@ const StudyRooms = (() => {
             <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر"><small>نمای تمرکز ↗</small><strong dir="ltr"></strong></button></div>
             <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button><button data-sr="panel-goals">هدف‌ها</button></div>
             ${onBoard?'<p>زمان کل مطالعه در این اتاق · فقط اعضای حاضر با زمان عمومی</p>':''}
-            <div class="ra-people">${(onBoard?ranked:people).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>
-            ${onBoard&&snapshot.bots?.length?'<p>ممکن است برخی از شرکت‌کنندگان این رتبه‌بندی ربات باشند.</p>':''}`);
+            <div class="ra-people">${(onBoard?ranked:people).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>`);
         syncArena();
     }
     function syncArena(){
@@ -186,7 +184,7 @@ const StudyRooms = (() => {
                     ${button('join-link','ورود با لینک دعوت','link')}
                 </aside>
             </section>
-            <section class="ra-panel"><div class="ra-top"></div><div class="ra-filter ra-row"><input type="search" placeholder="جست‌وجوی اتاق یا نام نمایشی" aria-label="جست‌وجوی اتاق"><button data-sr="all" aria-pressed="true">عمومی</button><button data-sr="mine" aria-pressed="false">خصوصی</button></div><div class="ra-content"></div><p role="status" class="ra-note"></p></section><dialog class="sr-dialog" aria-labelledby="sr-dialog-title"></dialog>
+            <section class="ra-panel"><div class="ra-top"></div><div class="ra-filter ra-row"><input type="search" placeholder="جست‌وجوی اتاق" aria-label="جست‌وجوی اتاق"><button data-sr="all" aria-pressed="true">عمومی</button><button data-sr="mine" aria-pressed="false">خصوصی</button></div><div class="ra-content"></div><p role="status" class="ra-note"></p></section><dialog class="sr-dialog" aria-labelledby="sr-dialog-title"></dialog>
         </div>`;
         $('.ra-filter input').oninput=e=>{search=e.target.value.trim();renderArena()};
         chat = RoomChat.mount({root, request, user, ico, esc, digits, avatar});
