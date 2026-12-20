@@ -40,8 +40,8 @@
         card.classList.toggle('is-live',total>0);
         card.querySelector('strong').textContent=total ? fa(total)+' شرکت‌کننده در حال درس خوندن' : 'اتاق‌های مطالعه';
         card.querySelector('small').textContent=rivals
-            ? 'توی این تعداد ربات هم هست'
-            : 'در اتاق‌ها و لیگ، ربات‌ها هم شرکت می‌کنن';
+            ? 'توهم بهشون بپیوند'
+            : 'در اتاق‌ها و لیگ، با بقیه رقابت کن!';
     }
     const visible=()=>!document.hidden && root.closest('#view-dashboard.active');
     async function refreshLive() {
