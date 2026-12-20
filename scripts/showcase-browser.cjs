@@ -100,8 +100,13 @@ async function call(actor,query,body,range){
             assert.equal(files.some(([i,k])=>i===id&&k==='asset'),false);
             await p.locator('.rv-banner .rv-code').click();
             assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'YALDA');
-            await p.locator('.rv-banner .rv-arrows button').last().click();
+            assert.equal(await p.locator('.rv-banner .rv-arrows').count(),0);
+            await p.locator('.rv-next').hover();
+            await p.locator('.rv-next').click();
             assert.equal(await p.locator('.rv-artwork img').getAttribute('alt'),'یک خبر تازه');
+            await p.mouse.move(1,1);
+            await p.locator('.rv-slide:not(.rv-out) .rv-copy strong').waitFor({timeout:9500});
+            assert.equal(await p.locator('.rv-slide:not(.rv-out) .rv-copy strong').textContent(),'شب یلدا');
             await p.locator('.rv-stories button').click();
             await p.waitForFunction(()=>document.querySelector('.rv-media img')?.naturalWidth>0);
             assert(files.some(([i,k])=>i===id&&k==='asset'));

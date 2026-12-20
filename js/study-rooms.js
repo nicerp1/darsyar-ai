@@ -118,7 +118,7 @@ const StudyRooms = (() => {
                 <span class="ra-enter">${h.members>=h.capacity?'ظرفیت تکمیل':'ورود به اتاق ←'}</span></button>`).join('')}</div>${matches.length?'':rooms?'اتاقی پیدا نشد.':'در حال دریافت اتاق‌ها…'}`);
             return;
         }
-        const people=snapshot.people, ranked=people.filter(p=>p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
+        const people=[...snapshot.people,...(snapshot.bots||[])], ranked=people.filter(p=>p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
         const onBoard=arenaTab==='rank';
         const card=p=>{
             const rank=onBoard?ranked.findIndex(q=>q.seconds===p.seconds)+1:0;
@@ -126,12 +126,13 @@ const StudyRooms = (() => {
             ${rank?'<b>رتبه '+digits(rank)+'</b>':''}${avatar(p)}<strong>${esc(p.name)}${p.self?' (تو)':''}</strong>
             <small>${labels[p.phase]||labels.idle}</small><span>${hours(p.seconds)}</span></article>`;
         };
-        setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} نفر</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
+        setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} شرکت‌کننده</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
         setHtml('.ra-content',`<div class="ra-banner ra-${prefs.theme==='room'?r.theme:prefs.theme}"><div>${taskButton}<p>${snapshot.mode==='solo'?'تایمر شخصی':'تایمر گروهی'} · ${chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعه من: '+hours(people.find(p=>p.self)?.seconds||0)}</p><div class="ra-actions"></div></div>
             <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر"><small>نمای تمرکز ↗</small><strong dir="ltr"></strong></button></div>
             <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button><button data-sr="panel-goals">هدف‌ها</button></div>
             ${onBoard?'<p>زمان کل مطالعه در این اتاق · فقط اعضای حاضر با زمان عمومی</p>':''}
-            <div class="ra-people">${(onBoard?ranked:[...people,...(snapshot.bots||[])]).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>`);
+            <div class="ra-people">${(onBoard?ranked:people).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>
+            ${onBoard&&snapshot.bots?.length?'<p>ممکن است برخی از شرکت‌کنندگان این رتبه‌بندی ربات باشند.</p>':''}`);
         syncArena();
     }
     function syncArena(){

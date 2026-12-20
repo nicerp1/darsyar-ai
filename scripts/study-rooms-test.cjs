@@ -186,6 +186,20 @@ if (require.main === module) test('daily simulated focus averages seven hours, n
         assert.ok(seed.roster(day).every(p=>p.seconds===0));
         totals.push(...seed.roster(day+86399999).map(p=>p.seconds/60));
     }
-    assert.ok(Math.max(...totals)<490);
+    assert.ok(Math.max(...totals)<640);
+    assert.ok(Math.min(...totals)<145);
+    assert.ok(new Set(totals.slice(0,16).map(Math.round)).size>=12);
+    const later=start+12*86400000+11*3600000;
+    assert.deepEqual(seed.roster(later),seed.roster(later));
+    for(const hall of seed(later)){
+        for(const bot of seed.forBoard(hall,later)){
+            let seconds=0;
+            for(let d=0;d<=12;d++){
+                const room=seed(Math.min(later,start+(d+1)*86400000-1),true).find(h=>h.id===hall.id);
+                seconds+=room?.bots.find(p=>p.id===bot.id)?.seconds||0;
+            }
+            assert.equal(bot.seconds,seconds);
+        }
+    }
     assert.ok(Math.abs(totals.reduce((a,b)=>a+b)/totals.length-420)<3);
 });
