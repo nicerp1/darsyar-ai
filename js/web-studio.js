@@ -233,7 +233,7 @@ const WebStudio = (() => {
     function metric(glyph,label,value,unit,tone) { return `<article class="studio-metric ${tone}"><span class="studio-metric-icon">${icon(glyph)}</span><div><small>${label}</small><strong>${value}<em>${unit}</em></strong></div>${icon('arrow','studio-metric-arrow')}</article>`; }
     function editTask(index) { const {day} = todayTasks(); App.navigate('schedule'); Schedule.openEditTaskModal(day,index); }
     function report() { App.navigate('schedule'); window.PlanLog.open(); }
-    function focusNext() { const task = todayTasks().tasks.find(row=>row.status!=='completed'); App.navigate('pomodoro'); if (task) Pomodoro.setTaskFromExternal(task.subject,task.durationMinutes,task.id); }
+    function focusNext() { const task = todayTasks().tasks.find(row=>row.status!=='completed'); StudyChoice.open(task); }
 
     function preparePomodoro() {
         if (!enabled()) return;

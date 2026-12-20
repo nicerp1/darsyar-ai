@@ -31,6 +31,43 @@
         };
     }
 
+    let live, timer, pending;
+    function showLive() {
+        const card=root.querySelector('.ds-live');
+        if (!card) return;
+        const {studying=0,rivals=0}=live||{};
+        const total=studying+rivals;
+        card.classList.toggle('is-live',total>0);
+        card.querySelector('strong').textContent=total ? fa(total)+' شرکت‌کننده در حال درس خوندن' : 'اتاق‌های مطالعه';
+        card.querySelector('small').textContent=rivals
+            ? 'توی این تعداد ربات هم هست'
+            : 'در اتاق‌ها و لیگ، ربات‌ها هم شرکت می‌کنن';
+    }
+    const visible=()=>!document.hidden && root.closest('#view-dashboard.active');
+    async function refreshLive() {
+        clearTimeout(timer);
+        pending?.abort();
+        if (!visible()) { live=null; showLive(); return; }
+        const controller=pending=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),9000);
+        try {
+            const response=await fetch('/api/community?rooms=1',{method:'POST',cache:'no-store',
+                headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'live'}),signal:controller.signal});
+            if (!response.ok) throw Error();
+            const data=await response.json();
+            if (![data.studying,data.rivals].every(n=>Number.isSafeInteger(n)&&n>=0)) throw Error();
+            if (pending===controller) live=data;
+        } catch {
+            if (pending===controller) live=null;
+        } finally {
+            clearTimeout(timeout);
+            if (pending===controller && visible()) {
+                showLive();
+                timer=setTimeout(refreshLive,30000);
+            }
+        }
+    }
+
     function mount() {
         const view = document.getElementById('view-dashboard');
         if (!view) return false;
@@ -38,6 +75,9 @@
         root = document.createElement('div'); root.id = 'dashboard-story-ui'; root.className = 'dashboard-story-ui';
         view.prepend(root); root.addEventListener('click', onClick);
         document.documentElement.classList.add('dashboard-story-on');
+        new MutationObserver(refreshLive).observe(view,{attributes:true,attributeFilter:['class']});
+        document.addEventListener('visibilitychange',refreshLive);
+        queueMicrotask(refreshLive);
         return true;
     }
 
@@ -56,6 +96,11 @@
                 <div class="ds-actions"><button type="button" class="ds-primary" data-go="pomodoro">${icon('play_arrow')}شروع تمرکز</button><button type="button" class="ds-secondary" data-act="report">${icon('edit_note')}ثبت گزارش</button><button type="button" class="ds-secondary ds-story-button" data-act="story">${icon('ios_share')}اشتراک استوری</button></div>
             </section>
             <section class="ds-goal"><div class="ds-progress-ring" style="--progress:${pct}"><span><b>${fa(pct)}٪</b><small>هدف امروز</small></span></div><div class="ds-goal-copy"><small>مطالعه‌ی امروز</small><strong>${duration(m.todayHours)}</strong><span>از ${duration(m.goal)}</span></div><button type="button" data-act="goal" aria-label="تغییر هدف مطالعه">${icon('tune')}</button></section>
+            <button type="button" class="ds-live" data-go="study-rooms">
+                <span class="ds-live-icon" aria-hidden="true">${icon('groups')}</span>
+                <span class="ds-live-label" aria-live="polite"><strong>اتاق‌های مطالعه</strong><small>برای مطالعه‌ی گروهی وارد شو</small></span>
+                <span class="ds-live-link">ورود به سالن ${icon('chevron_left')}</span>
+            </button>
             <section class="ds-smart-grid">
                 ${nextIndex >= 0 ? `<button type="button" class="ds-smart ds-next" data-focus="${nextIndex}"><span class="ds-tile-icon">${icon('play_circle')}</span><span><small>تسک بعدی</small><strong>${esc(m.tasks[nextIndex].subject)}</strong><em>${fa(m.tasks[nextIndex].durationMinutes || 60)} دقیقه · شروع با تایمر</em></span>${icon('chevron_left')}</button>` : `<button type="button" class="ds-smart" data-go="schedule"><span class="ds-tile-icon">${icon('event_available')}</span><span><small>برنامه‌ی امروز</small><strong>${m.tasks.length ? 'همه‌ی تسک‌ها انجام شد' : 'برای امروز تسکی نداری'}</strong><em>${m.tasks.length ? 'آفرین، استراحت هم بخشی از مسیر است' : 'یک برنامه‌ی ساده برای خودت بساز'}</em></span>${icon('chevron_left')}</button>`}
                 <button type="button" class="ds-smart" data-go="flashcards"><span class="ds-tile-icon mint">${icon('style')}</span><span><small>مرور هوشمند</small><strong>${m.due ? `${fa(m.due)} کارت برای مرور` : 'فلش‌کارت‌ها'}</strong><em>مرور فاصله‌دار برای ماندگاری بهتر</em></span>${icon('chevron_left')}</button>
@@ -65,6 +110,8 @@
             </section>
             <section class="ds-card ds-week"><header><div><h2>روند ۷ روز گذشته</h2><p>${duration(m.week.reduce((sum, day) => sum + day.hours, 0))} مطالعه</p></div><button type="button" data-go="stats">آمار کامل ${icon('chevron_left')}</button></header><div class="ds-week-bars">${m.week.map((day, index) => `<div class="${index === 6 ? 'today' : ''}" title="${duration(day.hours)}"><span><i style="height:${Math.max(day.hours ? 6 : 0, day.hours / max * 100)}%"></i></span><small>${dayNames[(day.date.getDay() + 1) % 7]}</small></div>`).join('')}</div></section>
             <nav class="ds-tools" aria-label="دسترسی سریع">${[['timer','تمرکز','pomodoro'],['calendar_month','برنامه','schedule'],['style','فلش‌کارت','flashcards'],['leaderboard','لیگ','gamification'],['forum','گفت‌وگو','chat'],['monitoring','آمار','stats']].map(([glyph,label,route]) => `<button type="button" data-go="${route}">${icon(glyph)}<span>${label}</span></button>`).join('')}</nav>`;
+        window.Showcase?.mount(root);
+        showLive();
     }
 
     async function onClick(event) {

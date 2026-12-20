@@ -63,6 +63,8 @@ if (require.main === module) test('authenticated rooms: private links, shared ti
     assert.equal(joined.people.length,2);
     assert.equal((await call('bob','start',{id})).status,403);
     const started=await good('alice','start',{id});
+    assert.equal((await call(null,'live')).status,401);
+    assert.equal((await good('alice','live')).studying,2);
     const running=await good('bob','pulse',{id});
     assert.deepEqual(started.room.run,running.room.run);
     clock+=10000;
@@ -71,6 +73,7 @@ if (require.main === module) test('authenticated rooms: private links, shared ti
     await good('bob','soloStart',{id,focus:10,rest:2});
     clock+=5000;
     assert.equal((await good('bob','soloPause',{id})).people.find(p=>p.self).phase,'paused');
+    assert.equal((await good('alice','live')).studying,1);
     clock+=12000;
     assert.equal((await good('bob','pulse',{id})).people.find(p=>p.self).seconds,15);
     await good('bob','soloResume',{id});
@@ -134,4 +137,55 @@ if (require.main === module) test('a frozen participant stays visible, accrues f
     assert.equal(initial.people.length,2);
     await good('bob','leave',{id});
     assert.equal(seconds(await good('alice','pulse',{id})),undefined);
+});
+
+if (require.main === module) test('practice rooms, privacy and task credit', async t=>{
+    const seed=require('../lib/study-companions');
+    let now=Date.parse('2026-12-19T18:04:00+03:30');
+    t.mock.method(Date,'now',()=>now);
+    records.clear();
+    assert.equal(seed(now).length,3);
+    assert.equal(seed(now+7*86400000).length,4);
+    const roster=new Set();
+    for(let i=0;i<1440;i+=10){
+        const list=seed(now-1084*60000+i*60000).flatMap(r=>r.bots.map(b=>b.id));
+        assert.equal(list.length,new Set(list).size);
+        list.forEach(id=>roster.add(id));
+    }
+    assert.equal(roster.size,16);
+    const hall=(await good('alice','list')).halls.find(h=>h.bots.length);
+    assert.equal(hall.members,0);
+    const rivals=(await good('alice','live')).rivals;
+    const focused=seed(now).flatMap(r=>r.bots).filter(b=>b.phase==='focus').length;
+    assert.ok(focused>3);
+    assert.equal(rivals,focused);
+    assert.equal((await good('alice','live')).studying,0);
+    const id=hall.id;
+    const a=await good('alice','join',{id,taskId:'math'});
+    assert.equal(a.people.length,1);
+    assert.equal(a.host,false);
+    assert.equal(a.taskId,'math');
+    assert.equal((await call('alice','close',{id})).status,403);
+    now+=90000;
+    const pulse=await good('alice','pulse',{id});
+    assert.equal(pulse.taskSeconds,90);
+    assert.equal((await good('alice','task',{id,taskId:'arts'})).taskSeconds,0);
+    const b=await good('bob','join',{id});
+    assert.equal(b.taskId,null);
+    assert.equal(b.people.length,2);
+    assert.equal((await good('alice','chatSend',{id,messageId:randomUUID(),text:'سلام'})).messages.length,1);
+    assert.equal((await good('bob','chat',{id})).messages.length,1);
+});
+
+if (require.main === module) test('daily simulated focus averages seven hours, no overnight credit',()=>{
+    const seed=require('../lib/study-companions');
+    const start=Date.parse('2026-12-19T00:00:00+03:30');
+    const totals=[];
+    for(let d=0;d<30;d++){
+        const day=start+d*86400000;
+        assert.ok(seed.roster(day).every(p=>p.seconds===0));
+        totals.push(...seed.roster(day+86399999).map(p=>p.seconds/60));
+    }
+    assert.ok(Math.max(...totals)<490);
+    assert.ok(Math.abs(totals.reduce((a,b)=>a+b)/totals.length-420)<3);
 });

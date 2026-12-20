@@ -37,7 +37,7 @@ async function client(browser, username, viewport, testData = {}) {
 const open = async page => {
     await page.goto(origin,{waitUntil:'domcontentloaded'});
     await page.locator('#view-dashboard.active').waitFor();
-    await page.evaluate(()=>App.navigate('study-rooms'));
+    await page.locator('.ds-live').click();
     await page.locator('#view-study-rooms.active').waitFor();
 };
 const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}"]:visible`).first().click();
@@ -51,6 +51,7 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         await press(a.page,'create');
         await a.page.locator('[name="name"]').fill('کتابخانه شب');
         await a.page.locator('[data-form="create"] button[type="submit"]').click();
+        await press(a.page,'focus-view');
         await a.page.locator('.sr-session').waitFor();
         await press(a.page,'more');
         await press(a.page,'share');
@@ -59,10 +60,11 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         await press(a.page,'dismiss');
         const b=await client(browser,'bob',{width:375,height:667});
         await b.page.goto(url,{waitUntil:'domcontentloaded'});
+        await press(b.page,'focus-view');
         await b.page.locator('.sr-session').waitFor();
         await press(a.page,'start');
         await a.page.getByText('در حال مطالعه',{exact:true}).first().waitFor();
-        await b.page.getByText('هم‌زمان با اتاق',{exact:true}).waitFor();
+        await b.page.locator('.sr-session').getByText('هم‌زمان با اتاق',{exact:true}).waitFor();
         const seconds=text=>text.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).split(':').reduce((x,y)=>x*60+Number(y),0);
         assert(Math.abs(seconds(await a.page.locator('.sr-time').innerText())-seconds(await b.page.locator('.sr-time').innerText()))<=1);
         assert.equal(await b.page.locator('[data-sr="solo"]').count(),0);

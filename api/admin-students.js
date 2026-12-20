@@ -64,6 +64,7 @@ function buildSummary(student, rows) {
 }
 
 module.exports = async (req, res) => {
+    if(req.query?.showcase==='1') return require('../lib/showcase')(req,res);
     try {
         const manager = await requireManager(req, res); if (!manager) return;
         const { actor, accountType } = manager;
@@ -71,7 +72,7 @@ module.exports = async (req, res) => {
         if (req.method === 'GET' && !username) {
             const students = await listManagedStudents(actor);
             const rows = await db('app_data?key=not.like.im_*&select=username,key,value,updated_at');
-            return res.status(200).json({ students, accountType, summaries: students.map(student => buildSummary(student, rows.filter(row => row.username === student.username))) });
+            return res.status(200).json({ students, accountType, companions:accountType==='admin'?require('../lib/study-companions').league(Date.now(),require('../lib/study-league').monthStart(Date.now())):undefined, summaries: students.map(student => buildSummary(student, rows.filter(row => row.username === student.username))) });
         }
         if (req.method === 'POST' && req.body?.action === 'linkStudent') {
             if (accountType !== 'advisor') return res.status(403).json({ error: 'این قابلیت برای حساب مشاور است.' });

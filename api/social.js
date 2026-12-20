@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
                 profiles.forEach(profile => { people[profile.username] = present(profile, socialByName.get(profile.username) || {}); });
             }
             const leaderboard = (await visibleStudents()).sort((a, b) => b.seasonPoints - a.seasonPoints || a.username.localeCompare(b.username)).map((item, index) => ({ ...item, rank: index + 1, isFriend: friends.includes(item.username), isMe: item.username === actor.username }));
-            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: 'یک ماه اشتراک ویژه برای ۳ نفر اول', verificationRequired: true } });
+            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard:req.query?.league==='study'?await require('../lib/study-league').studyLeague(db,leaderboard):leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
         }
         if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
         const action = String(req.body?.action || '');

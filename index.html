@@ -67,6 +67,7 @@
     <link rel="stylesheet" href="css/league-ui.css">
     <link rel="stylesheet" href="css/header-ui.css">
     <link rel="stylesheet" href="css/dashboard-ui.css">
+    <link rel="stylesheet" href="css/showcase.css">
     <link rel="stylesheet" href="css/share-card.css">
     <link rel="stylesheet" href="css/native-shell.css">
     <link rel="stylesheet" href="css/password-reset.css">
@@ -79,6 +80,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="64x64" href="icons/ravand-64.png?v=2">
     <link rel="apple-touch-icon" sizes="192x192" href="icons/ravand-192.png?v=2">
+    <link rel="stylesheet" href="css/study-arena.css">
 </head>
 <body>
     <noscript>
@@ -896,7 +898,7 @@
                     <div class="dashboard-header-banner" style="background: linear-gradient(135deg, #05319e 0%, #03143f 100%);">
                         <div class="banner-content">
                             <div>
-                                <span class="brand-badge" style="font-size: 12px;">لیگ واقعی دانش‌آموزان</span>
+                                <span class="brand-badge" style="font-size: 12px;">لیگ ماهانه روند</span>
                                 <h2 style="font-size: 24px; font-weight: 800; margin: 8px 0;" id="game-level-title">سطح ۱: تازه‌کار</h2>
                                 <p style="font-size: 13px; color: rgba(255,255,255,0.8);">با مطالعه واقعی امتیاز بگیر و فقط در صورت تمایل با دوستانت رقابت کن.</p>
                             </div>
@@ -916,10 +918,10 @@
                         <div class="social-main">
                             <section class="league-prize-card">
                                 <span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
-                                <div><small>جایزه فصل جاری</small><h3>یک ماه اشتراک ویژه برای ۳ نفر اول</h3><p>نتیجه پس از بررسی فعالیت‌های واقعی نهایی می‌شود.</p></div>
+                                <div><small>رقابت ماهانه</small><h3>جدول مشترک مطالعه</h3><p>رتبه‌بندی بر اساس دقیقه‌های مطالعه در این ماه است. لیگ جایزه ندارد.</p></div>
                             </section>
                             <section class="content-card social-card">
-                                <header><div><span class="material-symbols-outlined" aria-hidden="true">leaderboard</span><div><h3>لیگ ماهانه مطالعه</h3><p>رتبه‌بندی بر اساس امتیاز فعالیت‌های ثبت‌شده</p></div></div><span class="privacy-pill"><span class="material-symbols-outlined" aria-hidden="true">verified_user</span>اختیاری</span></header>
+                                <header><div><span class="material-symbols-outlined" aria-hidden="true">leaderboard</span><div><h3>لیگ ماهانه مطالعه</h3><p>رتبه بر اساس دقیقه‌های مطالعه این ماه</p></div></div><span class="privacy-pill"><span class="material-symbols-outlined" aria-hidden="true">verified_user</span>اختیاری</span></header>
                                 <div id="game-leaderboard" class="league-list" aria-live="polite"></div>
                             </section>
                         </div>
@@ -932,7 +934,7 @@
                             </section>
                             <section class="content-card social-card privacy-card">
                                 <header><div><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span><div><h3>پروفایل لیگ</h3><p>کنترل نمایش اطلاعات با شماست</p></div></div></header>
-                                <label class="social-switch"><span><strong>حضور در لیگ</strong><small>نام نمایشی و امتیاز دیده می‌شود</small></span><input id="league-visible" type="checkbox"><i aria-hidden="true"></i></label>
+                                <label class="social-switch"><span><strong>حضور در لیگ</strong><small>نام نمایشی و زمان مطالعه این ماه دیده می‌شود</small></span><input id="league-visible" type="checkbox"><i aria-hidden="true"></i></label>
                                 <label class="social-switch"><span><strong>نمایش پایه تحصیلی</strong><small>شماره تماس و ایمیل هرگز نمایش داده نمی‌شود</small></span><input id="league-show-grade" type="checkbox" checked><i aria-hidden="true"></i></label>
                                 <label class="form-label" for="league-bio">معرفی کوتاه</label><textarea id="league-bio" class="form-control" maxlength="120" rows="2" placeholder="مثلاً: دانش‌آموز تجربی و علاقه‌مند به زیست"></textarea>
                                 <button id="league-save" class="btn-primary" type="button" onclick="Gamification.saveSettings()">ذخیره تنظیمات</button>
@@ -1401,11 +1403,13 @@
     <script src="js/profile.js"></script>
     <script src="js/subscription.js"></script>
     <script src="js/share-card.js"></script>
+    <script src="js/showcase.js"></script>
     <script src="js/dashboard-ui.js"></script>
     <script src="js/app.js?v=2"></script>
     <script src="js/web-studio.js"></script>
     <script src="js/room-chat.js"></script>
     <script src="js/study-rooms.js"></script>
+    <script src="js/study-choice.js"></script>
     <script src="js/ai-workspace.js"></script>
     <script src="js/study-workspace.js"></script>
     <script src="js/mobile.js?v=2"></script>

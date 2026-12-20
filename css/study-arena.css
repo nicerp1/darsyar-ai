@@ -1,0 +1,90 @@
+#view-study-rooms.ra-open .sr-stage{display:none!important}
+#view-study-rooms .ra-panel,.ra-choice{
+ --base:var(--studio-surface,#1d2130);--border:var(--studio-line,#353d50);--accent:var(--studio-accent,#c3afff);
+ color:var(--studio-ink,#f4f4fb);direction:rtl;font-family:inherit
+}
+#view-study-rooms .ra-panel{padding:14px clamp(4px,2vw,34px) 100px;max-width:1510px;margin:auto}
+.ra-panel :is(button,input),.ra-choice button,.ra-mini,.ra-back{color:inherit;font:inherit;border:1px solid var(--border,#ffffff33);border-radius:15px;background:var(--base,#242538);padding:11px 16px;cursor:pointer;min-height:44px}
+.ra-panel button{transition:transform .18s,border-color .18s}
+.ra-panel button:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ra-panel button:active{transform:scale(.98)}
+.ra-panel .ra-row,.ra-top,.ra-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ra-top,.ra-banner,.ra-card>.ra-row{justify-content:space-between}
+.ra-panel h2{font-size:clamp(21px,2vw,31px);font-weight:850;margin:5px 0}
+.ra-panel h3{margin:24px 0 14px}
+.ra-panel :is(p,small){font-size:14px;opacity:.85}
+.ra-panel button svg{width:20px;height:20px;vertical-align:middle}
+.ra-filter{margin:22px 0}
+.ra-filter input{flex:1;cursor:text;min-width:135px}
+.ra-panel button.primary,.ra-panel button[aria-pressed=true],.ra-choice button:first-of-type{background:var(--studio-accent-fill,#c7b9ff);color:#201738;font-weight:bold}
+.ra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px}
+.ra-library{--scene:url(../images/study-rooms/library.webp)}
+.ra-rain{--scene:url(../images/study-rooms/rain.webp)}
+.ra-cafe{--scene:url(../images/study-rooms/cafe.webp)}
+.ra-forest{--scene:url(../images/study-rooms/forest.webp)}
+.ra-panel .ra-card,.ra-banner{color:white;background:linear-gradient(115deg,#100f20af,#171629e8),var(--scene) center/cover,#222338;border-radius:24px;padding:24px;text-align:right;overflow-wrap:anywhere}
+.ra-panel .ra-card{display:flex;flex-direction:column;gap:15px;min-height:205px;font-size:14px}
+.ra-card b{font-size:21px}
+.ra-card>.ra-row{width:100%;gap:7px}
+.ra-card small{color:#bcf9d5}
+
+.ra-card .ra-enter{margin-top:auto;color:#e0d1ff;font-weight:800}
+.ra-panel .sr-avatar{display:grid;place-items:center;line-height:normal;width:60px;height:60px;position:relative;overflow:hidden;border-radius:50%;background:#494564;color:white;text-align:center}
+.ra-panel .sr-avatar svg{width:100%;height:100%}
+.ra-friend{text-align:center;font-size:12px}
+.ra-friend .sr-avatar{width:36px;height:36px;margin:auto}
+.ra-banner{margin:18px 0;padding:24px 4%;min-height:180px}
+.ra-banner p{margin:12px 0}
+.ra-banner .ra-time,.ra-banner .ra-pill{background:#161628b8;max-width:100%;border:1px solid #ffffff38}
+.ra-time strong{font-size:clamp(30px,4vw,60px);display:block;font-variant-numeric:tabular-nums}
+.ra-panel .ra-tabs{margin:22px 0 18px}
+.ra-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:14px;margin-top:12px}
+.ra-person{display:grid;justify-items:center;align-content:center;gap:6px;border-radius:21px;border:1px solid var(--border);background:var(--base);padding:18px 7px;font-size:14px;text-align:center;overflow-wrap:anywhere;min-width:0}
+.ra-person.is-me{border-color:var(--accent)}
+.ra-person>span:last-child{font-size:13px;color:var(--accent)}
+.ra-person[data-rank="1"]{background:linear-gradient(#ffbd4625,transparent),var(--base);border-color:#e8ba56}
+.ra-person[data-rank="1"] b{color:#efa836}
+.ra-back,.ra-mini{position:absolute;z-index:5;right:50%;transform:translateX(50%);bottom:15px;color:white}
+.ra-mini{position:fixed;right:auto;left:18px;transform:none;bottom:calc(82px + env(safe-area-inset-bottom));z-index:900;box-shadow:0 6px 25px #1114;direction:ltr}
+.ra-mini[hidden],.ra-back[hidden]{display:none}
+.ra-choice{background:var(--base);border:1px solid var(--border);border-radius:24px;padding:25px;margin:auto;width:min(92vw,390px)}
+.ra-choice::backdrop{background:#080b16a6;backdrop-filter:blur(6px)}
+.ra-choice form,.ra-pick{display:grid;gap:12px}
+.ra-choice p{overflow-wrap:anywhere}
+.ra-note{margin-top:16px}
+@media(max-width:700px){
+ .ra-top>.ra-row,.ra-banner>div{width:100%}
+ .ra-panel .ra-row{gap:7px}
+ .ra-top button,.ra-panel .ra-tabs button,.ra-filter button{flex:1;padding:8px 5px;font-size:13px}
+ .ra-panel .ra-top .ra-pill{flex-basis:100%}
+ .ra-panel .ra-filter input{flex-basis:100%;width:100%}
+ .ra-people{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .ra-person{padding:12px 3px;font-size:13px}
+ .ra-person :is(small,span:last-child){font-size:11px}
+ .ra-person .sr-avatar{width:46px;height:46px}
+ .ra-banner{padding:16px;text-align:center;gap:14px}
+ .ra-banner .ra-time{width:100%;display:flex;align-items:center;justify-content:space-between;padding:6px 18px}
+ .ra-panel .ra-card{padding:18px}
+ .ra-back{bottom:auto;top:66px;min-height:34px;padding:5px 12px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.ra-panel button{transition:none}}
+
+.ra-panel .ra-person .sr-avatar svg,.ra-panel .ra-friend .sr-avatar svg{display:block;position:absolute;inset:0}
+.ra-panel .sr-avatar i{inset:auto 5px 5px auto;z-index:1}
+.ra-panel .ra-top button,.ra-panel .ra-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:normal}
+.ra-panel .ra-pill{overflow-wrap:anywhere;white-space:normal}
+.ra-panel .ra-card:disabled{opacity:.65;cursor:not-allowed}
+.ra-panel .ra-banner .sr-btn:not(.primary){background:#211b37;color:#fff}
+.ra-panel .ra-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.ra-panel .ra-tabs button[data-sr=rank]::before{content:'♛';color:#b78a29;font-size:19px}
+.ra-panel .ra-tabs button{white-space:nowrap}
+.ra-pick{max-height:62dvh;overflow:auto}
+.ra-panel .ra-banner .ra-pill{display:inline-flex;gap:8px;align-items:center}
+.ra-panel button:focus-visible{outline:3px solid #a48df2}
+@media(max-width:420px){.ra-panel .ra-top button,.ra-panel .ra-tabs button{font-size:12px;gap:3px;padding-inline:4px}.ra-panel .ra-top button svg{width:15px}}
+@media(max-width:360px){.ra-panel .ra-top button svg{display:none}.ra-panel .ra-tabs button{flex-basis:40%}}
+
+#view-study-rooms .ra-panel .sr-avatar svg.ps-avatar-art{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
+.ra-admin{padding:16px;margin-block:12px;border-radius:16px;border:1px solid var(--studio-line,#8885);font-size:14px}
+.ra-admin summary{cursor:pointer;font-weight:800}
+.ra-admin p{margin-block:12px;line-height:2}

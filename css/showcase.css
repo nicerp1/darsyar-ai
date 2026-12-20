@@ -1,0 +1,79 @@
+.rv-feed{grid-column:1/-1;min-width:0}
+.rv-feed:empty{display:none}
+.rv-stories{display:flex;gap:12px;padding:4px 2px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.rv-stories button{flex:none;display:grid;justify-items:center;gap:7px;scroll-snap-align:start;width:80px;background:none;border:0;color:inherit;padding:0}
+.rv-stories img{width:72px;height:72px;border-radius:50%;object-fit:cover;padding:3px;border:3px solid transparent;background:linear-gradient(var(--m-surface),var(--m-surface)) padding-box,linear-gradient(145deg,#7361fe,#dd63be,#ffb45c) border-box;transition:transform .2s}
+.rv-stories button:hover img{transform:translateY(-2px)}
+.rv-stories span{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-dashboard .ds-hero:has(.rv-banner){padding:0!important;overflow:hidden;gap:0;grid-template-rows:1fr auto;min-width:0}
+.ds-hero .rv-banner~:is(.ds-hero-heading,blockquote){display:none!important}
+.ds-hero .rv-banner~.ds-actions{padding:10px 14px;border:0}
+.rv-banner{min-height:218px;background:linear-gradient(125deg,#8878ed,#302051);isolation:isolate;position:relative;color:white;display:flex;align-items:center;padding:24px;min-width:0}
+.rv-banner>img,.rv-banner:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.rv-banner:before{content:"";z-index:-1;background:linear-gradient(270deg,#16132eed,#191331a8 42%,#1b143014 90%)}
+.rv-copy{width:min(72%,460px);display:grid;justify-items:start;gap:8px;overflow-wrap:anywhere}
+.rv-copy strong{font-size:clamp(20px,2vw,29px);font-weight:850;line-height:1.55}
+.rv-copy p,.rv-viewer p{white-space:pre-line;font-size:14px;line-height:1.85;color:#f2efff;overflow-wrap:anywhere}
+.rv-copy p:empty,.rv-viewer p:empty{display:none}
+.rv-arrows,.rv-viewer header,.rv-viewer footer{display:flex;gap:8px;align-items:center}
+.rv-arrows{font-size:12px;direction:rtl;border-radius:24px;background:#14112a99;backdrop-filter:blur(8px)}
+.rv-banner .rv-arrows{position:absolute;bottom:14px;left:14px}
+.rv-viewer button,.rv-banner button{font:inherit;cursor:pointer;background:transparent;color:white;border:0}
+.rv-arrows button,.rv-viewer header button{width:40px;height:40px;border-radius:50%;font:24px/1 system-ui}
+.rv-arrows button:hover,.rv-viewer header button:hover{background:#ffffff24}
+.rv-viewer .rv-code,.rv-banner .rv-code{padding:8px 14px;min-height:40px;border:1px dashed #ffffffab;border-radius:12px;background:#ffffff1a;color:white;font-size:13px;font-weight:bold;max-width:100%;overflow-wrap:anywhere}
+.rv-viewer{position:fixed;inset:0;margin:auto;background:#11101c;color:white;border:0;border-radius:22px;padding:0;width:min(450px,96vw);max-width:100%;max-height:96dvh;overflow:auto}
+.rv-viewer::backdrop{background:#080719cf;backdrop-filter:blur(9px)}
+.rv-frame{display:flex;flex-direction:column;height:min(90dvh,840px)}
+.rv-viewer header,.rv-viewer footer{padding:10px 14px;overflow-wrap:anywhere}
+.rv-viewer footer{flex-wrap:wrap;justify-content:space-between;overflow:auto;max-height:38%;flex:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.rv-viewer footer p{width:100%;margin:0}
+.rv-media{position:relative;min-height:0;flex:1;display:grid;place-items:center}
+.rv-media>*{position:absolute;max-width:100%;max-height:100%}
+.rv-media :is(img,video){width:100%;height:100%;object-fit:contain}
+body:has(.rv-viewer[open]){overflow:hidden}
+#view-admin.platform-owner .platform-nav{overflow:auto;white-space:nowrap}
+#view-admin:not(.platform-owner[data-panel=showcase]) .rv-admin,
+#view-admin.platform-owner[data-panel=showcase] :is(.counselor-kpis,.counselor-layout,#ra-admin){display:none!important}
+.rv-admin{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2fr);gap:16px}
+.rv-admin :is(aside,form){padding:20px;align-self:start;display:grid;gap:15px;min-width:0;background:var(--pa-bg);border-radius:20px;border:1px solid var(--pa-line)}
+.rv-admin h3{margin:0;font-size:18px}
+.rv-admin label,.rv-list{display:grid;gap:7px;font-size:13px;min-width:0}
+.rv-admin :is(input,textarea,button){border-radius:12px;border:1px solid var(--pa-line);background:var(--pa-tint);color:inherit;font:inherit;padding:10px;min-width:0}
+.rv-admin input:not([type=checkbox]),.rv-admin textarea{width:100%}
+.rv-admin button{cursor:pointer;min-height:44px;font-weight:700;font-size:13px}
+.rv-admin button:hover{border-color:var(--pa-brand)}
+.rv-admin [type=submit]{background:#6043c6;color:white;flex:1}
+.rv-admin .rv-delete{color:#e25b70}
+.rv-admin .rv-switch,.rv-add,.rv-list button{display:flex;align-items:center;gap:10px}
+.rv-admin small,.rv-list{color:var(--pa-muted)}
+.rv-list button{text-align:start;color:var(--pa-ink);overflow-wrap:anywhere}
+.rv-list img{width:48px;height:48px;border-radius:12px;object-fit:cover}
+.rv-list small{display:block}
+.rv-preview>*{width:100%;max-height:190px;object-fit:contain;border-radius:14px}
+.rv-fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+@media(max-width:850px){.rv-admin{grid-template-columns:minmax(0,1fr)}.rv-list{max-height:220px;overflow:auto}}
+@media(max-width:600px){
+.rv-banner{padding:18px;min-height:196px;flex-direction:column;align-items:start;justify-content:center;gap:10px}
+.rv-copy{width:85%}.rv-copy p{font-size:13px}
+.rv-banner .rv-arrows{position:static;align-self:flex-end}
+.rv-stories{gap:6px}.rv-stories img{height:64px;width:64px}.rv-stories button{width:72px}
+.rv-viewer{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+.rv-frame{height:100%;padding-top:env(safe-area-inset-top)}
+}
+@media(prefers-reduced-motion:no-preference){
+.rv-viewer[open],.rv-copy{animation:rv-enter .22s ease-out}
+@keyframes rv-enter{from{opacity:0;transform:translateY(6px)}}
+}
+
+@media(min-width:601px){.rv-banner:has(.rv-arrows) .rv-copy{width:min(calc(100% - 126px),460px)}}
+.rv-banner>img{object-position:30% center}
+.rv-stories button{grid-template-columns:minmax(0,1fr)}
+.rv-admin form[aria-busy=true] button[type=submit]{opacity:.65}
+
+.rv-banner.rv-artwork{background:var(--m-surface);padding:0;display:grid;grid-template-columns:1fr auto;align-content:center;min-height:0;gap:0}
+.rv-artwork:before{display:none}
+.rv-artwork>img{position:static;width:100%;height:auto;grid-column:1/-1;z-index:auto}
+.rv-artwork .rv-arrows{position:static;grid-column:2;justify-self:end;margin:6px 12px 0;background:var(--m-line);color:var(--m-ink)}
+.rv-artwork .rv-arrows button,.rv-artwork .rv-code{color:var(--m-ink)}
+.rv-artwork .rv-code{justify-self:start;margin:6px 12px 0;border-color:var(--m-accent)}

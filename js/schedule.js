@@ -106,7 +106,7 @@ const Schedule = (function () {
             renderDays(); Utils.closeModal('modal-edit-schedule-slot'); Utils.showToast('تسک در دیتابیس ذخیره شد.', 'success');
         } catch (error) { Utils.showToast(error.message, 'error'); }
     }
-    function launchPomoForTask(dayIndex, taskIndex) { const task = current()[dayIndex]?.tasks?.[taskIndex]; if (!task || adminTarget) return; Pomodoro?.setTaskFromExternal(task.subject, task.durationMinutes, task.id); App?.navigate('pomodoro'); }
+    function launchPomoForTask(dayIndex, taskIndex) { const task = current()[dayIndex]?.tasks?.[taskIndex]; if (!task || adminTarget) return; StudyChoice.open(task); }
     function renderReports() {
         const box = document.getElementById('manual-report-list'); if (!box || (adminTarget && !document.querySelector('#view-dashboard.active'))) return; const reports = Storage.get('manual_reports', []) || [];
         const displayDate = value => {

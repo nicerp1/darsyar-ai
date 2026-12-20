@@ -74,14 +74,81 @@ const StudyRooms = (() => {
             const diff = response.people.length - snapshot.people.length;
             if (diff) toast(digits(Math.abs(diff)) + (diff > 0 ? ' نفر به اتاق پیوستند' : ' نفر از اتاق خارج شدند'));
         }
-        snapshot = response;
+        if(snapshot?.room.id!==response.room.id)arenaTab='seats';
+        snapshot = response;pendingTask=undefined;
         offset = response.now - Date.now();
         status('');
         paint();
     }
-    function status(message) { if (root) $('.sr-notice').textContent = message; }
+    function status(message) { if (root) $('.ra-note').textContent = $('.sr-notice').textContent = message; }
     function toast(message) { Utils.showToast(message, 'info'); }
     let chat;
+    let arenaTab='all', search='', pendingTask, arenaFocus=false;
+    const allTasks = () => Schedule.getOwnDays().flatMap((d,i)=>(d.tasks||[]).map(t=>({...t,day:d.day,index:i})));
+    const taskById = id => id && allTasks().find(t=>String(t.id)===String(id));
+    function setTask(task){
+        pendingTask=task ? String(task.id) : null;
+        if(active && snapshot) return act('task',{taskId:pendingTask});
+    }
+    function chooseTask(){
+        const tasks=allTasks().filter(t=>t.status!=='completed').sort((a,b)=>(a.index-day()+7)%7-(b.index-day()+7)%7);
+        show('انتخاب تسک از برنامه', '<div class="ra-pick">'+button('pick-free','مطالعه آزاد','book')+tasks.map(t=>`<button type="button" class="sr-btn" data-sr="pick" data-id="${esc(t.id)}">${esc(t.subject)} · ${esc(t.day)} · ${digits(t.durationMinutes)} دقیقه</button>`).join('')+'</div>');
+    }
+    function renderArena(){
+        if(!root || !$('.ra-panel'))return;
+        const r=snapshot?.room;
+        if(!r){arenaFocus=false;if(!['mine','all'].includes(arenaTab))arenaTab='all';
+            for(const b of root.querySelectorAll('.ra-filter button')) b.setAttribute('aria-pressed',String(b.dataset.sr===arenaTab));}
+        root.classList.toggle('ra-open',!arenaFocus);
+        $('.ra-panel').hidden=arenaFocus;
+        $('.ra-back').hidden=!arenaFocus;
+        $('.ra-filter').hidden=!!r;
+        const chosen=taskById(snapshot?.taskId || pendingTask);
+        const taskText=chosen ? esc(chosen.subject) : 'مطالعه آزاد';
+        const taskButton=`<button data-sr="task-menu" class="ra-pill" aria-label="انتخاب تسک">${ico('book')}${taskText} ⌄</button>`;
+        if(!r){
+            const halls=rooms?[...(rooms.halls||[]),...rooms.public]:[];
+            const list=(arenaTab==='mine'?(rooms?.private||[]):halls);
+            const matches=list.filter(room=>[room.name,...(room.bots||[]).map(p=>p.name)].some(t=>t.includes(search)));
+            setHtml('.ra-top',`<div><small>سالن مطالعه</small><h2>همراه هم درس بخونیم</h2><p>${digits(halls.reduce((n,h)=>n+h.members,0))} نفر در اتاق‌های عمومی</p></div><div class="ra-row">${taskButton}${button('create','ساخت اتاق','plus','primary')}${button('join-link','ورود با لینک','link')}</div>`);
+            setHtml('.ra-content',`<div class="ra-grid">${matches.map((h,i)=>`<button data-sr="join" data-id="${esc(h.id)}" class="ra-card ra-${h.theme}" ${h.members>=h.capacity?'disabled':''}>
+                <span class="ra-row"><b>${esc(h.name)}</b><small>${labels[h.phase]}</small></span>
+                <span class="ra-row"><span>${digits(h.focus)} دقیقه تمرکز · ${digits(h.rest)} استراحت</span><strong>${digits(h.members)} از ${digits(h.capacity)} نفر</strong></span>
+                ${h.bots?'<span class="ra-row">'+h.bots.filter(p=>!search||h.name.includes(search)||p.name.includes(search)).slice(0,4).map(p=>'<span class="ra-friend">'+avatar(p)+esc(p.name)+'</span>').join('')+'</span>':''}
+                <span class="ra-enter">${h.members>=h.capacity?'ظرفیت تکمیل':'ورود به اتاق ←'}</span></button>`).join('')}</div>${matches.length?'':rooms?'اتاقی پیدا نشد.':'در حال دریافت اتاق‌ها…'}`);
+            return;
+        }
+        const people=snapshot.people, ranked=people.filter(p=>p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
+        const onBoard=arenaTab==='rank';
+        const card=p=>{
+            const rank=onBoard?ranked.findIndex(q=>q.seconds===p.seconds)+1:0;
+            return `<article class="ra-person ${p.self?'is-me':''}" data-rank="${rank}">
+            ${rank?'<b>رتبه '+digits(rank)+'</b>':''}${avatar(p)}<strong>${esc(p.name)}${p.self?' (تو)':''}</strong>
+            <small>${labels[p.phase]||labels.idle}</small><span>${hours(p.seconds)}</span></article>`;
+        };
+        setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} نفر</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
+        setHtml('.ra-content',`<div class="ra-banner ra-${prefs.theme==='room'?r.theme:prefs.theme}"><div>${taskButton}<p>${snapshot.mode==='solo'?'تایمر شخصی':'تایمر گروهی'} · ${chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعه من: '+hours(people.find(p=>p.self)?.seconds||0)}</p><div class="ra-actions"></div></div>
+            <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر"><small>نمای تمرکز ↗</small><strong dir="ltr"></strong></button></div>
+            <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button><button data-sr="panel-goals">هدف‌ها</button></div>
+            ${onBoard?'<p>زمان کل مطالعه در این اتاق · فقط اعضای حاضر با زمان عمومی</p>':''}
+            <div class="ra-people">${(onBoard?ranked:[...people,...(snapshot.bots||[])]).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>`);
+        syncArena();
+    }
+    function syncArena(){
+        const time=$('.ra-time strong'),controls=$('.ra-actions');
+        if(!time||!controls)return;
+        time.textContent=$('.sr-time').textContent;
+        const html=$('.sr-timer-actions').innerHTML;
+        if(controls.innerHTML!==html)controls.innerHTML=html;
+    }
+    function focusView(open){
+        arenaFocus=true;
+        directoryOpen=false;
+        openDrawers.clear();
+        if(open)openDrawers.add(open);
+        else defaultDrawers();
+        renderArena();paintPanels();
+    }
     function mount() {
         root = document.getElementById('view-study-rooms');
         root.innerHTML = `<div class="sr-layout">
@@ -97,7 +164,7 @@ const StudyRooms = (() => {
                         ${iconButton('more','گزینه‌های اتاق','more','aria-haspopup="dialog" hidden')}
                     </div>
                 </header>
-                <p class="sr-notice" role="status"></p>
+                <button class="ra-back" data-sr="back-board" hidden>بازگشت به اعضا ←</button><p class="sr-notice" role="status"></p>
                 <div class="sr-lobby"><div class="sr-lobby-mark">${ico('book')}</div><h2>کنار هم، با تمرکز</h2><p>به جمعی بپیوند یا اتاق خودت را بساز.</p><small class="sr-live"></small><div>${button('show-public','اتاق‌های عمومی','globe','primary')}${button('create','ساخت اتاق','plus')}</div></div>
                 <div class="sr-session" hidden>
                     <div class="sr-ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="sr-ticks" cx="120" cy="120" r="99" pathLength="60"/><circle cx="120" cy="120" r="110"/><circle class="sr-progress" cx="120" cy="120" r="110" pathLength="100"/></svg><div><p class="sr-phase" aria-live="polite">زمان تمرکز</p><strong class="sr-time" dir="ltr" role="timer">۵۰:۰۰</strong><small class="sr-rhythm"></small></div></div>
@@ -118,8 +185,9 @@ const StudyRooms = (() => {
                     ${button('join-link','ورود با لینک دعوت','link')}
                 </aside>
             </section>
-            <dialog class="sr-dialog" aria-labelledby="sr-dialog-title"></dialog>
+            <section class="ra-panel"><div class="ra-top"></div><div class="ra-filter ra-row"><input type="search" placeholder="جست‌وجوی اتاق یا نام نمایشی" aria-label="جست‌وجوی اتاق"><button data-sr="all" aria-pressed="true">عمومی</button><button data-sr="mine" aria-pressed="false">خصوصی</button></div><div class="ra-content"></div><p role="status" class="ra-note"></p></section><dialog class="sr-dialog" aria-labelledby="sr-dialog-title"></dialog>
         </div>`;
+        $('.ra-filter input').oninput=e=>{search=e.target.value.trim();renderArena()};
         chat = RoomChat.mount({root, request, user, ico, esc, digits, avatar});
         root.addEventListener('click', clicked);
         root.addEventListener('submit', submitted);
@@ -187,7 +255,8 @@ const StudyRooms = (() => {
     function paintDirectory() {
         setPressed('public', filter === 'public');
         setPressed('private', filter === 'private');
-        const list = rooms?.[filter] || [];
+        const list = filter==='public'?[...(rooms?.halls||[]),...(rooms?.public||[])]:rooms?.private||[];
+        renderArena();
         const online = (rooms?.public || []).reduce((n,r) => n + r.members, 0);
         $('.sr-live').textContent = online ? digits(online) + ' نفر در اتاق‌های عمومی' : '';
         setHtml('.sr-room-list', list.length ? list.map(room => `<button class="sr-room ${room.id === snapshot?.room.id ? 'selected' : ''}" type="button" data-sr="join" data-id="${esc(room.id)}"><span class="sr-room-icon">${ico(room.visibility === 'private' ? 'lock' : 'book')}</span><span><strong dir="auto">${esc(room.name)}</strong><small>${labels[room.phase]} · ${digits(room.members)} نفر</small></span><span class="sr-room-arrow">${ico('arrow')}</span></button>`).join('') : `<p class="sr-empty">${rooms ? (filter === 'public' ? 'هنوز اتاق عمومی باز نیست.' : 'اتاق خصوصی‌ای در فهرستت نیست.') : 'در حال دریافت اتاق‌ها…'}</p>`);
@@ -224,7 +293,7 @@ const StudyRooms = (() => {
             (state === 'paused' ? button('soloResume','ادامه','play','primary') : button('soloPause','مکث','pause')) + button('soloReset','پایان تایمر','stop');
         else if (snapshot.host) controls = state === 'idle' ? button('start','شروع جلسه گروهی','play','primary') : button('end','پایان جلسه','stop');
         else controls = `<span class="sr-caption">${state === 'idle' ? 'منتظر شروع جلسه توسط میزبان' : 'هم‌زمان با اتاق'}</span>`;
-        setHtml('.sr-timer-actions', controls);
+        setHtml('.sr-timer-actions', controls); syncArena();
         setHtml('.sr-reactions', room.visibility === 'public' && phase(room.run, now) !== 'focus' ? Object.entries(reactions).map(([k, l]) => `<button type="button" class="sr-btn" data-sr="react" data-id="${k}">${l}</button>`).join('') : '');
         if (lastPhase !== state && lastPhase && (lastPhase === 'focus' || lastPhase === 'break') && prefs.chime && document.visibilityState === 'visible') beep('end');
         if (lastSecond !== secs && state === 'focus' && prefs.tick && document.visibilityState === 'visible') beep('tick', secs % 2);
@@ -271,7 +340,7 @@ const StudyRooms = (() => {
                 status(''); rooms = result; lastList = Date.now(); paintDirectory();
                 if (!snapshot && result.current) {
                     const resumed = await request('pulse', {id:result.current});
-                    if (active && epoch === token) accept(resumed);
+                    if (active && epoch === token) {const taskId=pendingTask;accept(resumed);if(taskId!==undefined)await act('task',{taskId});}
                     return;
                 }
             }
@@ -290,7 +359,7 @@ const StudyRooms = (() => {
         const epoch = ++token;
         busy = true;
         try {
-            const result = await request(action, { id:snapshot?.room.id, ...data });
+            const result = await request(action, { id:snapshot?.room.id, ...(['join','create'].includes(action)?{taskId:pendingTask}:{}), ...data });
             if (epoch !== token || !active) return;
             if (result.room) accept(result);
             else if (action === 'leave' || action === 'close') { snapshot = null; openDrawers.clear(); directoryOpen = null; paint(); }
@@ -302,7 +371,7 @@ const StudyRooms = (() => {
     }
     async function enter() {
         if (!root) mount();
-        if (owner !== user()) { owner = user(); snapshot = rooms = null; filter = 'public'; prefs = readPrefs(); goalDay = day(); }
+        if (owner !== user()) { arenaTab='all';search='';$('.ra-filter input').value='';owner = user(); snapshot = rooms = null; filter = 'public'; prefs = readPrefs(); goalDay = day(); }
         if (active) return;
         window.Pomodoro?.pauseTimer();
         active = true; token++; lastList = 0; directoryOpen = null; defaultDrawers(); paint();
@@ -319,13 +388,14 @@ const StudyRooms = (() => {
         if (!active) return;
         active = false; token++; clearInterval(interval); clearInterval(ticker);
         chat?.sync(null, false);
+        arenaFocus=false;
         if (snapshot && user()) suspend = request('suspend', {id:snapshot.room.id}, true).catch(()=>{});
         if ($('.sr-dialog').open) $('.sr-dialog').close();
         if (document.fullscreenElement === root) void document.exitFullscreen?.().catch(()=>{});
         setExpanded(false);
         lastPhase = undefined; lastSecond = -1;
     }
-    function reset() { exit(); owner = null; snapshot = rooms = null; }
+    function reset() { exit(); pendingTask=undefined;arenaFocus=false; owner = null; snapshot = rooms = null; }
     function beep(type, alternate = 0) {
         if (!sound || sound.state !== 'running') return;
         if (Number(prefs.volume) <= 0) return;
@@ -416,6 +486,20 @@ const StudyRooms = (() => {
         unlockAudio();
         const action = b.dataset.sr, id = b.dataset.id;
         switch (action) {
+            case 'task-menu': chooseTask();return;
+            case 'pick': case 'pick-free': dialog().close();await setTask(taskById(id));renderArena();return;
+            case 'all': case 'mine':
+                arenaTab=action;
+                $('.ra-filter [data-sr="all"]').setAttribute('aria-pressed',String(action==='all'));
+                $('.ra-filter [data-sr="mine"]').setAttribute('aria-pressed',String(action==='mine'));
+                renderArena();return;
+            case 'rank': case 'seats':arenaTab=action;renderArena();return;
+            case 'focus-view':focusView();return;
+            case 'panel-goals':case 'panel-chat':
+                if(prefs.minimal){toast('برای نمایش پنل‌ها، حالت مینیمال را در تنظیمات خاموش کن.');return;}
+                focusView(action.slice(6));return;
+            case 'back-board':if(document.fullscreenElement===root)await document.exitFullscreen();setExpanded(false);arenaFocus=false;closePanels();renderArena();return;
+            case 'hall-leave':await act('leave');return;
             case 'directory': case 'close-directory': {
                 directoryOpen = action === 'directory' && !directoryIsOpen();
                 openDrawers.clear();
@@ -528,6 +612,6 @@ const StudyRooms = (() => {
         } catch (err) { toast(err.message); status(err.message); }
         finally { finishSubmit(); submit.disabled=false; }
     }
-    return { enter, exit, reset, hasInvite };
+    return { enter, exit, reset, hasInvite, setTask };
 })();
 window.StudyRooms = StudyRooms;

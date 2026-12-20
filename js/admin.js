@@ -16,13 +16,14 @@ const Admin = (function () {
             const nav = document.createElement('nav');
             nav.className = 'platform-nav';
             nav.setAttribute('aria-label','بخش‌های مدیریت');
-            for (const [value,label] of [['overview','دانش‌آموزان'],['system','هوش مصنوعی'],['recovery','بازیابی حساب']]) {
+            for (const [value,label] of [['overview','دانش‌آموزان'],['showcase','استوری و اسلایدر'],['system','هوش مصنوعی'],['recovery','بازیابی حساب']]) {
                 const button = document.createElement('button');
                 button.type='button';
                 button.textContent=label;
                 button.setAttribute('aria-pressed',String(value==='overview'));
                 button.onclick=()=>{
                     root.dataset.panel=value;
+                    if(value==='showcase') import('./showcase-admin.js').then(m=>m.openEditor(root)).catch(()=>Utils.showToast('پنل محتوا بارگذاری نشد.','error'));
                     for (const b of nav.children) b.setAttribute('aria-pressed',String(b===button));
                 };
                 nav.append(button);
@@ -49,6 +50,19 @@ const Admin = (function () {
         const finish = RavandPending.begin(document.getElementById('admin-refresh'));
         const button = document.getElementById('admin-refresh'); if (button) button.disabled = true;
         try {
+            document.getElementById('ra-admin')?.remove();
+            if(payload.accountType==='admin' && Array.isArray(payload.companions)){
+                const box=document.createElement('details');box.id='ra-admin';box.className='ra-admin';
+                const title=document.createElement('summary');
+                title.textContent='ربات‌های مطالعه · '+payload.companions.filter(p=>p.online).length+' آنلاین از '+payload.companions.length;
+                box.append(title);
+                for(const p of payload.companions){
+                    const row=document.createElement('p');
+                    row.textContent=p.name+' · ربات · '+(p.roomName||'آفلاین')+' · '+Math.floor(p.seconds/60)+' دقیقه امروز · '+p.seasonPoints+' دقیقه این ماه';
+                    box.append(row);
+                }
+                document.getElementById('admin-system-settings')?.after(box);
+            }
             const payload = await request('/api/admin-students'); students = payload.students || []; accountType = payload.accountType || accountType;
             summaries = new Map((payload.summaries || []).map(item => [item.username, item])); Storage.saveUsers(students);
             populateGradeFilter(); applyFilters(); renderPriority(); renderStats(); configureRoleUI();

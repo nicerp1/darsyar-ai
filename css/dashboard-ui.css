@@ -50,3 +50,24 @@ html.dashboard-story-on body #view-dashboard>:not(.dashboard-story-ui){display:n
     #view-dashboard .ds-card header button { font-size:13px; }
     #view-dashboard .ds-plan li { min-height:57px; }
 }
+
+.dashboard-story-ui .ds-live {
+    display:flex; grid-column:1/-1; align-items:center; gap:13px;
+    text-align:start; min-width:0; padding:14px 18px; border-radius:20px;
+    color:var(--m-ink); border:1px solid color-mix(in srgb,var(--m-accent) 24%,var(--m-line));
+    background:linear-gradient(110deg,color-mix(in srgb,var(--m-accent) 13%,var(--m-surface)),var(--m-surface) 46%,color-mix(in srgb,var(--m-good) 7%,var(--m-surface)));
+    transition:border-color .2s,transform .2s;
+}
+.dashboard-story-ui .ds-live:hover {border-color:var(--m-accent)}
+.dashboard-story-ui .ds-live:active {transform:scale(.99)}
+.ds-live-icon {display:grid;place-items:center;position:relative;width:44px;height:44px;flex:none;border-radius:16px;background:color-mix(in srgb,var(--m-accent) 14%,transparent);color:var(--m-accent)}
+.ds-live-icon svg {width:24px;height:24px}
+.ds-live.is-live .ds-live-icon:after,.ds-live.is-live .ds-live-icon:before {content:'';position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:#21bb84;box-shadow:0 0 0 2px var(--m-surface)}
+.ds-live-label {display:grid;gap:2px;min-width:0}
+.ds-live-label small {color:var(--m-muted);font-size:11px}
+.ds-live-link {margin-inline-start:auto;display:flex;align-items:center;gap:4px;color:var(--m-accent);font-size:12px;font-weight:700;white-space:nowrap}
+.ds-live-link svg {width:16px;height:16px}
+@media(prefers-reduced-motion:no-preference){.ds-live.is-live .ds-live-icon:before {animation:ds-beacon 2s ease-out infinite}}
+@keyframes ds-beacon {0%{opacity:.55}75%,100%{opacity:0;transform:scale(2.4)}}
+@media(max-width:520px){.dashboard-story-ui .ds-live{padding:12px;gap:9px;font-size:13px}.ds-live-link{font-size:11px;gap:0}.ds-live-icon{width:36px;height:36px;border-radius:13px}.ds-live-label small{font-size:10px}}
+@media(max-width:370px){.ds-live-link svg{display:none}.dashboard-story-ui .ds-live{flex-wrap:wrap}.ds-live-label{flex:1 1 144px}}
