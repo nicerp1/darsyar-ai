@@ -125,7 +125,9 @@ const App = (function () {
             renderSidebarRolePermissions();
             routeOwner = user.username;
             const route = savedRoute();
-            if (window.StudyRooms?.hasInvite()) {
+            const openHall = location.hash === '#study-rooms';
+            if (openHall) history.replaceState(history.state, '', location.pathname + location.search);
+            if (openHall || window.StudyRooms?.hasInvite()) {
                 if (!route) saveRoute('dashboard', '', false);
                 navigate('study-rooms');
             } else if (route) navigate(route.view, {restore:route});
