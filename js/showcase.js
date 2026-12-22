@@ -121,9 +121,6 @@ window.Showcase=(()=>{
         }else old?.remove();
         schedule();
     }
-    const tutorials=['برنامه‌ریزی','مطالعه فردی','اتاق گروهی','مرور درس'].map((title,i)=>({
-        title, asset:'/images/learn/'+i+'.png', cover:'/images/learn/'+i+'-cover.png'
-    }));
     function showStory(n){
         if(n<0||n>=stories.length) return dialog?.close();
         index=n;
@@ -154,12 +151,12 @@ window.Showcase=(()=>{
         bindCode(dialog,item);
         if(!dialog.open)dialog.showModal();
         schedule();
-        media.src=tutorials.includes(item)?item.asset:url(item);
+        media.src=url(item);
     }
     function render(items){
-        stories=[...tutorials,...items.filter(i=>i.kind==='story')];
+        stories=items.filter(i=>i.kind==='story');
         banners=items.filter(i=>i.kind==='banner');
-        rail.innerHTML=(stories.length?'<div class="rv-stories">'+stories.map(i=>'<button type="button"><img loading="lazy" src="'+ (tutorials.includes(i)?i.cover:url(i,'cover')) +'" alt=""><span>'+esc(i.title)+'</span></button>').join('')+'</div>' :'');
+        rail.innerHTML=(stories.length?'<div class="rv-stories">'+stories.map(i=>'<button type="button"><img loading="lazy" src="'+url(i,'cover')+'" alt=""><span>'+esc(i.title)+'</span></button>').join('')+'</div>' :'');
         rail.querySelectorAll('.rv-stories button').forEach((b,i)=>b.onclick=()=>showStory(i));
         ++revision;clearTimeout(timer);edges();
         if(banners.length){showSlide();rootNode.querySelector('.ds-hero').prepend(banner);}
