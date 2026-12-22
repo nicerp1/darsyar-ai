@@ -28,6 +28,49 @@ const RoomChat = (() => {
         const clock = new Intl.DateTimeFormat('fa-IR', {hour:'2-digit', minute:'2-digit', hour12:false});
         let state, timer;
 
+        const emojis = [['👍','لایک'],['👎','دیسلایک'],['❤️','قلب'],['🙏','سپاس']];
+        let hold, start, picked;
+        function closePicker() {
+            clearTimeout(hold);
+            start = null;
+            picked?.classList.remove('rc-picking');
+            picked = null;
+        }
+        function openPicker(row) {
+            closePicker();
+            if (!state?.open || state.saving || !row?.isConnected) return;
+            picked = row;
+            row.classList.add('rc-picking');
+            row.querySelector('.rc-votes').scrollIntoView({block:'nearest'});
+        }
+        feed.oncontextmenu = e => {
+            const row = e.target.closest('.rc-row');
+            if (!row) return;
+            e.preventDefault();
+            openPicker(row);
+        };
+        feed.onpointerdown = e => {
+            const row = e.target.closest('.rc-row');
+            if (!row || e.pointerType === 'mouse' || e.target.closest('button')) return;
+            start = [e.clientX,e.clientY];
+            hold = setTimeout(()=>openPicker(row),450);
+        };
+        function cancelHold(){clearTimeout(hold); start=null;}
+        feed.onpointermove = e => {
+            if (start && Math.hypot(e.clientX-start[0],e.clientY-start[1])>10) cancelHold();
+        };
+        feed.onpointerup = feed.onpointercancel = cancelHold;
+        document.addEventListener('pointerdown', e=>{
+            cancelHold();
+            if (picked && !picked.contains(e.target)) closePicker();
+        },true);
+        panel.addEventListener('keydown', e=>{
+            if (picked && e.key==='Escape') {
+                e.stopPropagation();
+                picked.querySelector('[data-rc="react"]').focus();
+                closePicker();
+            }
+        });
         function compose() {
             input.style.height = 'auto';
             input.style.height = Math.min(input.scrollHeight, 100) + 'px';
@@ -69,11 +112,17 @@ const RoomChat = (() => {
             for (const [i,m] of messages.entries()) {
                 const quote = byId.get(m.reply);
                 const row = feed.children[i];
-                if (row?.dataset.id === m.id && row.dataset.quote === (quote?.id || '')) continue;
+                const signature = JSON.stringify([m.reactions,m.mine]);
+                if (row?.dataset.id === m.id && row.dataset.quote === (quote?.id || '') && row.dataset.votes === signature) continue;
                 const mine = m.sender === state.account;
                 const person = state.snapshot.people.find(p => p.id === m.sender);
                 const item = document.createElement('article');
                 item.dataset.id = m.id;
+                item.dataset.votes = signature;
+                if (row && row === picked) {
+                    picked = item;
+                    item.classList.add('rc-picking');
+                }
                 item.dataset.quote = quote?.id || '';
                 item.className = 'rc-row' + (mine ? ' rc-mine' : '');
                 item.innerHTML = `${mine ? '' : avatar(person || {name:m.name,phase:'idle'})}
@@ -81,7 +130,14 @@ const RoomChat = (() => {
                         ${mine ? '' : '<strong dir="auto">' + esc(m.name) + '</strong>'}
                         ${quote ? '<blockquote dir="auto">' + esc(quote.name + ' · ' + quote.text) + '</blockquote>' : ''}
                         <p dir="auto">${esc(m.text)}</p>
+                        <div class="rc-votes" role="group" aria-label="واکنش‌ها">
+                            ${emojis.map(([emoji,label])=>{
+                                const n=m.reactions?.[emoji] || 0;
+                                return `<button type="button" data-emoji="${emoji}" aria-pressed="${emoji===m.mine}" aria-label="${label}، ${digits(n)}" class="${n?'rc-voted':''}">${emoji}${n?' '+digits(n):''}</button>`;
+                            }).join('')}
+                        </div>
                         <footer><time title="${new Date(m.at).toLocaleDateString('fa-IR')}">${clock.format(m.at)}</time>
+                        <button type="button" data-rc="react" aria-label="افزودن واکنش">☺</button>
                         <button type="button" data-rc="reply">پاسخ</button>
                         ${mine || state.snapshot.host ? '<button type="button" data-rc="delete">حذف</button>' : ''}</footer>
                     </div>`;
@@ -115,7 +171,7 @@ const RoomChat = (() => {
                         input.value = '';
                         current.pending = null;
                     }
-                    select(null);
+                    if (action !== 'chatReact') select(null);
                     current.error = '';
                 }
                 status.textContent = current.error || '';
@@ -149,6 +205,7 @@ const RoomChat = (() => {
             const id = snapshot?.room.id, account = user();
             if (!id && !state) return;
             const changed = id !== state?.id || account !== state?.account;
+            if (changed || !open) closePicker();
             if (changed) {
                 clearTimeout(timer);
                 feed.replaceChildren();
@@ -207,7 +264,22 @@ const RoomChat = (() => {
         panel.onclick = event => {
             const action = event.target.closest('[data-rc]')?.dataset.rc;
             if (action === 'close') { toggle.click(); toggle.focus({preventScroll:true}); return; }
-            if (!action || !state || state.saving) return;
+            if (!state || state.saving) return;
+            const row = event.target.closest('.rc-row');
+            const emoji = event.target.closest('[data-emoji]')?.dataset.emoji;
+            if (emoji && row) {
+                const message = state.messages.find(m=>m.id===row.dataset.id);
+                closePicker();
+                if (message) void update('chatReact',{messageId:message.id,emoji:message.mine===emoji?'':emoji});
+                return;
+            }
+            if (action === 'react') {
+                if (picked === row) closePicker();
+                else { openPicker(row); row.querySelector('[data-emoji]').focus({preventScroll:true}); }
+                return;
+            }
+            if (!action) return;
+            closePicker();
             const id = event.target.closest('article')?.dataset.id;
             select(state.messages?.find(m => m.id === id), action === 'delete');
         };

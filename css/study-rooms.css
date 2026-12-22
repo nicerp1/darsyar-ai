@@ -408,3 +408,17 @@ html[data-motion="off"] #view-study-rooms * { animation:none!important; transiti
 @container (max-width:335px) {
     .sr-faces .sr-avatar:nth-child(n+3) { display:none; }
 }
+
+.rc-bubble { -webkit-touch-callout:none; }
+.rc-votes {display:flex;flex-wrap:wrap;gap:4px}
+.rc-votes button {display:none;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:3px 6px;border:1px solid transparent;border-radius:20px;color:inherit;background:#8883bd38;font:inherit;cursor:pointer}
+.rc-votes .rc-voted,.rc-picking .rc-votes button {display:inline-flex}
+.rc-votes button[aria-pressed=true] {border-color:currentColor;background:#8369ec55}
+.rc-picking .rc-votes {padding-block:6px}
+.rc-picking .rc-votes button {font-size:18px;min-height:42px;min-width:42px}
+.rc-bubble footer {flex-wrap:wrap}
+.rc-bubble footer [data-rc="react"] {font-size:19px}
+@media (prefers-reduced-motion:no-preference) {
+    .rc-picking .rc-votes button {animation:rc-appear .18s ease-out}
+    @keyframes rc-appear {from {opacity:0;transform:translateY(4px) scale(.8)}}
+}

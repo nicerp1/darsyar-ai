@@ -174,7 +174,17 @@ if (require.main === module) test('practice rooms, privacy and task credit', asy
     assert.equal(b.taskId,null);
     assert.equal(b.people.length,2);
     assert.equal((await good('alice','chatSend',{id,messageId:randomUUID(),text:'سلام'})).messages.length,1);
-    assert.equal((await good('bob','chat',{id})).messages.length,1);
+    const [msg]=(await good('bob','chat',{id})).messages;
+    const react=async (user,emoji)=>(await good(user,'chatReact',{id,messageId:msg.id,emoji})).messages[0];
+    assert.equal((await react('bob','👍')).mine,'👍');
+    assert.equal((await react('alice','👍')).reactions['👍'],2);
+    await react('bob','❤️');
+    const [seen]=(await good('alice','chat',{id})).messages;
+    assert.deepEqual(seen.reactions,{'👍':1,'❤️':1});
+    assert.equal(seen.mine,'👍');
+    assert.ok(!('votes' in seen));
+    assert.deepEqual((await react('bob','')).reactions,{'👍':1});
+    assert.equal((await call('bob','chatReact',{id,messageId:msg.id,emoji:'x'})).status,400);
 });
 
 if (require.main === module) test('frozen class tab across public cycles: visible, saved, no duplicate task or break credit',async t=>{
