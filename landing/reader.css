@@ -23,7 +23,7 @@ html:not([data-theme=dark]) .icon-sun,[data-theme=dark] .icon-moon{display:none}
 .breadcrumb{border-top:1px solid var(--line);padding-block:18px;flex-wrap:wrap;gap:8px}
 .article-hero,.guide-intro{display:grid;align-items:center;grid-template-columns:1.5fr 1fr;border-radius:42px;padding:40px 6%;background:radial-gradient(ellipse at 22% 55%,#fff9,transparent 42%),linear-gradient(125deg,#c7e6ff,var(--sky));box-shadow:inset 0 4px 7px #ffffff70,inset 0 -7px 12px var(--shade)}
 [data-theme=dark] :is(.article-hero,.guide-intro){background:linear-gradient(135deg,#354d86,var(--sky))}
-.mascot{width:min(100%,360px);aspect-ratio:1;justify-self:end;background:url(/images/intro-clay.png) 0 0/200% 200% no-repeat}
+.mascot{width:min(100%,360px);aspect-ratio:1;justify-self:end;background:url(/landing/reader-mascot.webp) 0 0/200% 200% no-repeat}
 .pose-1,.pose-3{background-position-x:100%}
 .pose-2,.pose-3{background-position-y:100%}
 h1,h2,h3,p,figure{margin:0}
@@ -94,3 +94,8 @@ summary{font-weight:bold;cursor:pointer}
 .clock span:empty{display:none}
 .more,.prose>.example{margin-block:24px}
 @media(max-width:850px){.clock{justify-content:center}}
+
+[data-calc] label{display:block;color:var(--ink);font-weight:bold}
+[data-calc] input{display:block;width:100%;margin:4px 0 14px;padding:8px 14px;font:inherit;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink)}
+[data-calc] output{display:block;white-space:pre-line;font-weight:bold;margin-top:12px}
+[data-calc] button{font-family:inherit;cursor:pointer;border:none}

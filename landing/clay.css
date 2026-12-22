@@ -34,7 +34,7 @@ body .how{padding:65px 0;background:var(--paper)}
 .scene:nth-child(2){background:linear-gradient(#ffe5c7,white 68%)}
 .scene:nth-child(3){background:linear-gradient(#e0dbff,white 68%)}
 .scene:nth-child(4){background:linear-gradient(#c9f5eb,white 68%)}
-.figure{aspect-ratio:1;background:url('/images/intro-clay.png') 0 0/200% 200% no-repeat}
+.figure{aspect-ratio:1;background:url('/landing/reader-mascot.webp') 0 0/200% 200% no-repeat}
 .scene:nth-child(even) .figure{background-position-x:100%}
 .scene:nth-child(n+3) .figure{background-position-y:100%}
 .number{position:absolute;top:15px;right:15px;background:white;color:var(--violet);border-radius:50%;width:36px;text-align:center;font:bold 20px/36px var(--body);box-shadow:var(--soft)}

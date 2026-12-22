@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://ravandstudy.ir/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://ravandstudy.ir/study-planner</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://ravandstudy.ir/program-rez-konkur</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://ravandstudy.ir/</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ravandstudy.ir/study-planner</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ravandstudy.ir/program-rez-konkur</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://ravandstudy.ir/pomodoro</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://ravandstudy.ir/pomodoro-study-room</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://ravandstudy.ir/atamghar-motaleie</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://ravandstudy.ir/atamghar-motaleie</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://ravandstudy.ir/flashcard-laytnr</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://ravandstudy.ir/akhbar-motaleie</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://ravandstudy.ir/advisors</loc><lastmod>2026-12-19</lastmod></url>
@@ -13,4 +13,7 @@
   <url><loc>https://ravandstudy.ir/study-with-friends</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://ravandstudy.ir/spaced-review</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://ravandstudy.ir/study-hours</loc><lastmod>2026-12-19</lastmod></url>
+<url><loc>https://ravandstudy.ir/articles</loc><lastmod>2026-12-22</lastmod></url>
+<url><loc>https://ravandstudy.ir/exam-night</loc><lastmod>2026-12-22</lastmod></url>
+<url><loc>https://ravandstudy.ir/test-percentage</loc><lastmod>2026-12-22</lastmod></url>
 </urlset>
