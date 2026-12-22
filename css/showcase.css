@@ -11,10 +11,10 @@
 .rv-slide{min-height:218px;background:linear-gradient(125deg,#8878ed,#302051);isolation:isolate;position:relative;color:white;display:flex;align-items:center;padding:24px;min-width:0}
 .rv-slide>img,.rv-slide:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .rv-slide:before{content:"";z-index:-1;background:linear-gradient(270deg,#16132eed,#191331a8 42%,#1b143014 90%)}
-.rv-copy{width:min(72%,460px);display:grid;justify-items:start;gap:8px;overflow-wrap:anywhere}
-.rv-copy strong{font-size:clamp(20px,2vw,29px);font-weight:850;line-height:1.55}
-.rv-copy p,.rv-viewer p{white-space:pre-line;font-size:14px;line-height:1.85;color:#f2efff;overflow-wrap:anywhere}
-.rv-copy p:empty,.rv-viewer p:empty{display:none}
+.rv-slide .rv-copy{width:min(72%,460px);display:grid;justify-items:start;gap:8px;overflow-wrap:anywhere}
+.rv-slide .rv-copy strong{font-size:clamp(20px,2vw,29px);font-weight:850;line-height:1.55}
+.rv-slide .rv-copy p,.rv-viewer p{white-space:pre-line;font-size:14px;line-height:1.85;color:#f2efff;overflow-wrap:anywhere}
+.rv-slide .rv-copy p:empty,.rv-viewer p:empty{display:none}
 .rv-arrows,.rv-viewer header,.rv-viewer footer{display:flex;gap:8px;align-items:center}
 .rv-arrows{font-size:12px;direction:rtl;border-radius:24px;background:#14112a99;backdrop-filter:blur(8px)}
 
@@ -55,14 +55,14 @@ body:has(.rv-viewer[open]){overflow:hidden}
 @media(max-width:850px){.rv-admin{grid-template-columns:minmax(0,1fr)}.rv-list{max-height:220px;overflow:auto}}
 @media(max-width:600px){
 .rv-slide{padding:18px;min-height:196px;flex-direction:column;align-items:start;justify-content:center;gap:10px}
-.rv-copy{width:85%}.rv-copy p{font-size:13px}
+.rv-slide .rv-copy{width:85%}.rv-slide .rv-copy p{font-size:13px}
 
 .rv-stories{gap:6px}.rv-stories img{height:64px;width:64px}.rv-stories button{width:72px}
 .rv-viewer{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
 .rv-frame{height:100%;padding-top:env(safe-area-inset-top)}
 }
 @media(prefers-reduced-motion:no-preference){
-.rv-viewer[open],.rv-copy{animation:rv-enter .22s ease-out}
+.rv-viewer[open]{animation:rv-enter .22s ease-out}
 @keyframes rv-enter{from{opacity:0;transform:translateY(6px)}}
 }
 
@@ -82,10 +82,10 @@ body:has(.rv-viewer[open]){overflow:hidden}
 .rv-slide{grid-area:1/1;min-width:0}
 .rv-slide.rv-out{position:absolute;inset:0;pointer-events:none;z-index:1}
 .rv-slide>img{user-select:none;-webkit-user-drag:none}
-.rv-slide .rv-copy{animation:none}
+
 .rv-banner .rv-edge{position:absolute;top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:44px;height:68px;border:none;padding:0;background:transparent;color:white;opacity:0;transition:opacity .2s ease;cursor:pointer}
 .rv-edge svg{background:#12112691;border:1px solid #ffffff36;border-radius:50%;padding:5px;width:34px;height:34px;backdrop-filter:blur(8px)}
-.rv-prev{right:0}.rv-next{left:0}.rv-prev svg{transform:rotate(180deg)}
+.rv-edge.rv-prev{right:0}.rv-edge.rv-next{left:0}.rv-edge.rv-prev svg{transform:rotate(180deg)}
 .rv-banner .rv-edge:focus-visible{opacity:1;outline-offset:-3px}
 @media(hover:hover){.rv-banner .rv-edge:hover{opacity:1}}
 @media(prefers-reduced-motion:reduce){.rv-banner .rv-edge{transition:none}}
