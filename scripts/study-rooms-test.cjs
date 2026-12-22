@@ -58,7 +58,14 @@ if (require.main === module) test('authenticated rooms: private links, shared ti
     assert.equal((await good('bob','list')).public.length,0);
     assert.equal((await call('bob','join',{id})).status,404);
     assert.equal((await call('bob','join',{id,invite:'f'.repeat(48)})).status,404);
+    const uploaded = 'data:image/jpeg;base64,/9j/2Q==';
+    people.get('alice').avatar = uploaded;
     const joined=await good('bob','join',{id,invite});
+    assert.equal(joined.people.find(p=>p.id==='alice').avatar, uploaded);
+    assert.equal(joined.people.find(p=>p.id==='bob').avatar, 'avatar:2');
+    people.get('alice').avatar = 'data:image/svg+xml;base64,AAAA';
+    assert.equal((await good('bob','pulse',{id})).people.find(p=>p.id==='alice').avatar, null);
+    people.get('alice').avatar = 'avatar:2';
     assert.equal(joined.invite,undefined);
     assert.equal(joined.people.length,2);
     assert.equal((await call('bob','start',{id})).status,403);
