@@ -276,29 +276,9 @@ window.Coaching=(()=>{
             '<label>معرفی، تخصص و خدمات<textarea name="bio" maxlength="800" rows="4">'+esc(p.bio)+'</textarea></label>'+
             '<label class="cw-share"><input type="checkbox" name="published" '+(p.published?'checked':'')+'>نمایش عمومی نام، نام کاربری و متن معرفی</label><button type="submit">ذخیرهٔ معرفی</button></form></details>';
     }
-    function studentHome(container){
-        const user=Storage.getCurrentUser();
-        if(!user||['admin','advisor'].includes(user.accountType))return;
-        const el=document.createElement('section');
-        el.className='cw-entry';container.prepend(el);
-        const show=(advisor,invites=[])=>{
-            const name=advisor?.name||advisor?.username;
-            el.innerHTML='<div><strong>'+(name?'مشاور من · '+esc(name):invites.length?'دعوت مشاوره · '+esc(invites[0].name||invites[0].advisor):'مشاور من')+'</strong><small>'+
-                (name?'برنامه و جلساتت را اینجا پیگیری کن.':invites.length?'برای اتصال، دعوت مشاور را بررسی کن.':'برای اتصال، نام کاربری‌ات را به مشاور بده و دعوتش را اینجا بپذیر.')+'</small></div>'+
-                '<div class="cw-entry-actions">'+(name?btn('planner','دریافت برنامه')+btn('session','درخواست جلسه')+btn('home','مشاور من'):btn('home',invites.length?'بررسی و پذیرش دعوت':'مشاهدهٔ دعوت‌ها'))+'</div>';
-        };
-        el.onclick=e=>{
-            const button=e.target.closest('button');
-            if(button)App.navigate('coaching',{coachTab:button.dataset.do});
-        };
-        show(user.advisor);
-        api(endpoint+'&entry=1').then(data=>{
-            if(el.isConnected&&user.username===Storage.getCurrentUser()?.username&&data.me===user.username)show(data.advisor,data.invites);
-        }).catch(()=>{});
-    }
     function management(){
         if(!isCoach())return '';
-        return '<details class="cw-manage" '+(!student?'open':'')+'><summary>دعوت دانش‌آموز جدید</summary><form data-action="invite"><label>نام کاربری دانش‌آموز<input required name="username" dir="ltr" maxlength="32" placeholder="student_name"></label><button type="submit">ارسال دعوت</button><small>دانش‌آموز در صفحهٔ خانه، از بخش «مشاور من» دعوت را می‌پذیرد.</small></form></details>';
+        return '<details class="cw-manage" '+(!student?'open':'')+'><summary>دعوت دانش‌آموز جدید</summary><form data-action="invite"><label>نام کاربری دانش‌آموز<input required name="username" dir="ltr" maxlength="32" placeholder="student_name"></label><button type="submit">ارسال دعوت</button><small>دانش‌آموز از بخش «مشاور من» در منو دعوت را می‌پذیرد.</small></form></details>';
     }
     async function manage(action,params,method){
         if(!same()||!isCoach()||busy)return;
@@ -441,5 +421,5 @@ window.Coaching=(()=>{
         if(body.start)body.start=new Date(body.start).getTime();
         submit({...body,action:e.target.dataset.action});
     };
-    return {init,clear,studentHome};
+    return {init,clear};
 })();

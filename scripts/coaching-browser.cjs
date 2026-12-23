@@ -146,7 +146,7 @@ async function client(browser, username, viewport, testData = {}) {
                 console.log('PASS consultant charts, directory, private reminders');
                 await page.locator('.cw-manage input').waitFor();
             }else{
-                await page.locator('.cw-entry [data-do=session]').click();
+                assert.equal(await page.locator('.cw-entry').count(),0); await page.locator('#nav-coaching').evaluate(el=>el.click()); await page.locator('.cw-short [data-ref=session]').click();
                 const booking=page.locator('form[data-action=booking]');
                 await booking.locator('[name=title]').fill('مشاوره درسی');
                 const future=new Date(Date.now()+2*86400000).toISOString().slice(0,16);
@@ -166,7 +166,7 @@ async function client(browser, username, viewport, testData = {}) {
         await coach.locator('.cw-manage small').filter({hasText:'bob'}).waitFor();
         const invited=await client(browser,'bob',{width:360,height:800});
         await invited.page.goto(origin);
-        await invited.page.locator('.cw-entry button').filter({hasText:'پذیرش'}).click();
+        await invited.page.locator('#view-dashboard.active').waitFor(); await invited.page.locator('#nav-coaching').evaluate(el=>el.click());
         await invited.page.locator('[data-do=accept]').click();
         await invited.page.locator('.cw-short [data-ref=planner]').click();
         await invited.page.locator('.cp-week').waitFor();

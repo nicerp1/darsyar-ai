@@ -110,7 +110,6 @@
             <section class="ds-card ds-week"><header><div><h2>روند ۷ روز گذشته</h2><p>${duration(m.week.reduce((sum, day) => sum + day.hours, 0))} مطالعه</p></div><button type="button" data-go="stats">آمار کامل ${icon('chevron_left')}</button></header><div class="ds-week-bars">${m.week.map((day, index) => `<div class="${index === 6 ? 'today' : ''}" title="${duration(day.hours)}"><span><i style="height:${Math.max(day.hours ? 6 : 0, day.hours / max * 100)}%"></i></span><small>${dayNames[(day.date.getDay() + 1) % 7]}</small></div>`).join('')}</div></section>
             <nav class="ds-tools" aria-label="دسترسی سریع">${[['timer','تمرکز','pomodoro'],['calendar_month','برنامه','schedule'],['style','فلش‌کارت','flashcards'],['leaderboard','لیگ','gamification'],['forum','گفت‌وگو','chat'],['monitoring','آمار','stats']].map(([glyph,label,route]) => `<button type="button" data-go="${route}">${icon(glyph)}<span>${label}</span></button>`).join('')}</nav>`;
         window.Showcase?.mount(root);
-        window.Coaching?.studentHome(root);
         showLive();
     }
 
