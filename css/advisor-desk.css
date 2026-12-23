@@ -85,7 +85,7 @@ body.advisor-mode #view-coaching :is(h3,label){color:var(--ink)}
 #rv-coach-workspace .rvcoach-primary{background:#2063d8;color:white}
 #rv-coach-workspace .rvcoach-empty,#rv-coach-workspace .rvcoach-loading{text-align:center;padding:30px 6px;color:var(--sub)}
 #rv-coach-workspace .rvcoach-error:not(:empty),#rv-coach-workspace [role=alert]:not(:empty){color:#cc3757;padding:12px}
-#rv-coach-workspace .rvcoach-loading:before{content:'';display:block;margin:14px auto;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;width:28px;height:28px;animation:adspin .75s linear infinite}
+#rv-coach-workspace .rvcoach-loading:before{content:"";display:block;width:88px;height:88px;margin:12px auto;background:center/contain no-repeat url(/images/ravand-pencil.svg)}
 @keyframes adspin{to{transform:rotate(360deg)}}
 @media(max-width:690px){
  #rv-coach-workspace .rvcoach-kpis{grid-template-columns:1fr 1fr}

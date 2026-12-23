@@ -413,7 +413,7 @@ const App = (function () {
 
 // Initialize on DOM load
 document.addEventListener('DOMContentLoaded', () => {
-    App.init();
+    App.init().finally(()=>document.getElementById('rv-boot')?.remove());
 });
 
 if (typeof window !== 'undefined') {

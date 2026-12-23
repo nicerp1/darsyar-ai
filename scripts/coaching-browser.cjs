@@ -98,7 +98,14 @@ async function client(browser, username, viewport, testData = {}) {
     try{
         async function open(username,width){
             const {page,errors}=await client(browser,username,{width,height:850});
+            let resume;
+            const pending=new Promise(resolve=>resume=resolve);
+            await page.route('**/api/bootstrap*',async route=>{await pending;await route.fallback()});
             await page.goto(origin,{waitUntil:'domcontentloaded'});
+            await page.locator('#rv-boot img').waitFor();
+            await page.locator('#rv-boot img').evaluate(img=>img.decode());
+            resume();
+            await page.locator('#rv-boot').waitFor({state:'detached'});
             await page.locator(username==='coach'?'#rv-coach-workspace .rvcoach-kpis':'#view-dashboard.active').waitFor();
             if(username==='coach'){
                 assert.equal(await page.locator('#nav-admin').isVisible(),false);

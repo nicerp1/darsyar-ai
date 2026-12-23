@@ -62,3 +62,8 @@ html[data-motion="off"] #scm *,
 html[data-motion="off"] .scm-detail,
 html[data-motion="off"] .scm-detail *,
 html[data-motion="off"] .scm-detail::backdrop { animation: none !important; transition: none !important; }
+
+#rv-boot{position:fixed;inset:0;display:grid;place-items:center;z-index:99999;background:var(--bg-main,#f6f7fc);pointer-events:none}
+#rv-boot img{width:clamp(96px,25vw,148px);height:auto}
+html[data-theme=dark] #rv-boot{background:#12151d}
+#view-coaching .rv-pencil-wait{display:grid;justify-items:center;gap:12px;padding:40px 0}

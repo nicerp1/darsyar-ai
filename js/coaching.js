@@ -39,7 +39,7 @@ window.Coaching=(()=>{
         const id=seq,account=Storage.getCurrentUser()?.username;
         if(destination&&Object.hasOwn(tabs,destination))tab=destination;
         else if(!target)tab=Object.hasOwn(tabs,destination)?destination:'home';
-        root.innerHTML='<div role="status">در حال دریافت پرونده…</div>';
+        root.innerHTML='<div class="rv-pencil-wait" role="status"><img src="/images/ravand-pencil.svg" width="88" height="88" alt="">در حال دریافت پرونده…</div>';
         try{
             const data=await api(endpoint);
             if(id!==seq||data.me!==account||account!==Storage.getCurrentUser()?.username)return;
