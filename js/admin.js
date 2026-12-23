@@ -1,4 +1,4 @@
-/** Counseling operations center for owner and advisor accounts. */
+/** Platform owner controls. */
 const Admin = (function () {
     let students = [], summaries = new Map(), selectedUsername = '', selectedPayload = null, accountType = 'advisor';
     const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
@@ -6,7 +6,7 @@ const Admin = (function () {
     const summaryOf = username => summaries.get(username) || { status: 'attention', reasons: ['بدون فعالیت'], adherence: 0, completed: 0, missed: 0, reportMinutes: 0 };
     const formatDate = value => value ? new Date(value).toLocaleDateString('fa-IR') : 'بدون فعالیت';
 
-    async function init() { configureRoleUI(); await refreshOverview(false); }
+    async function init() { if(Storage.getCurrentUser()?.accountType!=='admin')return; configureRoleUI(); await refreshOverview(false); }
     function configureRoleUI() {
         const user = Storage.getCurrentUser(); accountType = user?.accountType || (user?.username === 'kiankaki' ? 'admin' : 'advisor');
         const owner = accountType === 'admin';
@@ -31,14 +31,12 @@ const Admin = (function () {
             root.querySelector('.counselor-hero').after(nav);
         }
         if (!owner) delete root.dataset.panel;
-        document.getElementById('advisor-link-card')?.classList.toggle('hidden', owner);
         document.getElementById('admin-system-settings')?.classList.toggle('hidden', !owner);
         document.getElementById('admin-password-recovery')?.classList.toggle('hidden', !owner);
-        document.getElementById('advisor-unlink-student')?.classList.toggle('hidden', owner);
         document.getElementById('admin-delete-student')?.classList.toggle('hidden', !owner);
         document.getElementById('admin-plan-control')?.classList.toggle('hidden', !owner || !App.isFeatureEnabled('subscription'));
-        document.getElementById('admin-role-title').textContent = owner ? 'مرکز مدیریت پلتفرم' : 'پنل مشاوره روند';
-        document.getElementById('admin-role-subtitle').textContent = owner ? 'نمای کلی دانش‌آموزان، کیفیت سرویس و عملیات آموزشی.' : 'دانش‌آموزها، برنامه‌ها و گزارش‌های مطالعه را یک‌جا مدیریت کنید.';
+        document.getElementById('admin-role-title').textContent = 'مرکز مدیریت پلتفرم';
+        document.getElementById('admin-role-subtitle').textContent = 'نمای کلی دانش‌آموزان، کیفیت سرویس و عملیات آموزشی.';
         if (!selectedUsername) overview();
         const model = document.getElementById('admin-ai-model'); if (model) model.value = Storage.getSettings().aiModel || 'gapgpt-qwen-3.5';
     }
@@ -160,14 +158,6 @@ const Admin = (function () {
         const safety = chatReports.slice(-5).reverse().map(item => `<li class="chat-report-item"><span>${esc(item.reason || 'پیام گزارش‌شده')}</span><small>${esc(item.snapshot?.text || '')}</small></li>`).join('');
         box.innerHTML = `<div class="counselor-report-table"><table><thead><tr><th>تاریخ</th><th>درس و توضیح</th><th>بازه</th><th>مدت</th><th>نتیجه</th></tr></thead><tbody>${rows || '<tr><td colspan="5">هنوز گزارش دستی ثبت نشده است.</td></tr>'}</tbody></table></div><aside><h5>گزارش‌های ایمنی گفت‌وگو</h5><ul>${safety || '<li><span>پیام گزارش‌شده‌ای وجود ندارد.</span></li>'}</ul><p>${pd(history.length)} روز سابقه مطالعه ثبت شده است.</p></aside>`;
     }
-    async function linkStudent() {
-        const input = document.getElementById('advisor-link-username'), button = document.getElementById('advisor-link-submit'), username = input?.value.trim().toLowerCase(); if (!/^[a-z0-9_.-]{3,32}$/.test(username || '')) return Utils.showToast('نام کاربری معتبر وارد کنید.', 'warning'); if (button) button.disabled = true;
-        try { const link = await request('/api/admin-students', { method: 'POST', body: JSON.stringify({ action: 'linkStudent', username }) }); input.value = ''; if(link.pending) return Utils.showToast('درخواست فرستاده شد. دانش‌آموز باید آن را از بخش مشاوره تأیید کند.', 'success'); await refreshOverview(false); await selectStudent(username, false); Utils.showToast('دانش‌آموز به پنل شما اضافه شد.', 'success'); } catch (error) { Utils.showToast(error.message, 'error'); } finally { if (button) button.disabled = false; }
-    }
-    async function unlinkSelectedStudent() {
-        if (!selectedUsername || !confirm(`ارتباط شما با @${selectedUsername} قطع شود؟ اطلاعات دانش‌آموز حذف نخواهد شد.`)) return;
-        try { await request('/api/admin-students', { method: 'DELETE', body: JSON.stringify({ action: 'unlinkStudent', username: selectedUsername }) }); students = students.filter(item => item.username !== selectedUsername); clearSelection(); applyFilters(); renderPriority(); renderStats(); Storage.saveUsers(students); Utils.showToast('ارتباط با دانش‌آموز قطع شد.', 'info'); } catch (error) { Utils.showToast(error.message, 'error'); }
-    }
     async function savePrivateNote() {
         if (!selectedUsername) return; const button = document.getElementById('admin-note-save'); if (button) button.disabled = true;
         try { const payload = await request('/api/admin-students', { method: 'PATCH', body: JSON.stringify({ action: 'saveNote', username: selectedUsername, note: document.getElementById('admin-private-note').value }) }); document.getElementById('admin-note-updated').textContent = `همین حالا توسط ${Storage.getCurrentUser().name || Storage.getCurrentUser().username}`; selectedPayload.data.admin_note = { text: payload.note, updatedAt: new Date().toISOString() }; Utils.showToast('یادداشت ذخیره شد.', 'success'); } catch (error) { Utils.showToast(error.message, 'error'); } finally { if (button) button.disabled = false; }
@@ -209,6 +199,6 @@ const Admin = (function () {
         if (accountType !== 'admin' || !selectedUsername) return; const username = selectedUsername, typed = prompt(`برای حذف دائمی، نام کاربری ${username} را وارد کنید:`); if (typed?.trim().toLowerCase() !== username) return Utils.showToast('حذف لغو شد.', 'warning'); if (!confirm(`تمام اطلاعات @${username} برای همیشه حذف شود؟`)) return;
         try { await request('/api/admin-students', { method: 'DELETE', body: JSON.stringify({ action: 'deleteStudent', username, confirmation: typed }) }); students = students.filter(item => item.username !== username); clearSelection(); applyFilters(); renderPriority(); renderStats(); Storage.saveUsers(students); Utils.showToast('حساب و داده‌های دانش‌آموز حذف شد.', 'success'); } catch (error) { Utils.showToast(error.message, 'error'); }
     }
-    return { init, clearSelection, refreshOverview, applyFilters, selectStudent, linkStudent, unlinkSelectedStudent, savePrivateNote, openStudentSchedule, openStudentChat, saveSystemSettings, changeSelectedPlan, deleteSelectedStudent, createPasswordResetLink, copyPasswordResetLink };
+    return { init, clearSelection, refreshOverview, applyFilters, selectStudent, savePrivateNote, openStudentSchedule, openStudentChat, saveSystemSettings, changeSelectedPlan, deleteSelectedStudent, createPasswordResetLink, copyPasswordResetLink };
 })();
 window.Admin = Admin;

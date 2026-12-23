@@ -65,3 +65,40 @@
 #view-coaching .cw-search,#view-coaching form select{width:100%;margin-block:6px}
 #view-coaching .cw-person{border-inline-start:3px solid var(--cw-accent);background:var(--cw-soft)}
 @media(max-width:900px){#view-coaching nav:has([data-do=tab]){flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;padding-block:6px}#view-coaching nav button{flex:none}}
+
+/* Primary actions and dashboard entry */
+#view-coaching .cw-short,.cw-entry-actions{display:flex;gap:12px;flex-wrap:wrap}
+#view-coaching .cw-short{margin-bottom:20px}
+#view-coaching .cw-short button{display:flex;align-items:center;text-align:start;gap:14px;flex:1 1 190px;background:var(--cw-bg);padding:17px;border-radius:20px;box-shadow:0 6px 24px #25185d09;transition:transform .18s,border-color .18s}
+#view-coaching .cw-short button:hover{border-color:var(--cw-accent);transform:translateY(-2px)}
+#view-coaching .cw-short i{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:#967afa24;color:var(--cw-accent);flex:none}
+#view-coaching .cw-short button:nth-child(2) i{background:#27b89521;color:#149e88}
+#view-coaching .cw-short button:nth-child(3) i{background:#ff99312b;color:#df8125}
+#view-coaching .cw-short svg{width:23px;height:23px}
+#view-coaching .cw-short small,.cw-entry small{display:block;font-size:13px;opacity:.8}
+#view-coaching .cw-manage:not([open]):has(+.cw-bar){display:none}
+#view-coaching .cw-manage[open]{display:block}
+#view-coaching [data-do=unlink]{color:#ce4960}
+#view-coaching nav[aria-label]{flex-wrap:wrap;gap:6px;overflow:visible;background:var(--cw-soft);padding:6px;border-radius:18px}
+#view-coaching nav[aria-label] button{font-size:14px;padding:7px 12px;flex:1 0 auto}
+#view-coaching nav[aria-label] button[aria-pressed=false]{background:transparent;border-color:transparent}
+#view-coaching nav[aria-label] button[aria-pressed=false]:hover{background:var(--cw-bg)}
+#view-coaching .cw-bar{justify-content:flex-start}
+#view-coaching .cw-bar>:first-child{margin-inline-end:auto}
+#view-coaching .cw-bar select{min-width:145px}
+#dashboard-story-ui .cw-entry{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(115deg,#9571f51c,transparent),var(--m-surface);color:var(--m-ink);padding:16px 21px;border-radius:20px;border:1px solid var(--m-line);line-height:1.9}
+#dashboard-story-ui .cw-entry button{border:1px solid var(--m-line);border-radius:13px;padding:8px 14px;min-height:44px;background:var(--m-surface);color:var(--m-ink);font:inherit;cursor:pointer}
+#dashboard-story-ui .cw-entry button:first-child{background:#6144c1;color:white}
+@media(max-width:680px){
+ #view-coaching .cw-short{gap:7px}
+ #view-coaching .cw-short button{flex:1 1 28%;padding:10px 4px;gap:6px;flex-direction:column;text-align:center;font-size:13px;border-radius:16px}
+ #view-coaching .cw-short small{display:none}
+ #view-coaching nav[aria-label]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #view-coaching nav[aria-label] button{font-size:13px;padding:5px 2px;white-space:normal}
+ #view-coaching .cw-bar{gap:6px}
+ #view-coaching .cw-bar label{width:100%}
+ #view-coaching .cw-bar button{font-size:13px;padding:5px 9px}
+ #dashboard-story-ui .cw-entry{padding:14px}
+ .cw-entry-actions{width:100%;gap:5px}
+ #dashboard-story-ui .cw-entry button{flex:auto;font-size:13px;padding:6px 8px}
+}

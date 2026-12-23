@@ -26,10 +26,10 @@ window.Coaching=(()=>{
         if(msg)msg.textContent=e.message;
         else root.innerHTML='<div role="alert">'+esc(e.message)+'</div>'+btn('reload','تلاش دوباره');
     }
-    async function init(target){
+    async function init(target,destination){
         clear();
         const id=seq,account=Storage.getCurrentUser()?.username;
-        if(!target)tab='home';
+        if(!target)tab=Object.hasOwn(tabs,destination)?destination:'home';
         root.innerHTML='<div role="status">در حال دریافت پرونده…</div>';
         try{
             const data=await api(endpoint);
@@ -175,7 +175,7 @@ window.Coaching=(()=>{
             detail='<strong>'+date(e.start)+'</strong>';
             if(e.confirmed)detail+='<p>تأیید شده</p>';
             else if(e.start<Date.now())detail+='<p>زمان درخواست گذشته</p>';
-            else detail+=e.by===ctx.me?'<p>در انتظار تأیید</p>':btn('confirm','تأیید جلسه',e.id);
+            else detail+=e.by===ctx.me?'<p>در انتظار تأیید '+(isCoach()?'دانش‌آموز':'مشاور')+'</p>':btn('confirm','تأیید جلسه',e.id);
         }
         return `<article><small>${labels[e.type]} · ${date(e.at)} · ${esc(e.by)}</small><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p>${detail}</article>`;
     }
@@ -187,9 +187,9 @@ window.Coaching=(()=>{
         if(tab==='exam')fields+=field('total','کل سؤال‌ها','number','min="1"')+field('correct','درست','number','min="0"')+field('wrong','غلط','number','min="0"');
         if(tab==='exam')fields+='<label>تراز (اختیاری)<input type="number" min="0" max="100000" name="score"></label><label>تراز هدف (اختیاری)<input type="number" min="0" max="100000" name="target"></label><label>تسک مرتبط<select name="taskId"><option value="">بدون اتصال</option>'+(log.tasks||[]).map((t,i)=>'<option value="'+esc(t.id)+'">'+fa(i+1)+' · '+esc(t.subject)+' · '+fa(t.durationMinutes)+' دقیقه</option>').join('')+'</select></label>';
         if(tab==='invoice')fields+=field('amount','مبلغ به تومان','number','min="1"')+field('days','مدت به روز','number','min="1" max="365"');
-        return `<form data-action="${action}"><h3>ثبت ${labels[action]}</h3>${fields}
+        return `<form data-action="${action}"><h3>${action==='booking'?'درخواست جلسه با مشاور':'ثبت '+labels[action]}</h3>${action==='booking'?'<p>موضوع و زمان پیشنهادی را بنویس. بعد از ارسال، وضعیت تأیید مشاور را همین‌جا می‌بینی.</p>':''}${fields}
             <label>${tab==='home'?'نقاط قوت و موارد نیازمند تمرین':'توضیحات مشترک'}<textarea maxlength="800" name="text" rows="3"></textarea></label>
-            <button type="submit">ثبت ${labels[action]}</button></form>`;
+            <button type="submit">${action==='booking'?'ارسال درخواست جلسه':'ثبت '+labels[action]}</button></form>`;
     }
     function familyPanel(){
         const incoming=(ctx.received||[]).map(r=>'<details><summary>گزارش خانواده · '+esc(r.student)+'</summary>'+r.reports.map(e=>{
@@ -255,34 +255,87 @@ window.Coaching=(()=>{
             '<label>معرفی، تخصص و خدمات<textarea name="bio" maxlength="800" rows="4">'+esc(p.bio)+'</textarea></label>'+
             '<label class="cw-share"><input type="checkbox" name="published" '+(p.published?'checked':'')+'>نمایش عمومی نام، نام کاربری و متن معرفی</label><button type="submit">ذخیرهٔ معرفی</button></form></details>';
     }
+    function studentHome(container){
+        const user=Storage.getCurrentUser();
+        if(!user||['admin','advisor'].includes(user.accountType))return;
+        const el=document.createElement('section');
+        el.className='cw-entry';container.prepend(el);
+        const show=(advisor,invites=[])=>{
+            const name=advisor?.name||advisor?.username;
+            el.innerHTML='<div><strong>'+(name?'مشاور من · '+esc(name):invites.length?'دعوت مشاوره · '+esc(invites[0].name||invites[0].advisor):'مشاور من')+'</strong><small>'+
+                (name?'برنامه و جلساتت را اینجا پیگیری کن.':invites.length?'برای اتصال، دعوت مشاور را بررسی کن.':'برای اتصال، نام کاربری‌ات را به مشاور بده و دعوتش را اینجا بپذیر.')+'</small></div>'+
+                '<div class="cw-entry-actions">'+(name?btn('planner','دریافت برنامه')+btn('session','درخواست جلسه')+btn('home','مشاور من'):btn('home',invites.length?'بررسی و پذیرش دعوت':'مشاهدهٔ دعوت‌ها'))+'</div>';
+        };
+        el.onclick=e=>{
+            const button=e.target.closest('button');
+            if(button)App.navigate('coaching',{coachTab:button.dataset.do});
+        };
+        show(user.advisor);
+        api(endpoint+'&entry=1').then(data=>{
+            if(el.isConnected&&user.username===Storage.getCurrentUser()?.username&&data.me===user.username)show(data.advisor,data.invites);
+        }).catch(()=>{});
+    }
+    function management(){
+        if(!isCoach())return '';
+        return '<details class="cw-manage" '+(!student?'open':'')+'><summary>دعوت دانش‌آموز جدید</summary><form data-action="invite"><label>نام کاربری دانش‌آموز<input required name="username" dir="ltr" maxlength="32" placeholder="student_name"></label><button type="submit">ارسال دعوت</button><small>دانش‌آموز در صفحهٔ خانه، از بخش «مشاور من» دعوت را می‌پذیرد.</small></form></details>';
+    }
+    async function manage(action,params,method){
+        if(!same()||!isCoach()||busy)return;
+        const id=seq;
+        busy=true;root.setAttribute('aria-busy','true');
+        try{
+            const r=await fetch('/api/admin-students',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
+            const data=await r.json();
+            if(id!==seq||!same())return;
+            if(!r.ok)throw Error(data.error||'درخواست انجام نشد.');
+            if(action==='unlinkStudent'){Utils.showToast('اتصال قطع شد.','success');return init()}
+            if(action==='linkStudent'){
+                root.querySelector('.cw-manage form').reset();
+                root.querySelector('.cw-manage small').textContent=data.pending?'دعوت برای '+params.username+' ارسال شد. بعد از پذیرش، فهرست را تازه کن.':'این دانش‌آموز قبلاً متصل شده است.';
+            }
+            Utils.showToast(action==='saveNote'?'یادداشت خصوصی ذخیره شد.':data.pending?'دعوت ارسال شد.':'دانش‌آموز متصل است.','success');
+        }catch(e){if(id===seq)error(e)}
+        finally{if(id===seq){busy=false;root.removeAttribute('aria-busy')}}
+    }
+    function shortcuts(){
+        const actions=isCoach()?[['planner','برنامه‌ریزی','تقویم و انتشار برنامه','calendar'],['reports','بررسی گزارش‌ها','تأیید یا درخواست اصلاح','chart'],['session','جلسات','درخواست‌ها و تعیین زمان','people']]:
+            [['planner','دریافت برنامه','دیدن آخرین برنامهٔ هفتگی','calendar'],['session','درخواست جلسه','پیشنهاد تاریخ و ساعت','people'],['chat','پیام به مشاور','گفت‌وگوی خصوصی','chat']];
+        return '<div class="cw-short">'+actions.map(([key,title,desc,icon])=>'<button type="button" data-do="'+(key==='chat'?'chat':'tab')+'" data-ref="'+(key==='chat'?'':key)+'"><i aria-hidden="true">'+(window.WebStudio?.icon(icon)||'←')+'</i><span><b>'+title+'</b><small>'+desc+'</small></span></button>').join('')+'</div>';
+    }
+    function privateTools(){
+        if(!isCoach()||!student)return '';
+        return '<details><summary>یادداشت خصوصی و مدیریت اتصال · '+esc(student)+'</summary><form data-action="note"><label>فقط برای شما<textarea maxlength="2000" rows="4" name="note">'+esc(log.privateNote)+'</textarea></label><button type="submit">ذخیرهٔ یادداشت</button></form>'+btn('unlink','قطع اتصال با '+student)+'</details>';
+    }
     function render(){
         const invites=ctx.invites.map(i=>`<article><h3>درخواست مشاوره از ${esc(i.name)} · ${esc(i.advisor)}</h3>
             <p>با پذیرش، مشاور به پرونده، برنامه و گزارش‌های درسی‌ات دسترسی پیدا می‌کند و می‌تواند برنامه‌ات را تغییر دهد.</p>
-            ${btn('accept','پذیرش',i.advisor)} ${btn('reject','رد درخواست',i.advisor)}</article>`).join('');
-        const header=`<header><div><small>روند / مشاوره</small><h2>${isCoach()?'میز کار مشاور':'مشاور من'}</h2></div>
-        <div>${isCoach()?btn('admin','مدیریت شاگردان'):''} ${btn('reload','تازه‌سازی')}</div></header>`;
+            ${btn('accept','پذیرش دعوت',i.advisor)} ${btn('reject','رد درخواست',i.advisor)}</article>`).join('');
+        const header=`<header><div><small>روند / مشاوره</small><h2>${isCoach()?'داشبورد مشاوره':'مشاور من'}</h2></div>
+        <div>${isCoach()?btn('invite','＋ دعوت دانش‌آموز'):''} ${btn('reload','تازه‌سازی')}</div></header>`;
         if(!student){
-            root.innerHTML=header+publicForm()+invites+familyPanel()+(invites?'':'<article>'+(isCoach()?'از مدیریت شاگردان درخواست اتصال بفرست.':'هنوز به مشاوری متصل نیستی. درخواست‌های جدید اینجا نمایش داده می‌شن.')+'</article>');
+            root.innerHTML=header+'<div role="alert"></div>'+invites+management()+familyPanel()+publicForm()+(invites?'':'<article>'+(isCoach()?'پس از پذیرش اولین دعوت، پروندهٔ دانش‌آموز اینجا نمایش داده می‌شود.':'هنوز دعوتی نداری. نام کاربری خودت را به مشاور بده تا برایت دعوت بفرستد. سپس «تازه‌سازی» را بزن و دعوت را بپذیر.')+'</article>');
             return;
         }
         const events=log.events,peer=isCoach()?student:ctx.advisor.username;
+        const pendingSessions=events.filter(e=>e.start>Date.now()&&!e.confirmed&&e.by!==ctx.me);
         const upcoming=events.filter(e=>e.start>Date.now()&&e.confirmed).sort((a,b)=>a.start-b.start)[0];
         const shown=tab==='home'?events.slice(0,8):events.filter(e=>groups[tab]?.includes(e.type));
         const paid=events.filter(e=>e.simulatedAt).reduce((sum,e)=>sum+e.amount,0);
-        root.innerHTML=header+publicForm()+invites+familyPanel()+`<div class="cw-bar">
+        root.innerHTML=header+invites+management()+`<div class="cw-bar">
             ${isCoach()?'<label>دانش‌آموز <select>'+ctx.students.map(u=>'<option '+(u===student?'selected':'')+'>'+esc(u)+'</option>').join('')+'</select></label>':'<b>'+esc(ctx.advisor.name||peer)+'</b>'}
             ${btn('chat','گفت‌وگو')} ${btn('schedule','برنامهٔ درسی')}</div>
-            <nav>${[...Object.keys(tabs),...(isCoach()?['analysis']:[])].map(t=>'<button aria-pressed="'+(t===tab)+'" data-do="tab" data-ref="'+t+'">'+(tabs[t]||'دستیار هوشمند')+'</button>').join('')}</nav>
+            ${tab==='home'?shortcuts():''}<nav aria-label="بخش‌های مشاوره">${[...Object.keys(tabs),...(isCoach()?['analysis']:[])].map(t=>'<button aria-pressed="'+(t===tab)+'" data-do="tab" data-ref="'+t+'">'+(tabs[t]||'دستیار هوشمند')+'</button>').join('')}</nav>
             <div role="alert"></div>
             ${tab==='invoice'?'<aside>همهٔ پرداخت‌ها آزمایشی‌اند و پولی جابه‌جا نمی‌شود. مجموع پرداخت آزمایشی این پرونده '+fa(paid)+' تومان</aside>':''}
+            ${tab==='home'&&pendingSessions.length?'<aside>'+fa(pendingSessions.length)+' درخواست جلسه منتظر تأیید شماست. '+btn('tab','بررسی درخواست‌ها','session')+'</aside>':''}
             ${tab==='home'&&upcoming?'<aside>جلسهٔ بعدی · '+esc(upcoming.title)+' · '+date(upcoming.start)+'</aside>':''}
             ${tab==='home'?'<div class="cw-metrics">'+dashboard()+'</div>':''}
             ${tab==='invoice'&&isCoach()?'<aside>کل پرداخت‌های آزمایشی این ماه میلادی · <b class="cw-income">'+fa(total('simulated'))+'</b> تومان</aside>':''}
             ${tab==='mail'?'<div class="cw-mail cw-grid"></div>':''}
             ${tab==='planner'?'<div class="cw-plan"></div>':''}
             ${tab==='reports'?reports():tab==='analysis'&&isCoach()?aiBox():''}
-            <div class="cw-grid" ${['mail','planner','reports','analysis'].includes(tab)?'style="display:none"':''}><div><h3>${tab==='home'?'آخرین فعالیت‌ها':tabs[tab]}</h3>${shown.map(card).join('')||'<article>هنوز موردی ثبت نشده.</article>'}</div>${editor()}</div>`;
-        root.querySelector('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
+            <div class="cw-grid" ${['mail','planner','reports','analysis'].includes(tab)?'style="display:none"':''}><div><h3>${tab==='home'?'آخرین فعالیت‌ها':tabs[tab]}</h3>${shown.map(card).join('')||'<article>هنوز موردی ثبت نشده.</article>'}</div>${editor()}</div>${tab==='home'?privateTools()+familyPanel()+publicForm():''}`;
+        if(tab==='session')root.querySelector('form[data-action=booking]')?.scrollIntoView({block:'nearest'});
         if(tab==='mail')void mailbox(root.querySelector('.cw-mail'));
         if(tab==='planner')void CoachPlanner(root.querySelector('.cw-plan'),{student,ctx,api,endpoint,esc,fa});
     }
@@ -302,7 +355,7 @@ window.Coaching=(()=>{
                 lastPulse='';void sendPulse();
                 return init(student);
             }
-            log={...log,...result};render();void refreshMetrics();
+            log={...log,...result};render();Utils.showToast(body.action==='booking'?'درخواست برای مشاور ارسال شد.':'تغییرات ثبت شد.','success');void refreshMetrics();
         }catch(e){if(id===seq)error(e)}
         finally{if(id===seq)busy=false;root.removeAttribute('aria-busy')}
     }
@@ -325,7 +378,11 @@ window.Coaching=(()=>{
             if(text!==null)return submit({action:'review',ref,verdict:action,text});
             return;
         }
-        if(action==='admin')return App.navigate('admin');
+        if(action==='invite'){root.querySelector('.cw-manage').open=true;root.querySelector('[name=username]').focus();return}
+        if(action==='unlink'){
+            if(isCoach()&&confirm('اتصال به '+student+' قطع شود؟ دسترسی به پرونده متوقف می‌شود.'))return manage('unlinkStudent',{username:student},'DELETE');
+            return;
+        }
         if(action==='chat')return Messenger.open(isCoach()?student:ctx.advisor.username);
         if(action==='schedule')return isCoach()?Schedule.openForStudent(student):App.navigate('schedule');
         if(action==='remedy'){
@@ -345,6 +402,8 @@ window.Coaching=(()=>{
     root.onsubmit=e=>{
         e.preventDefault();
         const body=Object.fromEntries(new FormData(e.target));
+        if(e.target.dataset.action==='invite')return manage('linkStudent',{username:body.username.trim().replace(/^@/,'').toLowerCase()},'POST');
+        if(e.target.dataset.action==='note')return manage('saveNote',{username:student,note:body.note},'PATCH');
         if(e.target.dataset.action==='publicCard')body.published=body.published==='on';
         if(e.target.dataset.action==='shareFamily'){
             body.ids=new FormData(e.target).getAll('ids');
@@ -356,5 +415,5 @@ window.Coaching=(()=>{
         if(body.start)body.start=new Date(body.start).getTime();
         submit({...body,action:e.target.dataset.action});
     };
-    return {init,clear};
+    return {init,clear,studentHome};
 })();

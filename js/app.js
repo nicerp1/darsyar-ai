@@ -107,6 +107,7 @@ const App = (function () {
         const appLayout = document.getElementById('app-main-layout');
 
         if (!user) {
+            window.Coaching?.clear();
             if (routeOwner) {
                 history.replaceState({...history.state, [routeKey]:null}, '');
                 currentView = 'dashboard';
@@ -178,22 +179,28 @@ const App = (function () {
 
     function renderSidebarRolePermissions() {
         const user = Storage.getCurrentUser();
+        const advisor=user?.accountType==='advisor';
+        const home=document.getElementById('nav-dashboard'), hub=document.getElementById('nav-coaching');
+        home.style.setProperty('display',advisor?'none':'flex','important');
+        home.after(hub);
+        hub.querySelector('span:last-child').textContent=advisor?'داشبورد مشاوره':'مشاور من';
         const adminNav = document.getElementById('nav-admin');
         if (adminNav) {
-            if (user && ['admin', 'advisor'].includes(user.accountType)) {
-                adminNav.style.display = 'flex';
-                const label = adminNav.querySelector('span:last-child'); if (label) label.textContent = user.accountType === 'advisor' ? 'پنل مشاوره' : 'مدیریت پلتفرم';
+            if (user?.accountType === 'admin') {
+                adminNav.style.setProperty('display','flex','important');
+                const label = adminNav.querySelector('span:last-child'); if (label) label.textContent = 'مدیریت پلتفرم';
             } else {
-                adminNav.style.display = 'none';
+                adminNav.style.setProperty('display','none','important');
             }
         }
     }
 
-    function navigate(viewName, {restore,replace = false} = {}) {
+    function navigate(viewName, {restore,replace = false,coachTab} = {}) {
         if(['ai-writing','ai-research'].includes(viewName))viewName='ai-assistant';
         const previousView = currentView;
         if (!isFeatureEnabled(viewName) || !document.getElementById(`view-${viewName}`)) viewName = 'dashboard';
-        if (viewName === 'admin' && !Storage.isManager()) {
+        if(Storage.getCurrentUser()?.accountType==='advisor'&&['admin','dashboard'].includes(viewName))viewName='coaching';
+        if (viewName === 'admin' && Storage.getCurrentUser()?.accountType!=='admin') {
             currentView = 'dashboard';
             if (typeof Utils !== 'undefined') Utils.showToast('دسترسی به این بخش فقط برای مدیر اصلی مجاز است.', 'error');
             viewName = 'dashboard';
@@ -232,7 +239,7 @@ const App = (function () {
 
         // Trigger module specific initializer
         switch (viewName) {
-            case 'coaching': window.Coaching.init(); break;
+            case 'coaching': window.Coaching.init(null,coachTab); break;
             case 'dashboard':
                 if (typeof Dashboard !== 'undefined') Dashboard.init();
                 break;

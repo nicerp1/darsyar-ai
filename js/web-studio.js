@@ -64,12 +64,13 @@ const WebStudio = (() => {
     const workspaceIcon = name => `<span class="material-symbols-outlined" aria-hidden="true">${icon(workspaceIcons[name] || name, 'workspace-icon')}</span>`;
     let ready = false;
     const mobileTabForRoute = route => {
+        if(route==='coaching')return Storage.getCurrentUser()?.accountType==='advisor'?'dashboard':'coaching';
         if (['dashboard','stats','pomodoro','schedule','profile'].includes(route)) return route;
         if (route === 'study-rooms') return 'study-rooms';
         if (['chat','admin','legal','subscription'].includes(route)) return 'profile';
         return 'stats';
     };
-    const viewLabels = { dashboard:'امروزِ تو', pomodoro:'اتاق مطالعهٔ فردی', 'study-rooms':'اتاق مطالعهٔ گروهی', chat:'گفت‌وگو', schedule:'برنامه من', stats:'آمار و پیشرفت', 'ai-assistant':'هوش مصنوعی روند', flashcards:'فلش‌کارت', 'ai-writing':'کارگاه نوشتن', 'ai-research':'پژوهش', gamification:'لیگ و دوستان', coaching:'مشاوره', admin:'پنل مشاوره', profile:'پروفایل', legal:'قوانین و حریم خصوصی' };
+    const viewLabels = { dashboard:'امروزِ تو', pomodoro:'اتاق مطالعهٔ فردی', 'study-rooms':'اتاق مطالعهٔ گروهی', chat:'گفت‌وگو', schedule:'برنامه من', stats:'آمار و پیشرفت', 'ai-assistant':'هوش مصنوعی روند', flashcards:'فلش‌کارت', 'ai-writing':'کارگاه نوشتن', 'ai-research':'پژوهش', gamification:'لیگ و دوستان', coaching:'مشاوره', admin:'مدیریت پلتفرم', profile:'پروفایل', legal:'قوانین و حریم خصوصی' };
 
     function init() {
         if (!enabled() || ready) return;

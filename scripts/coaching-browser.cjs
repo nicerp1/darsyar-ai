@@ -11,6 +11,11 @@ const mocks={
     findStudentAdvisor:u=>get('coach','linked_students',[]).includes(u)?{username:'coach'}:null,
     getDataValue:get,
     db:(path,opts)=>{
+        if(!opts&&path.includes('key=like.im_coach_invite_')){
+            const u=new URL('https://local/'+path).searchParams.get('username').slice(3);
+            return [...rows].filter(([k])=>k.startsWith(u+'/im_coach_invite_')).map(([,value])=>({value}));
+        }
+        if(!opts&&path.startsWith('profiles?username=eq.bob&'))return [{username:'bob'}];
         if(!opts)return path.startsWith('profiles?username=eq.parent&')?[{username:'parent'}]:[];
         if(opts.method==='DELETE'){
             const q=new URL('https://local/'+path).searchParams;
@@ -32,6 +37,7 @@ const mocks={
 const original={...api};
 Object.assign(api,mocks);
 const handler=require('../lib/coaching');
+const management=require('../api/admin-students');
 Object.assign(api,original);
 
 const { readFile } = require('node:fs/promises');
@@ -51,9 +57,9 @@ async function client(browser, username, viewport, testData = {}) {
         const url=new URL(route.request().url());
         if (url.origin!==origin) return route.abort();
         if (url.pathname==='/api/bootstrap') return route.fulfill({json:{user:{username,name:username,avatar:'avatar:2',accountType:username==='coach'?'advisor':'student'},data:{settings:{sound:false},schedule:structuredClone(schedule),...testData}}});
-        if(url.searchParams.has('coaching')){
+        if(url.pathname==='/api/admin-students'){
             let status,json;
-            await handler({name:username,headers:route.request().headers(),method:route.request().method(),query:Object.fromEntries(url.searchParams),body:route.request().postDataJSON()},
+            await (url.searchParams.has('coaching')?handler:management)({name:username,headers:route.request().headers(),method:route.request().method(),query:Object.fromEntries(url.searchParams),body:route.request().postDataJSON()},
                 {setHeader(){},status(code){status=code;return this},json(value){json=value}});
             return route.fulfill({status,json});
         }
@@ -75,14 +81,39 @@ async function client(browser, username, viewport, testData = {}) {
         async function open(username,width){
             const {page,errors}=await client(browser,username,{width,height:850});
             await page.goto(origin,{waitUntil:'domcontentloaded'});
-            await page.locator('#view-dashboard.active').waitFor();
-            if(width>900)await page.locator('#nav-coaching').click({timeout:4000});else await page.evaluate(()=>App.navigate('coaching'));
+            await page.locator(username==='coach'?'#view-coaching.active':'#view-dashboard.active').waitFor();
+            if(username==='coach'){
+                assert.equal(await page.locator('#nav-admin').isVisible(),false);
+                await page.locator('#view-coaching [data-do=invite]').click();
+                await page.locator('.cw-manage input').waitFor();
+            }else{
+                await page.locator('.cw-entry [data-do=session]').click();
+                const booking=page.locator('form[data-action=booking]');
+                await booking.locator('[name=title]').fill('مشاوره درسی');
+                const future=new Date(Date.now()+2*86400000).toISOString().slice(0,16);
+                await booking.locator('[name=start]').fill(future);
+                await booking.locator('button').click();
+                await page.locator('#view-coaching article').filter({hasText:'مشاوره درسی'}).waitFor();
+            }
             const view=page.locator('#view-coaching');
             await view.locator('[data-ref="invoice"]').click();
             assert.deepEqual(errors,[]);
             return view;
         }
         const coach=await open('coach',1400);
+        await coach.locator('[data-do=invite]').click();
+        await coach.locator('.cw-manage input').fill('@bob');
+        await coach.locator('.cw-manage button').click();
+        await coach.locator('.cw-manage small').filter({hasText:'bob'}).waitFor();
+        const invited=await client(browser,'bob',{width:360,height:800});
+        await invited.page.goto(origin);
+        await invited.page.locator('.cw-entry button').filter({hasText:'پذیرش'}).click();
+        await invited.page.locator('[data-do=accept]').click();
+        await invited.page.locator('.cw-short [data-ref=planner]').click();
+        await invited.page.locator('.cp-week').waitFor();
+        assert.deepEqual(invited.errors,[]);
+        await invited.context.close();
+        console.log('PASS advisor invitation and first mobile student connection');
         await coach.locator('[name=title]').fill('ماه اول');
         await coach.locator('[name=amount]').fill('300000');
         await coach.locator('[name=days]').fill('30');
@@ -97,7 +128,10 @@ async function client(browser, username, viewport, testData = {}) {
         await student.getByText(/پرداخت آزمایشی ثبت شد/).waitFor();
         await coach.locator('[data-do=reload]').click();
         await coach.getByText(/پرداخت آزمایشی ثبت شد/).waitFor();
-        await coach.locator('[data-ref=planner]').click();
+        await coach.locator('nav [data-ref=session]').click();
+        await coach.locator('[data-do=confirm]').first().click();
+        await coach.getByText('تأیید شده',{exact:true}).waitFor();
+        await coach.locator('nav [data-ref=planner]').click();
         await coach.locator('.cp-editor [name=subject]').fill('فیزیک');
         await coach.locator('.cp-editor [name=tests]').fill('15');
         await coach.locator('.cp-editor [type=submit]').click();

@@ -1013,14 +1013,10 @@
                 <section id="view-coaching" class="view-section" aria-label="مشاوره"></section>
                 <section id="view-admin" class="view-section counselor-center">
                     <header class="counselor-hero">
-                        <div class="counselor-hero-copy"><span class="counselor-kicker">مرکز عملیات آموزشی</span><h2 id="admin-role-title">پنل مشاوره روند</h2><p id="admin-role-subtitle">دانش‌آموزها، برنامه‌ها و گزارش‌های مطالعه را یک‌جا مدیریت کنید.</p></div>
+                        <div class="counselor-hero-copy"><span class="counselor-kicker">مرکز عملیات آموزشی</span><h2 id="admin-role-title">مرکز مدیریت پلتفرم</h2><p id="admin-role-subtitle">دانش‌آموزها، برنامه‌ها و گزارش‌های مطالعه را یک‌جا مدیریت کنید.</p></div>
                         <button id="admin-refresh" class="counselor-refresh" type="button" onclick="Admin.refreshOverview()"><span class="material-symbols-outlined" aria-hidden="true">sync</span><span>همگام‌سازی</span></button>
                     </header>
 
-                    <section id="advisor-link-card" class="counselor-connect hidden" aria-labelledby="advisor-link-title">
-                        <div><span class="material-symbols-outlined" aria-hidden="true">person_add</span><div><h3 id="advisor-link-title">افزودن دانش‌آموز</h3><p>نام کاربری دقیق دانش‌آموز را وارد کنید؛ اطلاعات حساب یا رمز او نمایش داده نمی‌شود.</p></div></div>
-                        <form onsubmit="event.preventDefault(); Admin.linkStudent();"><label class="sr-only" for="advisor-link-username">نام کاربری دانش‌آموز</label><input id="advisor-link-username" class="form-control" autocomplete="off" placeholder="username@ بدون علامت"><button id="advisor-link-submit" class="btn-gold" type="submit"><span class="material-symbols-outlined" aria-hidden="true">add</span> اتصال</button></form>
-                    </section>
 
                     <div class="counselor-kpis" aria-label="خلاصه عملکرد">
                         <article><span class="material-symbols-outlined" aria-hidden="true">groups</span><small>دانش‌آموزان من</small><strong id="admin-stat-users">۰</strong></article>
@@ -1051,7 +1047,7 @@
                                 </div>
 
                                 <section class="counselor-card counselor-report-card"><div class="counselor-card-heading"><div><span class="material-symbols-outlined" aria-hidden="true">monitoring</span><h4>گزارش فعالیت و پیشرفت</h4></div></div><div id="admin-study-report" class="admin-study-report"></div></section>
-                                <section class="counselor-account-actions"><div><strong>مدیریت ارتباط</strong><p>مشاور می‌تواند اتصال را قطع کند؛ حذف دائمی حساب فقط برای مدیر اصلی ممکن است.</p></div><div><button id="advisor-unlink-student" class="btn-primary hidden" type="button" onclick="Admin.unlinkSelectedStudent()"><span class="material-symbols-outlined" aria-hidden="true">link_off</span> قطع اتصال</button><button id="admin-delete-student" class="admin-danger-button hidden" type="button" onclick="Admin.deleteSelectedStudent()"><span class="material-symbols-outlined" aria-hidden="true">person_remove</span> حذف کامل حساب</button></div></section>
+                                <section class="counselor-account-actions"><div><strong>مدیریت ارتباط</strong><p>حذف دائمی حساب فقط برای مدیر اصلی ممکن است.</p></div><div><button id="admin-delete-student" class="admin-danger-button hidden" type="button" onclick="Admin.deleteSelectedStudent()"><span class="material-symbols-outlined" aria-hidden="true">person_remove</span> حذف کامل حساب</button></div></section>
                             </div>
                         </main>
                     </div>
