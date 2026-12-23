@@ -133,3 +133,26 @@ test('public advisor profile requires opt-in and advisor account',async()=>{
     assert.equal(profile.username,'coach');
     assert.equal((await run('coach',{...card,published:false})).published,false);
 });
+
+test('advisor tasks: isolation, validation, version checks, toggle and delete',async()=>{
+    const task={desk:'1',revision:'',action:'add',title:'private',due:Date.now(),user:'alice'};
+    await run('alice',task,403);
+    await run('coach',{...task,user:'unlinked'},400);
+    const created=await run('coach',task);
+    await run('coach',task,409);
+    const id=created.items[0].id;
+    const updated=await run('coach',{desk:'1',action:'toggle',id,revision:created.revision});
+    assert.equal(updated.items[0].done,true);
+    const deleted=await run('coach',{desk:'1',action:'remove',id,revision:updated.revision});
+    assert.equal(deleted.items.length,0);
+});
+test('extended analytics keep the last fortnight intact and attribute subjects by date',()=>{
+    const now=Date.parse('2026-10-12T12:00Z');
+    const data={study_history:[{date:'2026-10-12',hours:1},{date:'2026-10-04',hours:2},{date:'2026-09-20',hours:3}],
+        focus_records:[{endedAt:'2026-10-12T11:00Z',subject:'Math',seconds:3600}],schedule:[{tasks:[{subject:'Math',durationMinutes:50,status:'completed'}]}]};
+    const r=require('../lib/coach-insights').summary('alice',data,'coach',now,true);
+    assert.deepEqual([r.week,r.previous,r.minutes.length,r.times.length],[60,120,60,14]);
+    assert.deepEqual(r.plan[0],{goal:50,finished:50});
+    assert.equal(r.subjects[0].minutes,60);
+    assert.equal(r.minutes.reduce((s,n)=>s+n,0),360);
+});

@@ -18,31 +18,49 @@ window.Coaching=(()=>{
         if(!r.ok)throw Error(data.error||'درخواست انجام نشد.');
         return data;
     }
-    function clear(){
+    let desk;
+    function clear(keep=false){
+        if(!keep){desk?.close();desk=null}
         seq++;clearInterval(poll);metrics=[];busy=false;ctx=log=student=null;root.replaceChildren();
     }
     function error(e){
+        if(desk)desk.navigate('detail');
         const msg=root.querySelector('[role=alert]');
         if(msg)msg.textContent=e.message;
         else root.innerHTML='<div role="alert">'+esc(e.message)+'</div>'+btn('reload','تلاش دوباره');
     }
     async function init(target,destination){
-        clear();
+        clear(Boolean(target));
         const id=seq,account=Storage.getCurrentUser()?.username;
-        if(!target)tab=Object.hasOwn(tabs,destination)?destination:'home';
+        if(destination&&Object.hasOwn(tabs,destination))tab=destination;
+        else if(!target)tab=Object.hasOwn(tabs,destination)?destination:'home';
         root.innerHTML='<div role="status">در حال دریافت پرونده…</div>';
         try{
             const data=await api(endpoint);
             if(id!==seq||data.me!==account||account!==Storage.getCurrentUser()?.username)return;
             ctx=data;
+            if(isCoach()&&!desk){
+                if(!document.getElementById('advisor-css')){
+                    const css=document.createElement('link');
+                    css.id='advisor-css';css.rel='stylesheet';css.href='/css/advisor-desk.css';document.head.append(css);
+                }
+                const mod=await import('./advisor-desk.js');
+                if(id!==seq||!same())return;
+                desk=mod.mount({root,ctx,api,endpoint,esc,fa,openRecord:init,invite:key=>{
+                    if(key==='public'&&tab!=='home'){tab='home';render()}
+                    const panel=root.querySelector(key==='invite'?'.cw-manage':'form[data-action=publicCard]');
+                    const details=panel?.closest('details');
+                    if(details){details.open=true;details.scrollIntoView({block:'start'});panel.querySelector('input')?.focus()}
+                }});
+            }
             if(ctx.role==='student') Storage.getCurrentUser().advisor=ctx.advisor;
             student=isCoach()?(ctx.students.includes(target)?target:ctx.students[0]):ctx.advisor?ctx.me:null;
             const result=student?await api(endpoint+'&student='+encodeURIComponent(student)):null;
             if(id!==seq||!same())return;
             log=result;render();
-            if(student){
+            if(student||isCoach()){
                 await refreshMetrics();
-                if(id===seq&&same()&&isCoach())poll=setInterval(()=>{if(!document.hidden&&!busy)refreshMetrics()},30000);
+                if(id===seq&&same()&&isCoach())poll=setInterval(()=>{if(!document.hidden&&!busy)refreshMetrics()},60000);
             }
         }catch(e){if(id===seq)error(e)}
     }
@@ -52,7 +70,7 @@ window.Coaching=(()=>{
         const current=metrics.find(m=>m.user===student);
         if(!current)return '';
         const value=(label,n)=>'<section><small>'+label+'</small><strong>'+fa(n)+'</strong></section>';
-        const cards=isCoach()?'<div class="cw-kpis">'+value('دانش‌آموزان',metrics.length)+value('در حال مطالعه',metrics.filter(m=>m.live?.status==='focus').length)+value('میانگین دقیقهٔ امروز',Math.round(metrics.reduce((n,m)=>n+m.times.at(-1),0)/metrics.length))+value('گزارش بررسی‌نشده',total('pending'))+value('جلسات امروز',total('sessions'))+'</div>':'';
+        const cards=isCoach()&&!desk?'<div class="cw-kpis">'+value('دانش‌آموزان',metrics.length)+value('در حال مطالعه',metrics.filter(m=>m.live?.status==='focus').length)+value('میانگین دقیقهٔ امروز',Math.round(metrics.reduce((n,m)=>n+m.times.at(-1),0)/metrics.length))+value('گزارش بررسی‌نشده',total('pending'))+value('جلسات امروز',total('sessions'))+'</div>':'';
         const chart=current.times.slice(7).map((v,i)=>{
             const day=new Date(current.days[i+7]+'T12:00:00Z').toLocaleDateString('fa-IR',{weekday:'short',timeZone:'Asia/Tehran'});
             return '<div><small>'+fa(v)+'</small><i style="height:'+Math.max(2,Math.round(v*78/Math.max(1,...current.times.slice(7))))+'px"></i>'+day+'</div>';
@@ -126,8 +144,11 @@ window.Coaching=(()=>{
         try{
             const data=await api(endpoint+'&overview=1');
             if(id!==seq||!same())return;
-            metrics=data.items;
+            metrics=data.items;desk?.update(metrics);
             const slot=root.querySelector('.cw-metrics');
+            const heading=root.querySelector('header h2');
+            const person=metrics.find(m=>m.user===student);
+            if(isCoach()&&heading&&person)heading.textContent='پروندهٔ '+(person.name||student)+(person.grade?' · '+person.grade:'');
             if(slot&&!slot.querySelector('.cw-search')?.value&&!slot.contains(document.activeElement))slot.innerHTML=dashboard();
             const sum=root.querySelector('.cw-income');
             if(sum)sum.textContent=fa(total('simulated'));
@@ -289,6 +310,7 @@ window.Coaching=(()=>{
             if(id!==seq||!same())return;
             if(!r.ok)throw Error(data.error||'درخواست انجام نشد.');
             if(action==='unlinkStudent'){Utils.showToast('اتصال قطع شد.','success');return init()}
+            if(action==='saveNote')log.privateNote=params.note;
             if(action==='linkStudent'){
                 root.querySelector('.cw-manage form').reset();
                 root.querySelector('.cw-manage small').textContent=data.pending?'دعوت برای '+params.username+' ارسال شد. بعد از پذیرش، فهرست را تازه کن.':'این دانش‌آموز قبلاً متصل شده است.';
@@ -310,7 +332,7 @@ window.Coaching=(()=>{
         const invites=ctx.invites.map(i=>`<article><h3>درخواست مشاوره از ${esc(i.name)} · ${esc(i.advisor)}</h3>
             <p>با پذیرش، مشاور به پرونده، برنامه و گزارش‌های درسی‌ات دسترسی پیدا می‌کند و می‌تواند برنامه‌ات را تغییر دهد.</p>
             ${btn('accept','پذیرش دعوت',i.advisor)} ${btn('reject','رد درخواست',i.advisor)}</article>`).join('');
-        const header=`<header><div><small>روند / مشاوره</small><h2>${isCoach()?'داشبورد مشاوره':'مشاور من'}</h2></div>
+        const header=(isCoach()?'<div class="cw-back">'+btn('returnDesk','→ داشبورد')+btn('directory','دانش‌آموزان')+(student?btn('individual','تحلیل و چاپ گزارش')+btn('reminder','پیگیری‌ها'):'')+'</div>':'')+`<header><div><small>روند / مشاوره</small><h2>${isCoach()?(student?'پروندهٔ '+esc(student):'دعوت دانش‌آموز'):'مشاور من'}</h2></div>
         <div>${isCoach()?btn('invite','＋ دعوت دانش‌آموز'):''} ${btn('reload','تازه‌سازی')}</div></header>`;
         if(!student){
             root.innerHTML=header+'<div role="alert"></div>'+invites+management()+familyPanel()+publicForm()+(invites?'':'<article>'+(isCoach()?'پس از پذیرش اولین دعوت، پروندهٔ دانش‌آموز اینجا نمایش داده می‌شود.':'هنوز دعوتی نداری. نام کاربری خودت را به مشاور بده تا برایت دعوت بفرستد. سپس «تازه‌سازی» را بزن و دعوت را بپذیر.')+'</article>');
@@ -323,7 +345,7 @@ window.Coaching=(()=>{
         const paid=events.filter(e=>e.simulatedAt).reduce((sum,e)=>sum+e.amount,0);
         root.innerHTML=header+invites+management()+`<div class="cw-bar">
             ${isCoach()?'<label>دانش‌آموز <select>'+ctx.students.map(u=>'<option '+(u===student?'selected':'')+'>'+esc(u)+'</option>').join('')+'</select></label>':'<b>'+esc(ctx.advisor.name||peer)+'</b>'}
-            ${btn('chat','گفت‌وگو')} ${btn('schedule','برنامهٔ درسی')}</div>
+            ${btn('chat','گفت‌وگو')} ${btn('schedule',isCoach()?'ویرایش برنامهٔ فعلی':'برنامهٔ درسی')}</div>
             ${tab==='home'?shortcuts():''}<nav aria-label="بخش‌های مشاوره">${[...Object.keys(tabs),...(isCoach()?['analysis']:[])].map(t=>'<button aria-pressed="'+(t===tab)+'" data-do="tab" data-ref="'+t+'">'+(tabs[t]||'دستیار هوشمند')+'</button>').join('')}</nav>
             <div role="alert"></div>
             ${tab==='invoice'?'<aside>همهٔ پرداخت‌ها آزمایشی‌اند و پولی جابه‌جا نمی‌شود. مجموع پرداخت آزمایشی این پرونده '+fa(paid)+' تومان</aside>':''}
@@ -364,6 +386,10 @@ window.Coaching=(()=>{
         const el=e.target.closest('[data-do]');
         if(!el||busy)return;
         const {do:action,ref}=el.dataset;
+        if(action==='returnDesk')return init();
+        if(action==='directory')return desk?.navigate('students');
+        if(action==='individual')return desk?.navigate('stats',student);
+        if(action==='reminder')return desk?.navigate('tasks',student);
         if(action==='reload')return init(student);
         if(!same())return;
         if(action==='room'&&/^[a-f0-9-]{36}\.[a-f0-9]{48}$/.test(ref)){

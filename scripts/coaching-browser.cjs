@@ -4,6 +4,7 @@ const api=require('../api/_supabase');
 const rows=new Map();
 const key=(u,k)=>u+'/'+k;
 const get=(u,k,d)=>rows.get(key(u,k))??d;
+const people=['alice','sara','sina','mahsa'].map((username,i)=>({username,name:['مهسا رضایی','سارا احمدی','سینا حسینی','نگین محمدی'][i],grade:['دوازدهم تجربی','یازدهم ریاضی','دهم انسانی','دوازدهم ریاضی'][i],avatar:'avatar:'+(i+1)}));
 const mocks={
     getSession:req=>({username:req.name}),
     getAccountType:u=>u==='coach'?'advisor':'student',
@@ -11,6 +12,23 @@ const mocks={
     findStudentAdvisor:u=>get('coach','linked_students',[]).includes(u)?{username:'coach'}:null,
     getDataValue:get,
     db:(path,opts)=>{
+        if(!opts&&path.includes('key=eq.schedule&select=value,updated_at')){
+            const value=rows.get('alice/schedule');
+            return value?[{value:structuredClone(value),updated_at:'2026-01-01'}]:[];
+        }
+        if(!opts&&path.startsWith('profiles?username=in.'))return people;
+        if(!opts&&path.startsWith('app_data?username=in.')){
+            return people.flatMap(({username},idx)=>{
+            const times=[[2,4,3,6,2,4,3],[2,1,0,2,0,0,0],[0,2,1,2,3,4,2],[0,0,3,4,1,2,3]][idx];
+            const at=Date.now()-60000*(15+idx*22);
+            const base=[{username,key:'im_coach_log_coach',value:{events:[{title:['بررسی تست‌های زیست','رفع اشکال ریاضی','جمع‌بندی فصل اول','برنامهٔ فردا'][idx],at,type:['feedback','exam','session','booking'][idx],start:idx>1?Date.now()+idx*3600000:undefined}]}},
+                {username,key:'schedule',value:Array.from({length:7},(_,d)=>({tasks:[{subject:'درس',durationMinutes:60,status:d<[5,1,7,3][idx]?'completed':'pending'}]}))}];
+            if(!idx)base.push({username,key:'im_coach_live',value:{advisor:'coach',at}},{username,key:'im_coach_pulse',value:{advisor:'coach',at:Date.now(),start:at,end:Date.now()+60000,status:'focus',subject:'زیست‌شناسی'}});
+            const data=times.map((hours,i)=>({hours,date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(Date.now()-(6-i)*86400000)}));
+            return base.concat({username,key:'study_history',value:data});
+        });
+
+        }
         if(!opts&&path.includes('key=like.im_coach_invite_')){
             const u=new URL('https://local/'+path).searchParams.get('username').slice(3);
             return [...rows].filter(([k])=>k.startsWith(u+'/im_coach_invite_')).map(([,value])=>({value}));
@@ -29,7 +47,7 @@ const mocks={
         }
         const params=new URL('https://local/'+path).searchParams;
         const id=key(row.username||params.get('username').slice(3),row.key||params.get('key').slice(3));
-        if(opts.method==='PATCH'&&params.get('value->>revision')!=='eq.'+rows.get(id).revision)return [];
+        if(opts.method==='PATCH'&&!id.endsWith('/schedule')&&params.get('value->>revision')!=='eq.'+rows.get(id).revision)return [];
         rows.set(id,structuredClone(row.value));
         return [row];
     }
@@ -52,11 +70,11 @@ async function client(browser, username, viewport, testData = {}) {
     const context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone,reducedMotion:phone?'reduce':'no-preference'});
     const page=await context.newPage(), errors=[];
     page.setDefaultTimeout(8000);
-    page.on('pageerror',e=>errors.push(e.message));
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
     await page.route('**/*',async route=>{
         const url=new URL(route.request().url());
         if (url.origin!==origin) return route.abort();
-        if (url.pathname==='/api/bootstrap') return route.fulfill({json:{user:{username,name:username,avatar:'avatar:2',accountType:username==='coach'?'advisor':'student'},data:{settings:{sound:false},schedule:structuredClone(schedule),...testData}}});
+        if (url.pathname==='/api/bootstrap') return route.fulfill({json:{user:{username,name:username==='coach'?'کیان کاکی':username,avatar:'avatar:2',accountType:username==='coach'?'advisor':'student'},data:{settings:{sound:false},schedule:structuredClone(schedule),...testData}}});
         if(url.pathname==='/api/admin-students'){
             let status,json;
             await (url.searchParams.has('coaching')?handler:management)({name:username,headers:route.request().headers(),method:route.request().method(),query:Object.fromEntries(url.searchParams),body:route.request().postDataJSON()},
@@ -75,7 +93,7 @@ async function client(browser, username, viewport, testData = {}) {
     return {context,page,errors};
 }
 (async()=>{
-    rows.set('coach/linked_students',['alice']);
+    rows.set('coach/linked_students',people.map(p=>p.username));
     const browser=await chromium.launch({channel:process.env.RAVAND_BROWSER_CHANNEL||'chrome'});
     try{
         async function open(username,width){
@@ -84,7 +102,48 @@ async function client(browser, username, viewport, testData = {}) {
             await page.locator(username==='coach'?'#view-coaching.active':'#view-dashboard.active').waitFor();
             if(username==='coach'){
                 assert.equal(await page.locator('#nav-admin').isVisible(),false);
-                await page.locator('#view-coaching [data-do=invite]').click();
+                await page.locator('#adv .ad-kpis').waitFor();
+                if(process.env.COACH_SCREENSHOTS){
+                    for(const w of [1600,390,820,1400]){
+                        await page.setViewportSize({width:w,height:w===1600?940:850});
+                        await page.waitForTimeout(300);
+                        assert(await page.locator('.content-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+                        await page.screenshot({path:process.env.COACH_SCREENSHOTS+'/desk'+w+'.png'});
+                    }
+                }
+                const hub=page.locator('#adv');
+                await hub.locator('[data-act=theme]').click();
+                assert(await page.locator('body').evaluate(b=>b.classList.contains('advisor-night')));
+                await hub.locator('[data-act=theme]').click();
+                await hub.locator('.ad-search input').fill('سینا');
+                await hub.locator('.ad-search .ad-row').click();
+                await page.locator('#view-coaching header h2').filter({hasText:'سینا'}).waitFor();
+                await hub.locator('.ad-links [data-act=main]').click();
+                await hub.locator('[data-filter=range]').selectOption('30');
+                assert.equal(await hub.locator('.ad-plot circle').count(),60);
+                await hub.locator('[data-filter=mode]').selectOption('plan');
+                assert.equal(await hub.locator('.ad-plot circle').count(),14);
+                await hub.locator('.ad-links [data-act=students]').click();
+                await hub.locator('#ad-find').fill('zzzz');
+                assert.equal(await hub.locator('.ad-person').count(),0);
+                await hub.locator('#ad-find').fill('مهسا');
+                assert.equal(await hub.locator('.ad-person').count(),1);
+                await hub.locator('.ad-links [data-act=stats]').click();
+                await hub.locator('[data-filter=target]').selectOption('alice');
+                await page.emulateMedia({media:'print'});
+                assert(!await hub.locator('.ad-side').isVisible());
+                assert(await hub.locator('.ad-extra').isVisible());
+                await page.emulateMedia({media:'screen'});
+                await hub.locator('.ad-links [data-act=tasks]').click();
+                await hub.locator('[data-act=new]').click();
+                await hub.locator('[name=title]').fill('پیگیری آزمون');
+                await hub.locator('[name=due]').fill(new Date(Date.now()+86400000).toISOString().slice(0,16));
+                await hub.locator('dialog .ad-primary').click();
+                await hub.locator('[data-act=toggle]').click();
+                await hub.locator('.ad-rem.done').waitFor();
+                await hub.locator('.ad-links [data-act=main]').click();
+                await page.locator('#adv .ad-tiles [data-act=invite]').click();
+                console.log('PASS consultant charts, directory, private reminders');
                 await page.locator('.cw-manage input').waitFor();
             }else{
                 await page.locator('.cw-entry [data-do=session]').click();
@@ -114,6 +173,8 @@ async function client(browser, username, viewport, testData = {}) {
         assert.deepEqual(invited.errors,[]);
         await invited.context.close();
         console.log('PASS advisor invitation and first mobile student connection');
+        await coach.locator('.cw-bar select').first().selectOption('alice');
+        await coach.locator('header h2').filter({hasText:'مهسا'}).waitFor();
         await coach.locator('[name=title]').fill('ماه اول');
         await coach.locator('[name=amount]').fill('300000');
         await coach.locator('[name=days]').fill('30');
@@ -121,7 +182,7 @@ async function client(browser, username, viewport, testData = {}) {
         await coach.locator('article').filter({hasText:'ماه اول'}).waitFor();
         await coach.locator('[data-ref="analysis"]').click();
         await coach.locator('[data-ref="trend"]').click();
-        await coach.getByText(/برای تحلیل، ابتدا/).waitFor();
+        await coach.getByText(/پاسخ دریافت نشد/).waitFor();
         await coach.locator('[data-ref="invoice"]').click();
         const student=await open('alice',375);
         await student.locator('[data-do=pay]').click();
@@ -142,6 +203,10 @@ async function client(browser, username, viewport, testData = {}) {
         await coach.locator('[data-plan=load]').waitFor();
         await coach.locator('[data-plan=publish]').click();
         await coach.locator('.cw-plan [role=status]').filter({hasText:'منتشر شد'}).waitFor();
+        await coach.locator('[data-plan=published]').first().click();
+        await coach.locator('.cp-dialog [name=durationMinutes]').fill('85');
+        await coach.locator('.cp-dialog [type=submit]').click();
+        await coach.locator('.cp-old').filter({hasText:'۸۵'}).waitFor();
         await student.locator('[data-ref=planner]').click();
         await student.locator('[data-day="2"] .cp-old').filter({hasText:'فیزیک'}).waitFor();
         assert.equal(await student.locator('[data-plan=publish]').count(),0);

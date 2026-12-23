@@ -131,7 +131,8 @@ const App = (function () {
             if (openHall || window.StudyRooms?.hasInvite()) {
                 if (!route) saveRoute('dashboard', '', false);
                 navigate('study-rooms');
-            } else if (route) navigate(route.view, {restore:route});
+            } else if (user.accountType==='advisor') navigate('coaching',{replace:true});
+            else if (route) navigate(route.view, {restore:route});
             else navigate('dashboard', {replace:true});
         }
     }

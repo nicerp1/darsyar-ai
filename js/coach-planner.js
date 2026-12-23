@@ -31,7 +31,7 @@ window.CoachPlanner=async function(slot,{student,ctx,api,endpoint,esc,fa}){
             const cards=items.map((t,i)=>({...t,i})).filter(t=>t.day===d);
             const sum=arr=>arr.reduce((v,t)=>v+(Number(t.durationMinutes)||0),0);
             return `<section data-day="${d}"><b>${esc(day)}</b><small>${fa(sum(tasks)+sum(cards))} دقیقه</small>
-                ${tasks.map(t=>'<div class="cp-old">'+esc(t.subject)+' · '+fa(t.durationMinutes||0)+'<small>'+esc(t.note)+'</small></div>').join('')}
+                ${tasks.map((t,j)=>'<div class="cp-old">'+esc(t.subject)+' · '+fa(t.durationMinutes||0)+'<small>'+esc(t.note)+'</small>'+(t.status==='completed'?'<small>✓ انجام شده</small>':coach&&t.id?button('published','ویرایش',j):'')+'</div>').join('')}
                 ${cards.map(t=>`<div draggable="true" data-index="${t.i}" class="cp-new"><strong>${esc(t.subject)}</strong>
                 <small>${esc(t.note)}</small><span>${fa(t.durationMinutes)} دقیقه</span>
                 <input type="range" min="5" max="600" step="1" value="${t.durationMinutes}" aria-label="مدت ${esc(t.subject)}">
@@ -76,6 +76,27 @@ window.CoachPlanner=async function(slot,{student,ctx,api,endpoint,esc,fa}){
         if(!el||slot.inert)return;
         const act=el.dataset.plan,i=+el.dataset.i;
         status.textContent='';
+        if(act==='published'){
+            const day=Number(el.closest('[data-day]').dataset.day),before=schedule[day].tasks[i];
+            const dialog=document.createElement('dialog');
+            dialog.className='cp-dialog';
+            dialog.innerHTML='<form><h3>ویرایش تسک · '+esc(schedule[day].day)+'</h3><label>درس<input required name="subject" maxlength="100" value="'+esc(before.subject)+'"></label><label>زمان به دقیقه<input required type="number" min="5" max="600" name="durationMinutes" value="'+esc(before.durationMinutes||60)+'"></label><label>یادداشت<textarea maxlength="300" rows="4" name="note">'+esc(before.note)+'</textarea></label><p role="alert"></p><button type="submit">ذخیره در برنامهٔ دانش‌آموز</button><button type="button">انصراف</button></form>';
+            slot.append(dialog);
+            dialog.onclose=()=>dialog.remove();
+            dialog.querySelector('[type=button]').onclick=()=>dialog.close();
+            dialog.onsubmit=async event=>{
+                event.preventDefault();event.stopPropagation();
+                const item=Object.fromEntries(new FormData(event.target));
+                item.durationMinutes=Number(item.durationMinutes);item.day=day;
+                event.target.inert=true;
+                try{
+                    const result=await send({action:'editPublished',student,id:before.id,before:{subject:before.subject,note:before.note,durationMinutes:before.durationMinutes},item});
+                    schedule=result.schedule;dialog.close();render();status.textContent='تغییرات ذخیره شد.';
+                }catch(err){dialog.querySelector('[role=alert]').textContent=err.message}
+                finally{event.target.inert=false}
+            };
+            dialog.showModal();return;
+        }
         if(act==='edit'){
             const t=items[i];reset();editing=i;
             for(const [k,v] of Object.entries(t.fields||{subject:t.subject,note:t.note}))form.elements[k].value=v;
