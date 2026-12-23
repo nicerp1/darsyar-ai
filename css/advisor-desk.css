@@ -182,3 +182,106 @@ body.advisor-mode{--paper:var(--studio-surface,var(--bg-card));--ink:var(--studi
 #adv .ad-builder p{margin:0 auto 24px;max-width:380px;line-height:2}
 @media(max-width:1150px){#adv .ad-actions{grid-template-columns:1fr 1fr}#adv .ad-agenda{grid-column:1/-1}}
 @media(max-width:620px){#adv .ad-actions .ad-card:not(.ad-agenda){flex-direction:column;text-align:center;padding:12px 6px;gap:6px}#adv .ad-actions b,#adv .ad-agenda bdi{font-size:13px}#adv .ad-actions small{font-size:11px}}
+/* Advisor content only. Interaction references: 21st Spotlight Card (47560)
+   and Liquid Glass Button (3166). Native CSS surfaces, no runtime dependency. */
+body.advisor-mode{
+ --glass-a:color-mix(in srgb,var(--paper) 89%,transparent);
+ --glass-b:color-mix(in srgb,var(--paper) 74%,var(--soft));
+ --gleam:#ffffffcd;--rim:#ffffffb5;--cast:#39307415;--shine:#ffffff70;
+ --lift:inset 0 2px 3px var(--gleam),inset 0 -4px 8px var(--cast),0 9px 22px -8px var(--cast);
+ --ease:cubic-bezier(.2,.8,.2,1);
+}
+html[data-theme=dark] body.advisor-mode{
+ --gleam:#ffffff17;--rim:#ffffff11;--cast:#05061650;--shine:#c0aeff13;
+ --glass-b:color-mix(in srgb,var(--paper) 79%,#483d71);
+}
+#adv,.advisor-mode #view-coaching{
+ background:radial-gradient(ellipse at 12% 18%,#9275ff1f,transparent 46%),radial-gradient(ellipse at 95% 48%,#35ccbd12,transparent 42%);
+ border-radius:28px;
+}
+#adv .ad-card,.advisor-mode #view-coaching :is(article,form,aside,.cw-short button){
+ background:linear-gradient(150deg,var(--glass-a),var(--glass-b));
+ border:1px solid var(--rim);border-radius:24px;
+ box-shadow:var(--lift),0 0 0 1px var(--line);
+}
+#adv .ad-card{padding:clamp(16px,1.4vw,25px)}
+#adv .ad-hero{
+ border:1px solid var(--rim);border-radius:27px;
+ box-shadow:inset 0 3px 6px #ffffff42,inset 0 -9px 18px #24174430,0 10px 24px -12px var(--tone);
+ background:radial-gradient(ellipse at 18% 68%,#fff5,transparent 40%),linear-gradient(115deg,color-mix(in srgb,var(--tone) 65%,white),var(--tone) 52%,color-mix(in srgb,var(--tone) 56%,#13112f))
+}
+#adv .ad-hero img{height:99%;bottom:-3%;filter:drop-shadow(0 8px 10px #12083826)}
+#adv .ad-hero label,#adv .ad-primary,.advisor-mode #view-coaching button:is([type=submit],[aria-pressed=true]){
+ background:linear-gradient(150deg,#ffffff33,transparent 52%,#fff1),#fff1;
+ box-shadow:inset 0 1px 3px #ffffff9c,inset 0 -2px 3px #fff3,0 4px 14px #150b3624;
+ border:1px solid #ffffff4d;backdrop-filter:blur(14px) saturate(145%);
+}
+#adv .ad-primary,.advisor-mode #view-coaching button:is([type=submit],[aria-pressed=true]){background-color:#6747c7;color:white}
+#adv .ad-hero input{padding:0;border:2px solid #ffffffbd;border-radius:50%;overflow:hidden;width:20px;height:20px}
+#adv .ad-hero input::-webkit-color-swatch-wrapper{padding:0}
+#adv .ad-hero input::-webkit-color-swatch{border:none}
+#adv .ad-actions button,#adv .ad-tiles button,.advisor-mode #view-coaching .cw-short button{
+ position:relative;isolation:isolate;overflow:hidden;
+ transition:transform .28s var(--ease),box-shadow .3s,border-color .25s;
+}
+#adv .ad-actions button:before,#adv .ad-tiles button:before,.advisor-mode #view-coaching .cw-short button:before{
+ content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(165px circle at var(--mx,50%) var(--my,50%),var(--shine),transparent);
+ opacity:0;transition:opacity .25s;
+}
+#adv .ad-actions i,.advisor-mode #view-coaching .cw-short i,#adv .ad-event>svg{
+ width:49px;height:49px;display:grid;place-items:center;
+ color:white;background:linear-gradient(145deg,#c1a8ff,#7044e3);border-radius:17px;
+ box-shadow:inset 2px 3px 4px #ffffff8c,inset -2px -4px 7px #30204e42,0 6px 12px #8258f42e;
+}
+#adv .ad-actions button:nth-child(2) i,.advisor-mode #view-coaching .cw-short button:nth-child(2) i{
+ color:white;background:linear-gradient(145deg,#63e4ca,#008d87);box-shadow:inset 2px 3px 4px #ffffff7d,inset -2px -4px 7px #11574e59,0 6px 12px #00998730
+}
+#adv .ad-event>svg{width:34px;height:34px;border-radius:12px}
+#adv .ad-agenda span:first-child:before{content:' ';display:inline-block;width:8px;height:8px;border-radius:50%;background:#20bd93;margin-left:6px;box-shadow:0 0 0 4px #20bd931a}
+#adv .ad-agenda span:first-child small{display:inline}
+#adv .ad-agenda span:first-child b{display:block}
+#adv .ad-actions b{font-size:16px}
+#adv .ad-actions small,#adv .ad-row small{font-size:13px}
+#adv .ad-time{background:var(--soft);border-radius:12px;padding:5px 9px}
+#adv .ad-face{box-shadow:0 0 0 2px var(--rim),0 4px 10px var(--cast)}
+#adv .ad-row{padding-inline:6px;gap:12px}
+#adv .ad-rank span,#adv .ad-search input,.advisor-mode #view-coaching :is(input,textarea,select){
+ box-shadow:inset 0 3px 6px var(--cast),0 1px 1px var(--rim);
+ background:var(--soft);border:1px solid var(--line)
+}
+#adv .ad-rank span{height:12px}
+#adv .ad-rank i{box-shadow:inset 0 2px 2px #ffffff5e,inset 0 -2px 2px #26223526;transform-origin:right}
+#adv .ad-rank{padding-block:12px}
+#adv .ad-ring>div{box-shadow:inset 1px 2px 4px #fff8,0 8px 18px #287eff22}
+#adv .ad-ring>div>b{box-shadow:var(--lift)}
+#adv .ad-tiles button,.advisor-mode #view-coaching .cp-week section{
+ background:linear-gradient(130deg,var(--glass-a),var(--soft));box-shadow:var(--lift);border:1px solid var(--rim);border-radius:19px
+}
+#adv .ad-search input{height:44px}
+#adv .ad-search>div{background:var(--paper)}
+#adv .ad-list,#adv .ad-ranks{max-height:345px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #adv .ad-actions button:hover,#adv .ad-tiles button:hover,.advisor-mode #view-coaching .cw-short button:hover{transform:translateY(-3px);border-color:var(--blue)}
+ #adv .ad-actions button:hover:before,#adv .ad-tiles button:hover:before,.advisor-mode #view-coaching .cw-short button:hover:before{opacity:1}
+}
+@media(prefers-reduced-motion:no-preference){
+ #adv .ad-body.entering>*,.advisor-mode #view-coaching .cw-grid{animation:desk-in .36s var(--ease) backwards}
+ #adv .ad-body.entering>:nth-child(2){animation-delay:.045s}
+ #adv .ad-body.entering>:nth-child(3){animation-delay:.09s}
+ #adv .entering .ad-rank i,#adv .ad-compare.changed .ad-rank i{animation:desk-fill .58s var(--ease)}
+ #adv .ad-pop[open]{animation:desk-in .24s var(--ease)}
+ #adv .ad-actions button:active,#adv .ad-tiles button:active{transform:scale(.97)}
+}
+@keyframes desk-in{from{opacity:0;transform:translateY(9px)}}
+@keyframes desk-fill{from{transform:scaleX(0)}}
+@media(max-width:690px){
+ #adv .ad-actions b{font-size:14px}
+ #adv .ad-actions small{font-size:11px}
+ #adv .ad-row{gap:7px}
+ #adv .ad-time{padding:0;background:none;font-size:12px}
+ #adv .ad-actions i{width:40px;height:40px;border-radius:14px}
+ #adv .ad-card{padding:14px}
+ #adv .ad-hero{min-height:145px}
+ .advisor-mode #view-coaching .cw-short i{width:37px;height:37px;border-radius:12px}
+}

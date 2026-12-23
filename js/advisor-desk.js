@@ -35,6 +35,26 @@ export function mount({destination,root,ctx,api,endpoint,esc,fa,openRecord,invit
         <div class="ad-error" role="alert"></div><div class="ad-body" aria-live="polite"></div>
         <dialog class="ad-pop"></dialog>`;
     const body=$('.ad-body'),pop=$('dialog');
+    let frame,entryTimer;
+    const motion=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
+    function spotlight(e){
+        if(!motion.matches)return;
+        const el=e.target.closest('.ad-actions button,.ad-tiles button,.cw-short button');
+        if(!el)return;
+        cancelAnimationFrame(frame);
+        frame=requestAnimationFrame(()=>{
+            const rect=el.getBoundingClientRect();
+            el.style.setProperty('--mx',(e.clientX-rect.left)+'px');
+            el.style.setProperty('--my',(e.clientY-rect.top)+'px');
+        });
+    }
+    host.addEventListener('pointermove',spotlight);
+    root.addEventListener('pointermove',spotlight);
+    function enter(){
+        clearTimeout(entryTimer);
+        body.classList.add('entering');
+        entryTimer=setTimeout(()=>body.classList.remove('entering'),750);
+    }
     const err=e=>{$('.ad-error').textContent=e?.message||''};
     async function pictures(){
         const nodes=[...host.querySelectorAll('[data-portrait]')];
@@ -228,7 +248,7 @@ export function mount({destination,root,ctx,api,endpoint,esc,fa,openRecord,invit
     function go(next,u=''){
         page=next;target=u;
         ;
-        err();draw();root.parentElement.scrollTop=0;
+        err();draw();enter();root.parentElement.scrollTop=0;
     }
     function choose(kind){
         if(!all.length)return dispatch('invite');
@@ -288,7 +308,7 @@ export function mount({destination,root,ctx,api,endpoint,esc,fa,openRecord,invit
     host.onchange=e=>{
         const k=e.target.dataset.filter,v=e.target.value;
         if(!k)return;
-        if(k==='span'){span=+v;$('.ad-compare').innerHTML=compare();return}
+        if(k==='span'){span=+v;$('.ad-compare').classList.add('changed');$('.ad-compare').innerHTML=compare();return}
         if(k==='target'){target=v;draw();return}
         if(Object.hasOwn(filters,k)){filters[k]=v;filters.page=0;roster();return}
         if(k==='range')range=+v;
@@ -311,12 +331,12 @@ export function mount({destination,root,ctx,api,endpoint,esc,fa,openRecord,invit
     api(endpoint+'&desk=1').then(data=>{if(host.isConnected&&!saving){tasks=data;draw()}}).catch(err);
     return {
         update(items){
-            all=items;loaded=true;
+            if(!loaded)enter();all=items;loaded=true;
             if(initial&&links.some(([k])=>k===initial)){const k=initial;initial=null;draw();dispatch(k);return}
             if(!host.isConnected||page==='detail'||pop.open||body.contains(document.activeElement))return;
             draw();
         },
         navigate:go,section(k){if(!loaded)return false;dispatch(k);return true},
-        close(){clearInterval(tick);host.remove();document.body.classList.remove('advisor-mode','ad-detail')}
+        close(){clearTimeout(entryTimer);cancelAnimationFrame(frame);root.removeEventListener('pointermove',spotlight);clearInterval(tick);host.remove();document.body.classList.remove('advisor-mode','ad-detail')}
     };
 }
