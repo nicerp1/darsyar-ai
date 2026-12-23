@@ -102,3 +102,22 @@
  .cw-entry-actions{width:100%;gap:5px}
  #dashboard-story-ui .cw-entry button{flex:auto;font-size:13px;padding:6px 8px}
 }
+
+#view-coaching .cw-student-head{background:linear-gradient(125deg,var(--cw-soft),var(--cw-bg));color:var(--cw-ink);border:1px solid var(--cw-line);gap:14px;padding:20px}
+#view-coaching .cw-student-head h2{color:inherit;font-size:23px}
+#view-coaching .cw-student-head button{color:var(--cw-ink);background:var(--cw-bg);border-color:var(--cw-line);margin:3px}
+#view-coaching .cw-student-head .cw-id{display:flex;align-items:center;gap:14px}
+#view-coaching .cw-id :is(img,svg){width:56px;height:56px;border-radius:50%}
+#view-coaching .cw-progress{height:8px;border-radius:12px;background:var(--cw-soft);overflow:hidden}
+#view-coaching .cw-progress i{height:100%;display:block;background:var(--cw-accent);border-radius:inherit}
+#view-coaching .cw-student-head+.cw-bar{display:none}
+#view-coaching .cw-upnext{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+#view-coaching .cw-upnext b{color:var(--cw-accent)}
+
+#view-coaching .cw-student-head .cw-id{flex:1;min-width:0;overflow-wrap:anywhere}
+#view-coaching .cw-student-head .ps-legacy-avatar{font-size:30px}
+@media(max-width:600px){#view-coaching .cw-student-head{padding:14px;gap:6px}#view-coaching .cw-student-head h2{font-size:18px}#view-coaching .cw-student-head button{font-size:13px;padding:6px}#view-coaching .cw-id :is(img,svg){width:38px;height:38px}}
+
+body.advisor-account #sidebar .sidebar-nav>:not([data-advisor-route]),body.advisor-account .studio-mobile-nav>button:not([data-advisor-route]){display:none!important}
+body.advisor-account #sidebar button[data-advisor-route]{display:flex!important;width:100%;text-align:right;font-family:inherit}
+body.advisor-account .studio-mobile-nav [data-advisor-route] svg{width:22px;height:22px}

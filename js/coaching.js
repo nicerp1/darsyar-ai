@@ -46,7 +46,7 @@ window.Coaching=(()=>{
                 }
                 const mod=await import('./advisor-desk.js');
                 if(id!==seq||!same())return;
-                desk=mod.mount({root,ctx,api,endpoint,esc,fa,openRecord:init,invite:key=>{
+                desk=mod.mount({destination,root,ctx,api,endpoint,esc,fa,openRecord:init,invite:key=>{
                     if(key==='public'&&tab!=='home'){tab='home';render()}
                     const panel=root.querySelector(key==='invite'?'.cw-manage':'form[data-action=publicCard]');
                     const details=panel?.closest('details');
@@ -75,7 +75,7 @@ window.Coaching=(()=>{
             const day=new Date(current.days[i+7]+'T12:00:00Z').toLocaleDateString('fa-IR',{weekday:'short',timeZone:'Asia/Tehran'});
             return '<div><small>'+fa(v)+'</small><i style="height:'+Math.max(2,Math.round(v*78/Math.max(1,...current.times.slice(7))))+'px"></i>'+day+'</div>';
         }).join('');
-        const stats='<article><small>مطالعهٔ هفت روز اخیر · دقیقه</small><h3>'+fa(current.week)+' دقیقه · هفتهٔ قبل '+fa(current.previous)+'</h3>'+(current.week?'<div class="cw-chart">'+chart+'</div>':'<p>با اولین گزارش، نمودار مطالعهٔ این هفته اینجا نمایش داده می‌شود.</p>')+'<p>اجرای برنامه · '+fa(current.done)+' از '+fa(current.planned)+' تسک'+(current.planned?' · '+fa(Math.round(current.done*100/current.planned))+'٪':'')+'</p></article>';
+        const stats='<article><small>مطالعهٔ هفت روز اخیر · دقیقه</small><h3>'+fa(current.week)+' دقیقه · هفتهٔ قبل '+fa(current.previous)+'</h3><div class="cw-progress"><i style="width:'+Math.round(current.done*100/(current.planned||1))+'%"></i></div>'+(current.week?'<div class="cw-chart">'+chart+'</div>':'<p>با اولین گزارش، نمودار مطالعهٔ این هفته اینجا نمایش داده می‌شود.</p>')+'<p>اجرای برنامه · '+fa(current.done)+' از '+fa(current.planned)+' تسک'+(current.planned?' · '+fa(Math.round(current.done*100/current.planned))+'٪':'')+'</p></article>';
         const consent='<article><h3>نمایش زنده برای مشاور</h3><p>نام درس، وضعیت تمرکز یا استراحت و زمان شروع تایمر برای مشاور فعلی قابل مشاهده می‌شود. در هر زمان می‌توانی این دسترسی را قطع کنی.</p>'+btn('live',current.sharing?'قطع نمایش زنده':'فعال کردن نمایش زنده')+'</article>';
         const people=[...metrics].sort((a,b)=>b.alerts.length-a.alerts.length||b.pending-a.pending).map(m=>{
             const live=m.live;
@@ -312,7 +312,9 @@ window.Coaching=(()=>{
         const invites=ctx.invites.map(i=>`<article><h3>درخواست مشاوره از ${esc(i.name)} · ${esc(i.advisor)}</h3>
             <p>با پذیرش، مشاور به پرونده، برنامه و گزارش‌های درسی‌ات دسترسی پیدا می‌کند و می‌تواند برنامه‌ات را تغییر دهد.</p>
             ${btn('accept','پذیرش دعوت',i.advisor)} ${btn('reject','رد درخواست',i.advisor)}</article>`).join('');
-        const header=(isCoach()?'<div class="cw-back">'+btn('returnDesk','→ داشبورد')+btn('directory','دانش‌آموزان')+(student?btn('individual','تحلیل و چاپ گزارش')+btn('reminder','پیگیری‌ها'):'')+'</div>':'')+`<header><div><small>روند / مشاوره</small><h2>${isCoach()?(student?'پروندهٔ '+esc(student):'دعوت دانش‌آموز'):'مشاور من'}</h2></div>
+        const header=!isCoach()&&ctx.advisor?
+            '<header class="cw-student-head"><div class="cw-id"><div>'+ProfileStudio.avatarHTML(ctx.advisor.avatar)+'</div><div><small>مشاور تحصیلی من</small><h2>'+esc(ctx.advisor.name||ctx.advisor.username)+'</h2><bdi dir="ltr">@'+esc(ctx.advisor.username)+'</bdi></div></div><div>'+btn('reload','تازه‌سازی')+'</div></header>':
+            (isCoach()?'<div class="cw-back">'+btn('returnDesk','→ داشبورد')+btn('directory','دانش‌آموزان')+(student?btn('individual','تحلیل و چاپ گزارش')+btn('reminder','پیگیری‌ها'):'')+'</div>':'')+`<header><div><small>روند / مشاوره</small><h2>${isCoach()?(student?'پروندهٔ '+esc(student):'دعوت دانش‌آموز'):'مشاور من'}</h2></div>
         <div>${isCoach()?btn('invite','＋ دعوت دانش‌آموز'):''} ${btn('reload','تازه‌سازی')}</div></header>`;
         if(!student){
             root.innerHTML=header+'<div role="alert"></div>'+invites+management()+familyPanel()+publicForm()+(invites?'':'<article>'+(isCoach()?'پس از پذیرش اولین دعوت، پروندهٔ دانش‌آموز اینجا نمایش داده می‌شود.':'هنوز دعوتی نداری. نام کاربری خودت را به مشاور بده تا برایت دعوت بفرستد. سپس «تازه‌سازی» را بزن و دعوت را بپذیر.')+'</article>');
@@ -326,11 +328,12 @@ window.Coaching=(()=>{
         root.innerHTML=header+invites+management()+`<div class="cw-bar">
             ${isCoach()?'<label>دانش‌آموز <select>'+ctx.students.map(u=>'<option '+(u===student?'selected':'')+'>'+esc(u)+'</option>').join('')+'</select></label>':'<b>'+esc(ctx.advisor.name||peer)+'</b>'}
             ${btn('chat','گفت‌وگو')} ${btn('schedule',isCoach()?'ویرایش برنامهٔ فعلی':'برنامهٔ درسی')}</div>
+            ${tab==='home'&&!isCoach()?'<aside class="cw-upnext"><span><small>جلسهٔ بعدی</small><br><b>'+(upcoming?esc(upcoming.title)+' · '+date(upcoming.start):'هنوز جلسه‌ای قطعی نشده')+'</b></span>'+btn('tab','جلسات من','session')+'</aside>':''}
             ${tab==='home'?shortcuts():''}<nav aria-label="بخش‌های مشاوره">${[...Object.keys(tabs),...(isCoach()?['analysis']:[])].map(t=>'<button aria-pressed="'+(t===tab)+'" data-do="tab" data-ref="'+t+'">'+(tabs[t]||'دستیار هوشمند')+'</button>').join('')}</nav>
             <div role="alert"></div>
             ${tab==='invoice'?'<aside>همهٔ پرداخت‌ها آزمایشی‌اند و پولی جابه‌جا نمی‌شود. مجموع پرداخت آزمایشی این پرونده '+fa(paid)+' تومان</aside>':''}
             ${tab==='home'&&pendingSessions.length?'<aside>'+fa(pendingSessions.length)+' درخواست جلسه منتظر تأیید شماست. '+btn('tab','بررسی درخواست‌ها','session')+'</aside>':''}
-            ${tab==='home'&&upcoming?'<aside>جلسهٔ بعدی · '+esc(upcoming.title)+' · '+date(upcoming.start)+'</aside>':''}
+            ${tab==='home'&&isCoach()&&upcoming?'<aside>جلسهٔ بعدی · '+esc(upcoming.title)+' · '+date(upcoming.start)+'</aside>':''}
             ${tab==='home'?'<div class="cw-metrics">'+dashboard()+'</div>':''}
             ${tab==='invoice'&&isCoach()?'<aside>کل پرداخت‌های آزمایشی این ماه میلادی · <b class="cw-income">'+fa(total('simulated'))+'</b> تومان</aside>':''}
             ${tab==='mail'?'<div class="cw-mail cw-grid"></div>':''}
@@ -421,5 +424,5 @@ window.Coaching=(()=>{
         if(body.start)body.start=new Date(body.start).getTime();
         submit({...body,action:e.target.dataset.action});
     };
-    return {init,clear};
+    return {init,clear,section(key){return desk?.section(key)||false}};
 })();

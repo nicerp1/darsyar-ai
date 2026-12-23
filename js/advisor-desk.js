@@ -1,14 +1,11 @@
 // Advisor-only workspace. The existing coaching view owns individual records and forms.
-export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm}){
+export function mount({destination,root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm}){
     const user=Storage.getCurrentUser();
     const host=document.createElement('div');
     host.id='adv';
     root.before(host);
     document.body.classList.add('advisor-mode');
-    const themeKey='advisor-theme:'+ctx.me;
-    document.body.classList.toggle('advisor-night',localStorage.getItem(themeKey)==='dark');
     const icon=name=>WebStudio.icon(name);
-    const bell='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/></svg>';
     const action=(key,title,ico='',cls='',ref='')=>`<button type="button" class="${cls}" data-act="${key}" data-key="${esc(ref)}">${ico?icon(ico):''}${title}</button>`;
     const links=[['main','داشبورد','home'],['students','دانش‌آموزان','people'],['plans','برنامه‌ریزی‌ها','calendar'],['stats','آمار و گزارش‌ها','chart'],['sessions','مشاوره و جلسات','chat'],['tasks','پیگیری‌ها','note'],['settings','تنظیمات','tune'],['support','پشتیبانی','compass']];
     const shortcuts=[['group','برنامهٔ گروهی','calendar'],['invite','دعوت دانش‌آموز','person_add'],['plans','برنامهٔ فردی','book'],['stats','تحلیل پیشرفته','chart'],['export','گزارش دانش‌آموز','download']];
@@ -31,28 +28,13 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
     const portraits=new Map();
     const filters={q:'',grade:'',track:'',state:'',sort:'recent',page:0};
     let all=[],loaded=false,page='main',target='',range=7,mode='study',from='',to='',tasks={revision:'',items:[]},saving=false;
-    const routes=links.map(([k,t,i])=>action(k,t,i)).join('');
-    host.innerHTML=`<aside class="ad-side"><div class="ad-brand"><img src="/assets/brand/ravand-logo.png" alt="">روند</div>
-        <div class="ad-links">${routes}${action('tools','ابزارهای روند','cards')}</div>
-        <div class="ad-account">${icon('trophy')}<b>حساب مشاور</b><small>اشتراک ${({free:'رایگان',gold:'طلایی',silver:'نقره‌ای'})[user.plan]||'رایگان'}</small>${action('settings','مدیریت حساب')}</div>
-        ${action('logout','خروج از حساب','arrow','ad-exit')}</aside>
-        <div class="ad-top">${action('menu','<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 5h18M3 12h18M3 19h18"/></svg>','','ad-mobile')}
-        <button data-act="profile" class="ad-me"><span class="ad-face">${ProfileStudio.avatarHTML(user.avatar)}</span><span><b>سلام، ${esc(user.name||user.username)}</b><small>به پنل مشاوران روند خوش آمدی</small></span></button>
+    let initial=destination;
+    host.innerHTML=`<div class="ad-tools">
         <div class="ad-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="جست‌وجو" placeholder="جست‌وجو در دانش‌آموزان، درس‌ها و ابزارها"><div hidden></div></div>
-        <div class="ad-controls">${action('refresh',icon('reset'))}${action('theme',icon('moon'))}${action('bell',bell+'<sup hidden></sup>')}</div></div>
+</div>
         <div class="ad-error" role="alert"></div><div class="ad-body" aria-live="polite"></div>
         <dialog class="ad-pop"></dialog>`;
     const body=$('.ad-body'),pop=$('dialog');
-    for(const [key,label] of Object.entries({theme:'تغییر تم',bell:'اعلان‌ها',refresh:'تازه‌سازی',menu:'فهرست'}))$('[data-act='+key+']').setAttribute('aria-label',label);
-    function badge(){
-        const source=document.querySelector('#community-bell span'),counter=$('sup');
-        counter.hidden=!source||source.hidden;
-        counter.textContent=source?.textContent||'';
-    }
-    const observer=new MutationObserver(badge);
-    const source=document.querySelector('#community-bell');
-    if(source)observer.observe(source,{subtree:true,attributes:true,childList:true});
-    badge();
     const err=e=>{$('.ad-error').textContent=e?.message||''};
     async function pictures(){
         const nodes=[...host.querySelectorAll('[data-portrait]')];
@@ -75,7 +57,7 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
     function row(m){
         const date=recent(m);
         const info=[m.grade,m.live?.subject|| (date?(m.activity[0]?.at===date||m.live?.start===date?when(date):dayLabel(new Date(date).toISOString().slice(0,10))):'بدون فعالیت اخیر')].filter(Boolean).join(' · ');
-        return action('record',avatar(m.user)+'<span><b>'+esc(m.name)+'</b><small>'+esc(info)+'</small></span><em class="'+(m.live?'live':m.alerts.length?'warn':'')+'">'+status(m)+'</em>'+icon('chevron_left'),'','ad-row',m.user);
+        return action('record',avatar(m.user)+'<span><b>'+esc(m.name)+'</b><small>'+esc(info)+'</small></span><small class="ad-time">امروز · '+duration(m.times.at(-1))+'</small><em class="'+(m.live?'live':m.alerts.length?'warn':'')+'">'+status(m)+'</em>'+icon('chevron_left'),'','ad-row',m.user);
     }
     function timeline(){
         const recent=all.flatMap(m=>m.activity.map(e=>({...e,user:m.user}))).sort((a,b)=>b.at-a.at);
@@ -95,17 +77,51 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
             '<div class="ad-rem '+(t.done?'done':'')+'">'+(t.task?action('toggle',t.done?'بازگشایی':'انجام شد','','ad-tick',t.id):action('meeting',icon('calendar')+'جلسه','','ad-tick',t.user))+
             '<span>'+esc(t.title)+'<small>'+esc(name(t.user))+'</small></span><time>'+when(t.due)+'</time>'+(full&&t.task?action('remove','حذف','','',t.id):'')+'</div>').join('')||empty('پیگیری یا جلسه‌ای در صف نیست.');
     }
+    const updateReason=m=>!m.planned?'بدون برنامه':m.done===m.planned?'برنامه کامل شده':m.alerts.includes('تسک عقب‌افتاده')?'تسک عقب‌افتاده':'';
+    const dateFormat=new Intl.DateTimeFormat('fa-IR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Tehran'});
+    function clock(){
+        const now=Date.now();
+        const next=all.flatMap(m=>m.appointments.filter(e=>e.confirmed&&e.start>now).map(e=>({start:e.start,name:m.name}))).sort((a,b)=>a.start-b.start)[0];
+        let timer='جلسه‌ای قطعی نشده',info='مشاهدهٔ درخواست‌ها';
+        if(next){
+            const sec=Math.ceil((next.start-now)/1000);
+            timer=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>Utils.toPersianDigits(String(n).padStart(2,'0'))).join(':');
+            info='تا جلسه با '+esc(next.name);
+        }
+        return '<span><small>امروز</small><b>'+dateFormat.format(now)+'</b></span><span><bdi dir="ltr" class="'+(next?'clock-digits':'')+'">'+timer+'</bdi><small>'+info+'</small></span>';
+    }
+    const tick=setInterval(()=>{
+        const el=$('.ad-agenda');
+        if(el&&!document.hidden)el.innerHTML=clock();
+    },1000);
     function summary(){
-        const total=sum(all.map(m=>m.week)),prev=sum(all.map(m=>m.previous)),planned=sum(all.map(m=>m.planned));
-        const active=all.filter(m=>m.week).length;
-        const stats=[['timer',hours(total),'ساعت مطالعه در ۷ روز',prev?fa((total-prev)*100/prev)+'٪ نسبت به قبل':''],['people',fa(all.length),'دانش‌آموز تحت مشاوره',fa(active)+' فعال در ۷ روز'],['calendar',fa(all.filter(m=>m.planned).length),'برنامهٔ دارای تسک',fa(planned)+' تسک'],['chart',planned?fa(sum(all.map(m=>m.done))*100/planned)+'٪':'—','تکمیل برنامه',all.length?'میانگین '+hours(total/all.length)+' ساعت':'']];
-        return '<div class="ad-kpis">'+stats.map(([i,v,t,h])=>'<section class="ad-card"><i>'+icon(i)+'</i><strong>'+v+'</strong><span>'+t+'</span><small>'+h+'</small></section>').join('')+
-        '<section class="ad-banner"><b>با روند، آیندهٔ دانش‌آموزان را بسازید</b>'+action('guide','راهنمای شروع','play')+'</section></div>';
+        return '<div class="ad-kpis ad-actions">'+
+            action('builder','<i>'+icon('note')+'</i><span><b>ورود به آزمون‌ساز</b><small>نسخهٔ آزمایشی</small></span>','','ad-card')+
+            action('updates','<i>'+icon('calendar')+'</i><span><b>به‌روزرسانی برنامه</b><small>'+fa(all.filter(updateReason).length)+' دانش‌آموز نیازمند بررسی</small></span>','','ad-card')+
+            action('sessions',clock(),'','ad-card ad-agenda')+'</div>';
+    }
+    function updates(){
+        return '<section class="ad-card">'+title('نیازمند به‌روزرسانی برنامه','main','بازگشت')+
+        '<p>شاگردهای بدون برنامه، با برنامهٔ تمام‌شده یا تسک عقب‌افتاده. برای تنظیم برنامه روی نام شاگرد بزن.</p>'+
+        (all.filter(updateReason).map(m=>action('plan',avatar(m.user)+'<span><b>'+esc(m.name)+'</b><small>'+updateReason(m)+'</small></span>تنظیم برنامه '+icon('chevron_left'),'','ad-row',m.user)).join('')||empty('فعلاً برنامه‌ای نیاز به بررسی ندارد.'))+'</section>';
+    }
+    function builder(){
+        return '<section class="ad-card ad-builder">'+icon('note')+'<small>نسخهٔ آزمایشی</small><h2>آزمون‌ساز روند</h2><p>اینجا فضای ساخت آزمون برای شاگردهای توست. ساخت و ارسال آزمون هنوز فعال نشده.</p>'+action('main','بازگشت به داشبورد','arrow','ad-primary')+'</section>';
+    }
+    let span=7;
+    const duration=n=>fa(Math.floor(n/60))+' ساعت'+(n%60?' و '+fa(n%60)+' دقیقه':'');
+    function compare(){
+        const mins=m=>sum(m.minutes.slice(-span));
+        const sorted=[...all].sort((a,b)=>mins(b)-mins(a)||recent(b)-recent(a));
+        const max=mins(sorted[0]||{minutes:[]})||1;
+        return '<div class="ad-title"><h3>مقایسهٔ زمان مطالعه</h3><select aria-label="دورهٔ مقایسه" data-filter="span">'+[[1,'امروز'],[7,'۷ روز اخیر'],[30,'۳۰ روز اخیر']].map(([n,t])=>'<option value="'+n+'"'+selected(n,span)+'>'+t+'</option>').join('')+'</select></div><div class="ad-ranks">'+
+            (sorted.map(m=>action('record','<b>'+esc(m.name)+'</b><small>'+duration(mins(m))+'</small><span><i style="width:'+100*mins(m)/max+'%"></i></span>','','ad-rank',m.user)).join('')||empty('هنوز دانش‌آموزی متصل نشده است.'))+'</div>';
     }
     function home(){
-        return summary()+'<div class="ad-mid"><section class="ad-card">'+title('عملیات سریع')+'<div class="ad-tiles">'+shortcuts.map(([k,t,i])=>action(k,t,i)).join('')+'</div></section>'+
-            '<section class="ad-card ad-graph"></section><section class="ad-card">'+title('دانش‌آموزان اخیر','students')+
-            ([...all].sort((a,b)=>recent(b)-recent(a)).slice(0,4).map(row).join('')||empty('اولین دانش‌آموز را دعوت کن.')+action('invite','دعوت دانش‌آموز','plus','ad-primary'))+'</section></div>'+
+        const shade=localStorage.getItem('coach-banner:'+ctx.me)||'#6841bd';
+        return '<section class="ad-hero"><img src="images/advisor-growth.png" alt=""><div><small>روند · میز مشاوره</small><h2>هر شاگرد، یک مسیر برای رشد</h2><label>رنگ بنر <input type="color" aria-label="رنگ بنر" value="'+(/^#[0-9a-f]{6}$/i.test(shade)?shade:'#6841bd')+'"></label></div></section>'+summary()+'<div class="ad-pair"><section class="ad-card">'+title('دانش‌آموزان من','students')+'<div class="ad-list">'+
+            ([...all].sort((a,b)=>recent(b)-recent(a)).slice(0,12).map(row).join('')||empty('اولین دانش‌آموز را دعوت کن.'))+'</div></section><section class="ad-card ad-compare">'+compare()+'</section></div>'+
+            '<div class="ad-mid"><section class="ad-card ad-graph"></section><section class="ad-card">'+title('عملیات سریع')+'<div class="ad-tiles">'+shortcuts.map(([k,t,i])=>action(k,t,i)).join('')+'</div></section></div>'+
             '<div class="ad-low"><section class="ad-card">'+title('آخرین فعالیت‌ها','activity')+timeline()+'</section><section class="ad-card">'+title('وضعیت دانش‌آموزان')+donut()+'</section><section class="ad-card">'+title('وظایف و یادآوری‌ها','tasks')+reminders()+action('new','افزودن یادآوری','plus')+'</section></div>';
     }
     function aggregate(){
@@ -186,10 +202,12 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
         const detail=page==='detail';
         document.body.classList.toggle('ad-detail',detail);
         body.hidden=detail;
-        host.querySelectorAll('.ad-links button').forEach(el=>el.classList.toggle('on',el.dataset.act===(detail?'students':page)));
+        App.highlightAdvisor(detail?'students':['builder','updates'].includes(page)?'main':page);
         if(detail){body.innerHTML='';return}
         if(!loaded){body.innerHTML='<div class="ad-loading" role="status">دریافت اطلاعات مشاوره…</div>';return}
         const person='<select aria-label="انتخاب دانش‌آموز" data-filter="target">'+selectPeople(target)+'</select>';
+        if(page==='builder')body.innerHTML=builder();
+        if(page==='updates')body.innerHTML=updates();
         if(page==='main')body.innerHTML=home();
         if(page==='students'){body.innerHTML=directory();roster()}
         if(page==='stats')body.innerHTML='<div class="ad-filter">'+person+action('print','چاپ یا ذخیرهٔ PDF','download','ad-primary')+'</div><section class="ad-card ad-graph"></section><div class="ad-extra"></div>';
@@ -201,14 +219,15 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
                 (page==='tasks'?reminders(true):(meetings.map(e=>action('meeting',avatar(e.user)+'<span><b>'+esc(name(e.user))+' · '+esc(e.title)+'</b><small>'+when(e.start)+'</small></span><em>'+(e.confirmed?'تأیید شده':e.by===ctx.me?'منتظر دانش‌آموز':'بررسی درخواست')+'</em>','','ad-row',e.user)).join('')||empty('جلسه‌ای در صف نیست.')))+
                 (page==='sessions'?'<h3>تاریخچه و یادداشت‌ها</h3>'+all.filter(m=>!target||target===m.user).map(m=>action('meeting',esc(m.name)+' · پروندهٔ جلسات','chat','ad-row',m.user)).join(''):'')+'</section>';
         }
-        if(page==='settings')body.innerHTML='<section class="ad-card">'+title('تنظیمات مشاوره')+action('profile','پروفایل و حساب کاربری','user')+action('theme','تغییر رنگ پنل','moon')+action('public','معرفی عمومی مشاور','book')+action('billing','مدیریت مالی','chart')+action('mail','اطلاعیه و دعوت خصوصی','mail')+'</section>';
+        if(page==='settings')body.innerHTML='<section class="ad-card">'+title('تنظیمات مشاوره')+action('profile','پروفایل و حساب کاربری','user')+action('guide','راهنمای مشاوره','book')+action('public','معرفی عمومی مشاور','book')+action('billing','مدیریت مالی','chart')+action('mail','اطلاعیه و دعوت خصوصی','mail')+'</section>';
         if(page==='tools')body.innerHTML='<section class="ad-card">'+title('ابزارهای روند')+tools.map(([key,t])=>action('tool',t,'chevron_left','ad-row',key)).join('')+'</section>';
         if(page==='support')body.innerHTML='<section class="ad-card">'+title('پشتیبانی روند')+'<p>برای راهنمایی با پشتیبانی روند در تلگرام تماس بگیر.</p><a dir="ltr" href="https://t.me/kiankakii" rel="noopener" target="_blank">@kiankakii</a>'+action('guide','راهنمای شروع','book')+'</section>';
+        const tint=$('.ad-hero input');if(tint)tint.closest('section').style.setProperty('--tone',tint.value);
         chart();if(page!=='students')pictures();
     }
     function go(next,u=''){
         page=next;target=u;
-        host.classList.remove('menu');
+        ;
         err();draw();root.parentElement.scrollTop=0;
     }
     function choose(kind){
@@ -229,8 +248,8 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
     function dispatch(key,ref){
         if(pop.open)pop.close();
         $('.ad-search div').hidden=true;$('.ad-search input').value='';
-        host.classList.remove('menu');
-        if(['main','students','stats','sessions','tasks','activity','tools','settings','support'].includes(key))return go(key);
+        ;
+        if(['builder','updates','main','students','stats','sessions','tasks','activity','tools','settings','support'].includes(key))return go(key);
         if(['plans','group','export','book','billing','mail'].includes(key))return choose(key);
         if(key==='record'||key==='plan'||key==='meeting'){
             go('detail',ref);openRecord(ref,key==='record'?'home':key==='plan'?'planner':'session');return;
@@ -248,14 +267,14 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
         if(key==='refresh')return App.navigate('coaching');
         if(key==='logout')return Auth.logout();
         if(key==='bell')return Community.open();
-        if(key==='theme'){const dark=document.body.classList.toggle('advisor-night');localStorage.setItem(themeKey,dark?'dark':'light')}
+
         if(key==='next'||key==='prev'){filters.page+=key==='next'?1:-1;roster()}
     }
     host.onclick=e=>{
         const el=e.target.closest('[data-act]');
-        if(el?.dataset.act==='menu'){host.classList.toggle('menu');return}
+
         if(el)dispatch(el.dataset.act,el.dataset.key);
-        else if(!e.target.closest('.ad-search')){$('.ad-search div').hidden=true;host.classList.remove('menu')}
+        else if(!e.target.closest('.ad-search')){$('.ad-search div').hidden=true;}
     };
     pop.onsubmit=e=>{
         e.preventDefault();
@@ -269,6 +288,7 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
     host.onchange=e=>{
         const k=e.target.dataset.filter,v=e.target.value;
         if(!k)return;
+        if(k==='span'){span=+v;$('.ad-compare').innerHTML=compare();return}
         if(k==='target'){target=v;draw();return}
         if(Object.hasOwn(filters,k)){filters[k]=v;filters.page=0;roster();return}
         if(k==='range')range=+v;
@@ -278,6 +298,7 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
         chart();
     };
     host.oninput=e=>{
+        if(e.target.type==='color'){e.target.closest('section').style.setProperty('--tone',e.target.value);localStorage.setItem('coach-banner:'+ctx.me,e.target.value);return}
         if(e.target.id==='ad-find'){filters.q=e.target.value;filters.page=0;roster()}
         if(!e.target.matches('.ad-search input'))return;
         const q=norm(e.target.value),box=$('.ad-search div');
@@ -285,16 +306,17 @@ export function mount({root,ctx,api,endpoint,esc,fa,openRecord,invite,publicForm
         box.innerHTML=q?(all.filter(m=>find(m,q)).slice(0,6).map(row).join('')+[...links,...shortcuts].filter(([,t])=>norm(t).includes(q)).map(([k,t,i])=>action(k,t,i)).join('')||empty('نتیجه‌ای پیدا نشد.')):'';
         if(q)pictures();
     };
-    host.onkeydown=e=>{if(e.key==='Escape'){$('.ad-search div').hidden=true;host.classList.remove('menu')}};
+    host.onkeydown=e=>{if(e.key==='Escape'){$('.ad-search div').hidden=true;}};
     draw();
     api(endpoint+'&desk=1').then(data=>{if(host.isConnected&&!saving){tasks=data;draw()}}).catch(err);
     return {
         update(items){
             all=items;loaded=true;
+            if(initial&&links.some(([k])=>k===initial)){const k=initial;initial=null;draw();dispatch(k);return}
             if(!host.isConnected||page==='detail'||pop.open||body.contains(document.activeElement))return;
             draw();
         },
-        navigate:go,
-        close(){observer.disconnect();host.remove();document.body.classList.remove('advisor-mode','ad-detail','advisor-night')}
+        navigate:go,section(k){if(!loaded)return false;dispatch(k);return true},
+        close(){clearInterval(tick);host.remove();document.body.classList.remove('advisor-mode','ad-detail')}
     };
 }

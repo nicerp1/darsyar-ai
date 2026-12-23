@@ -107,7 +107,7 @@ const App = (function () {
         const appLayout = document.getElementById('app-main-layout');
 
         if (!user) {
-            window.Coaching?.clear();
+            window.Coaching?.clear();roleMenu(false);
             if (routeOwner) {
                 history.replaceState({...history.state, [routeKey]:null}, '');
                 currentView = 'dashboard';
@@ -178,9 +178,41 @@ const App = (function () {
         window.Community?.init();
     }
 
+    const adviserLinks=[['main','داشبورد','home'],['students','دانش‌آموزان','people'],['plans','برنامه‌ریزی','calendar'],['stats','آمار و گزارش‌های دانش‌آموزان','chart'],['sessions','مشاوره و جلسات','chat'],['tasks','پیگیری‌ها','note'],['chat','پیام‌رسان','mail'],['settings','تنظیمات','tune'],['support','پشتیبانی','compass']];
+    function roleMenu(enabled){
+        document.body.classList.toggle('advisor-account',enabled);
+        document.querySelectorAll('[data-advisor-route]').forEach(el=>el.remove());
+        if(!enabled)return;
+        for(const [selector,count] of [['#sidebar .sidebar-nav',9],['.studio-mobile-nav',5]]){
+            const menu=document.querySelector(selector);
+            if(!menu)continue;
+            adviserLinks.slice(0,count).forEach(([key,label,glyph],i)=>{
+                const b=document.createElement('button');
+                b.type='button';b.dataset.advisorRoute=key;
+                if(count===9)b.className='nav-item';
+                b.innerHTML=WebStudio.icon(glyph)+'<span>'+(count===5?['خانه','شاگردها','برنامه','آمار','جلسات'][i]:label)+'</span>';
+                b.onclick=()=>{
+                    closeMobileSidebar();
+                    if(key==='chat')return navigate('chat');
+                    if(currentView==='coaching'&&window.Coaching.section(key))return;
+                    navigate('coaching',{coachTab:key});
+                };
+                menu.append(b);
+            });
+        }
+    }
+    function highlightAdvisor(key){
+        document.querySelectorAll('[data-advisor-route]').forEach(b=>{
+            const active=b.dataset.advisorRoute===key;
+            b.classList.toggle('active',active);
+            b.setAttribute('aria-current',active?'page':'false');
+        });
+        const title=document.getElementById('studio-page-name');
+        if(title&&currentView==='coaching')title.textContent=adviserLinks.find(a=>a[0]===key)?.[1]||'مشاوره';
+    }
     function renderSidebarRolePermissions() {
         const user = Storage.getCurrentUser();
-        const advisor=user?.accountType==='advisor';
+        const advisor=user?.accountType==='advisor';roleMenu(advisor);
         const home=document.getElementById('nav-dashboard'), hub=document.getElementById('nav-coaching');
         home.style.setProperty('display',advisor?'none':'flex','important');
         home.after(hub);
@@ -293,6 +325,7 @@ const App = (function () {
         }
 
         if (window.WebStudio?.enabled()) WebStudio.enter(viewName);
+        if(document.body.classList.contains('advisor-account'))highlightAdvisor(viewName==='coaching'?coachTab||'main':viewName);
         window.scrollTo({ top: 0, behavior: 'instant' });
         if (window.WebStudio?.enabled()) document.body.scrollTo({ top: 0, behavior: 'instant' });
     }
@@ -367,7 +400,7 @@ const App = (function () {
     return {
         init,
         toggleTheme,
-        navigate,
+        navigate, highlightAdvisor, adviserLinks,
         back,
         openConversation,
         toggleMobileSidebar,

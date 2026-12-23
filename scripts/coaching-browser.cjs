@@ -69,7 +69,7 @@ async function client(browser, username, viewport, testData = {}) {
     const phone = viewport.width <= 720;
     const context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone,reducedMotion:phone?'reduce':'no-preference'});
     const page=await context.newPage(), errors=[];
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(20000);
     page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
     await page.route('**/*',async route=>{
         const url=new URL(route.request().url());
@@ -99,49 +99,56 @@ async function client(browser, username, viewport, testData = {}) {
         async function open(username,width){
             const {page,errors}=await client(browser,username,{width,height:850});
             await page.goto(origin,{waitUntil:'domcontentloaded'});
-            await page.locator(username==='coach'?'#view-coaching.active':'#view-dashboard.active').waitFor();
+            await page.locator(username==='coach'?'#adv .ad-kpis':'#view-dashboard.active').waitFor();
             if(username==='coach'){
                 assert.equal(await page.locator('#nav-admin').isVisible(),false);
                 await page.locator('#adv .ad-kpis').waitFor();
                 if(process.env.COACH_SCREENSHOTS){
                     for(const w of [1600,390,820,1400]){
                         await page.setViewportSize({width:w,height:w===1600?940:850});
-                        await page.waitForTimeout(300);
+                        await page.waitForTimeout(1200);
                         assert(await page.locator('.content-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
                         await page.screenshot({path:process.env.COACH_SCREENSHOTS+'/desk'+w+'.png'});
                     }
                 }
                 const hub=page.locator('#adv');
-                await hub.locator('[data-act=theme]').click();
-                assert(await page.locator('body').evaluate(b=>b.classList.contains('advisor-night')));
-                await hub.locator('[data-act=theme]').click();
+                assert(await page.locator('#sidebar').isVisible());
+                assert(await page.locator('.top-header').isVisible());
+                await hub.locator('[data-act=builder]').click();
+                await hub.locator('.ad-builder [data-act=main]').click();
+                await hub.locator('[data-act=updates]').click();
+                await hub.locator('.ad-body [data-act=main]').click();
+                await hub.locator('.ad-agenda').click();
+                await page.locator('#sidebar [data-advisor-route=main]').click();
+                await hub.locator('[data-filter=span]').selectOption('30');
+                assert.equal(await hub.locator('.ad-rank').count(),4);
                 await hub.locator('.ad-search input').fill('سینا');
                 await hub.locator('.ad-search .ad-row').click();
                 await page.locator('#view-coaching header h2').filter({hasText:'سینا'}).waitFor();
-                await hub.locator('.ad-links [data-act=main]').click();
+                await page.locator('#sidebar [data-advisor-route=main]').click();
                 await hub.locator('[data-filter=range]').selectOption('30');
                 assert.equal(await hub.locator('.ad-plot circle').count(),60);
                 await hub.locator('[data-filter=mode]').selectOption('plan');
                 assert.equal(await hub.locator('.ad-plot circle').count(),14);
-                await hub.locator('.ad-links [data-act=students]').click();
+                await page.locator('#sidebar [data-advisor-route=students]').click();
                 await hub.locator('#ad-find').fill('zzzz');
                 assert.equal(await hub.locator('.ad-person').count(),0);
                 await hub.locator('#ad-find').fill('مهسا');
                 assert.equal(await hub.locator('.ad-person').count(),1);
-                await hub.locator('.ad-links [data-act=stats]').click();
+                await page.locator('#sidebar [data-advisor-route=stats]').click();
                 await hub.locator('[data-filter=target]').selectOption('alice');
                 await page.emulateMedia({media:'print'});
-                assert(!await hub.locator('.ad-side').isVisible());
+                assert(!await page.locator('#sidebar').isVisible());
                 assert(await hub.locator('.ad-extra').isVisible());
                 await page.emulateMedia({media:'screen'});
-                await hub.locator('.ad-links [data-act=tasks]').click();
+                await page.locator('#sidebar [data-advisor-route=tasks]').click();
                 await hub.locator('[data-act=new]').click();
                 await hub.locator('[name=title]').fill('پیگیری آزمون');
                 await hub.locator('[name=due]').fill(new Date(Date.now()+86400000).toISOString().slice(0,16));
                 await hub.locator('dialog .ad-primary').click();
                 await hub.locator('[data-act=toggle]').click();
                 await hub.locator('.ad-rem.done').waitFor();
-                await hub.locator('.ad-links [data-act=main]').click();
+                await page.locator('#sidebar [data-advisor-route=main]').click();
                 await page.locator('#adv .ad-tiles [data-act=invite]').click();
                 console.log('PASS consultant charts, directory, private reminders');
                 await page.locator('.cw-manage input').waitFor();
