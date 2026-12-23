@@ -80,22 +80,16 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         assert((await a.page.locator('.sr-time').innerText()).startsWith('۴۹'));
         const toggle = (page,name) => page.locator(`.sr-stage button[data-sr="${name}"]`);
         const isOpen = async (page,name) => await toggle(page,name).getAttribute('aria-expanded')==='true';
-        assert.equal(await isOpen(a.page,'goals'),false);
+        assert.equal(await a.page.locator('.sr-current-task').innerText(),'مطالعه آزاد');
         assert.equal(await isOpen(a.page,'members'),true);
         assert.equal(await b.page.locator('.sr-faces .sr-avatar:visible').count(),2);
         await press(a.page,'members');
         assert.equal(await isOpen(a.page,'members'),false);
         await press(a.page,'members');
-        await press(a.page,'goals');
+        await a.page.locator('.sr-current-task').click();
+        await press(a.page,'pick');
+        await a.page.waitForFunction(()=>document.querySelector('.sr-current-task').title==='مرور ریاضی');
         assert.equal(await isOpen(a.page,'members'),true);
-        const [members,goals] = await Promise.all(['#sr-members','#sr-goals'].map(selector=>a.page.locator(selector).boundingBox()));
-        assert(members.x + members.width < goals.x);
-        await press(a.page,'goal');
-        await a.page.locator('[name="subject"]').fill('حل ۱۰ تست زیست');
-        await a.page.locator('[data-form="goal"] button[type="submit"]').click();
-        await a.page.locator('.sr-goal').filter({hasText:'حل ۱۰ تست زیست'}).locator('input').check();
-        await a.page.waitForFunction(()=>Storage.get('schedule').flatMap(d=>d.tasks).some(t=>t.subject==='حل ۱۰ تست زیست'&&t.status==='completed'));
-        assert(data.schedule.flatMap(d=>d.tasks).some(t=>t.subject==='حل ۱۰ تست زیست'&&t.status==='completed'));
         await press(a.page,'settings');
         assert.equal(await a.page.locator('.sr-themes img').count(),4);
         await a.page.locator('input[value="rain"]').check();
@@ -104,13 +98,12 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         await a.page.waitForFunction(()=>document.querySelector('#view-study-rooms').dataset.themeRoom==='rain');
         assert.equal(data.study_room_preferences.tick,true);
         if (!await isOpen(a.page,'members')) await press(a.page,'members');
-        if (await isOpen(a.page,'goals')) await press(a.page,'goals');
         await press(b.page,'members');
         assert.equal(await isOpen(b.page,'members'),true);
-        await press(b.page,'goals');
+        await b.page.locator('.sr-current-task').click();
         assert.equal(await isOpen(b.page,'members'),false);
         await b.page.keyboard.press('Escape');
-        assert.equal(await isOpen(b.page,'goals'),false);
+        assert.equal(await b.page.locator('.sr-dialog').isVisible(),false);
         await press(b.page,'directory');
         await b.page.locator('#sr-directory').waitFor();
         await press(b.page,'close-directory');
@@ -119,7 +112,7 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         assert.match(art,/library-phone\.webp/);
         assert.equal(await b.page.evaluate(async src=>(await fetch(src)).ok,art.slice(5,-2)),true);
         const firstFold = await b.page.evaluate(()=>{
-            const button = document.querySelector('[data-sr="goals"]').getBoundingClientRect();
+            const button = document.querySelector('.sr-current-task').getBoundingClientRect();
             const nav = document.querySelector('.studio-mobile-nav').getBoundingClientRect();
             return button.bottom <= Math.min(innerHeight, nav.height ? nav.top : innerHeight);
         });
@@ -138,6 +131,6 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         assert.equal(await b.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         assert.deepEqual([...a.errors,...b.errors],[]);
         if (process.env.RAVAND_ROOM_SCREENSHOT) await a.page.locator('#view-study-rooms').screenshot({path:process.env.RAVAND_ROOM_SCREENSHOT});
-        console.log('PASS: shared and personal timers, plan goals, desktop and mobile drawers, portrait artwork, landscape, fullscreen fallback');
+        console.log('PASS: shared and personal timers, task selection, desktop and mobile drawers, portrait artwork, landscape, fullscreen fallback');
     } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -37,7 +37,7 @@ const StudyRooms = (() => {
     const user = () => Storage.getCurrentUser()?.username;
     const day = () => (new Date().getDay() + 1) % 7;
     const hours = seconds => seconds === null ? 'زمان خصوصی' : seconds < 60 ? (seconds ? 'کمتر از ۱ دقیقه' : '۰ دقیقه') : seconds < 3600 ? `${digits(Math.floor(seconds/60))} دقیقه` : `${digits(Math.floor(seconds/3600))} ساعت و ${digits(Math.floor(seconds%3600/60))} دقیقه`;
-    let root, owner, prefs, active = false, token = 0, snapshot, rooms, offset = 0, filter = 'public', busy = false, polling = false, ticker, interval, sound, lastSecond = -1, lastPhase, lastList = 0, goalDay = day(), suspend = Promise.resolve();
+    let root, owner, prefs, active = false, token = 0, snapshot, rooms, offset = 0, filter = 'public', busy = false, polling = false, ticker, interval, sound, lastSecond = -1, lastPhase, lastList = 0, suspend = Promise.resolve();
     const fragments = {};
     const compact = matchMedia('(max-width: 900px)');
     const openDrawers = new Set();
@@ -117,6 +117,13 @@ const StudyRooms = (() => {
         $('.ra-filter').hidden=!!r;
         const chosen=taskById(snapshot?.taskId || pendingTask);
         const taskText=chosen ? esc(chosen.subject) : 'مطالعه آزاد';
+        const picker = $('.sr-current-task');
+        const label = chosen?.subject || 'مطالعه آزاد';
+        if (picker.title !== label) {
+            picker.title = label;
+            picker.querySelector('bdi').textContent = label;
+            picker.setAttribute('aria-label', 'انتخاب تسک، ' + label);
+        }
         const taskButton=`<button data-sr="task-menu" class="ra-pill" aria-label="انتخاب تسک">${ico('book')}${taskText} ⌄</button>`;
         if(!r){
             const halls=rooms?[...(rooms.halls||[]),...rooms.public]:[];
@@ -140,7 +147,7 @@ const StudyRooms = (() => {
         setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} شرکت‌کننده</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
         setHtml('.ra-content',`<div class="ra-banner ra-${prefs.theme==='room'?r.theme:prefs.theme}"><div>${taskButton}<p>${snapshot.mode==='solo'?'تایمر شخصی':'تایمر گروهی'} · ${chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعه من: '+hours(people.find(p=>p.self)?.seconds||0)}</p><div class="ra-actions"></div></div>
             <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر"><small>نمای تمرکز ↗</small><strong dir="ltr"></strong></button></div>
-            <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button><button data-sr="panel-goals">هدف‌ها</button></div>
+            <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button></div>
             ${onBoard?'<p>زمان کل مطالعه در این اتاق · فقط اعضای حاضر با زمان عمومی</p>':''}
             <div class="ra-people">${(onBoard?ranked:people).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>`);
         syncArena();
@@ -185,7 +192,7 @@ const StudyRooms = (() => {
                 <div class="sr-dimmer" aria-hidden="true"></div>
                 <div class="sr-drawers" hidden>
                     ${drawer('chat','گفت‌وگو','roomChat',RoomChat.template(ico))}
-                    ${drawer('goals','هدف‌های من','target',`<div class="sr-goal-tools">${button('plan','انتخاب از برنامه','calendar')}${button('goal','افزودن تسک','plus')}</div><div class="sr-goal-list"></div>`)}
+                    <div class="sr-drawer sr-task-slot"><button type="button" class="sr-btn sr-drawer-tab sr-current-task" data-sr="task-menu" aria-haspopup="dialog">${ico('book')}<bdi></bdi>${ico('chevron')}</button></div>
                     ${drawer('members','اعضای اتاق','people','<div class="sr-member-list"></div><div class="sr-reactions"></div>')}
                 </div>
                 <aside id="sr-directory" class="sr-directory" aria-label="فهرست اتاق‌ها" inert>
@@ -202,7 +209,6 @@ const StudyRooms = (() => {
         chat = RoomChat.mount({root, request, user, ico, esc, digits, avatar});
         root.addEventListener('click', clicked);
         root.addEventListener('submit', submitted);
-        root.addEventListener('change', changed);
         document.addEventListener('fullscreenchange', () => {
             if (root && !document.fullscreenElement && !root.classList.contains('sr-expanded')) syncFullscreen();
         });
@@ -243,7 +249,7 @@ const StudyRooms = (() => {
         $('[data-sr="directory"]').setAttribute('aria-expanded', String(directory));
         $('.sr-header').inert = compact.matches && directory;
         $('.sr-drawers').inert = compact.matches && directory;
-        for (const name of ['goals','members','chat']) {
+        for (const name of ['members','chat']) {
             const expanded = Boolean(snapshot && !prefs.minimal && openDrawers.has(name));
             const toggle = $(`[data-sr="${name}"]`);
             toggle.setAttribute('aria-expanded', String(expanded));
@@ -280,11 +286,6 @@ const StudyRooms = (() => {
         const online = (rooms?.public || []).reduce((n,r) => n + r.members, 0);
         $('.sr-live').textContent = online ? digits(online) + ' نفر در اتاق‌های عمومی' : '';
         setHtml('.sr-room-list', list.length ? list.map(room => `<button class="sr-room ${room.id === snapshot?.room.id ? 'selected' : ''}" type="button" data-sr="join" data-id="${esc(room.id)}"><span class="sr-room-icon">${ico(room.visibility === 'private' ? 'lock' : 'book')}</span><span><strong dir="auto">${esc(room.name)}</strong><small>${labels[room.phase]} · ${digits(room.members)} نفر</small></span><span class="sr-room-arrow">${ico('arrow')}</span></button>`).join('') : `<p class="sr-empty">${rooms ? (filter === 'public' ? 'هنوز اتاق عمومی باز نیست.' : 'اتاق خصوصی‌ای در فهرستت نیست.') : 'در حال دریافت اتاق‌ها…'}</p>`);
-    }
-    function paintGoals() {
-        const tasks = Schedule.getOwnDays()[goalDay]?.tasks || [];
-        $('[data-sr="goals"] .sr-count').textContent = digits(tasks.filter(t => t.status === 'completed').length + '/' + tasks.length);
-        setHtml('.sr-goal-list', tasks.length ? tasks.map(task => `<label class="sr-goal" dir="rtl"><input type="checkbox" data-goal="${esc(task.id)}" ${task.status === 'completed' ? 'checked' : ''}><span dir="auto">${esc(task.subject)}</span><small>${digits(task.durationMinutes)} دقیقه</small></label>`).join('') : '<p class="sr-empty">برای این روز تسکی در برنامه نداری. از همین‌جا اضافه کن.</p>');
     }
     function phase(run, now) {
         if (run?.paused) return 'paused';
@@ -343,7 +344,7 @@ const StudyRooms = (() => {
                 <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${hours(person.seconds)}</small><small>${labels[person.phase] || labels.idle}</small>${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
                 ${person.self ? '' : `<button type="button" data-sr="person" data-id="${esc(person.id)}" class="sr-person-more" aria-label="گزینه‌های ${name}">${ico('more')}</button>`}</article>`;
         }).join('') || '<p class="sr-empty">هنوز کسی در اتاق نیست.</p>');
-        paintGoals(); displayClock();
+        displayClock();
     }
     async function refresh(force = false) {
         if (!active) return;
@@ -394,7 +395,7 @@ const StudyRooms = (() => {
     }
     async function enter() {
         if (!root) mount();
-        if (owner !== user()) { historyAt=0;arenaTab='all';search='';$('.ra-filter input').value='';owner = user(); snapshot = rooms = null; filter = 'public'; prefs = readPrefs(); goalDay = day(); }
+        if (owner !== user()) { historyAt=0;arenaTab='all';search='';$('.ra-filter input').value='';owner = user(); snapshot = rooms = null; filter = 'public'; prefs = readPrefs(); }
         if (active) return;
         window.Pomodoro?.pauseTimer();
         active = true; token++; lastList = 0; directoryOpen = null; defaultDrawers(); paint();
@@ -478,6 +479,7 @@ const StudyRooms = (() => {
             <fieldset><legend>ظاهر اتاق</legend><div class="sr-themes">${Object.entries(themes).map(([id, name]) => `<label><input type="radio" name="theme" value="${id}" ${prefs.theme===id?'checked':''}><picture><source media="(max-width: 900px) and (orientation: portrait)" srcset="images/study-rooms/${id}-phone-thumb.webp"><img src="images/study-rooms/${id}-thumb.webp" alt="" width="320" height="180"></picture><span>${name}</span></label>`).join('')}</div>
             <label class="sr-toggle"><span>پس‌زمینهٔ پیش‌فرض اتاق</span><input type="radio" name="theme" value="room" ${prefs.theme==='room'?'checked':''}></label>
             ${check('contrast','تیره‌تر کردن پس‌زمینه برای خوانایی',prefs.contrast)}${check('minimal','نمای خلوت (پنهان کردن اعضا و هدف‌ها)',prefs.minimal)}</fieldset>
+            <ambient-sounds></ambient-sounds>
             <fieldset><legend>صدا و تایمر شخصی</legend>${check('tick','صدای تیک‌تاک',prefs.tick)}${check('chime','صدای پایان بازه',prefs.chime)}<label>بلندی صدا<input type="range" name="volume" min="0" max="100" value="${Number(prefs.volume)||0}"></label>
             <div class="sr-fields">${number('focus','مطالعه (دقیقه)',5,120,prefs.focus)}${number('rest','استراحت (دقیقه)',1,30,prefs.rest)}</div></fieldset>
             ${room ? `<fieldset><legend>حریم خصوصی</legend>${check('privateTime','زمان مطالعه‌ام را به اعضا نشان نده',snapshot.hidden)}</fieldset>` : ''}
@@ -495,7 +497,6 @@ const StudyRooms = (() => {
         ${edit ? `<div class="sr-secondary-actions">${r.visibility === 'private' ? button('invite','تعویض لینک دعوت','link') : ''}${button('close-room','بستن اتاق','stop','danger')}</div>` : ''}
         </form>`);
     }
-    const dayOptions = () => Schedule.getOwnDays().map((d,i) => `<option value="${i}" ${i===goalDay?'selected':''}>${esc(d.day)}</option>`).join('');
     function share() {
         const id = snapshot.room.id, key = snapshot.room.visibility === 'private' ? snapshot.invite : '';
         const url = new URL(location.pathname, window.DarsyarPlatform?.apiOrigin || location.origin);
@@ -509,7 +510,7 @@ const StudyRooms = (() => {
         unlockAudio();
         const action = b.dataset.sr, id = b.dataset.id;
         switch (action) {
-            case 'task-menu': chooseTask();return;
+            case 'task-menu': if (compact.matches) closePanels(); chooseTask();return;
             case 'pick': case 'pick-free': dialog().close();await setTask(taskById(id));renderArena();return;
             case 'all': case 'mine':
                 arenaTab=action;
@@ -518,7 +519,7 @@ const StudyRooms = (() => {
                 renderArena();return;
             case 'rank': case 'seats':arenaTab=action;renderArena();return;
             case 'focus-view':focusView();return;
-            case 'panel-goals':case 'panel-chat':
+            case 'panel-chat':
                 if(prefs.minimal){toast('برای نمایش پنل‌ها، حالت مینیمال را در تنظیمات خاموش کن.');return;}
                 focusView(action.slice(6));return;
             case 'back-board':if(document.fullscreenElement===root)await document.exitFullscreen();setExpanded(false);arenaFocus=false;closePanels();renderArena();return;
@@ -538,12 +539,10 @@ const StudyRooms = (() => {
                 directoryOpen = true; filter = 'public'; paint();
                 $('[data-sr="close-directory"]').focus({preventScroll:true});
                 return;
-            case 'members': case 'goals': case 'chat':
+            case 'members': case 'chat':
                 if (openDrawers.has(action)) openDrawers.delete(action);
                 else {
                     if (compact.matches) openDrawers.clear();
-                    if (action === 'chat') openDrawers.delete('goals');
-                    if (action === 'goals') openDrawers.delete('chat');
                     openDrawers.add(action);
                 }
                 directoryOpen = false;
@@ -574,8 +573,6 @@ const StudyRooms = (() => {
             case 'invite': if (confirm('لینک‌های قبلی برای اعضای جدید دیگر معتبر نیستند. ادامه می‌دهی؟') && await act('invite')) share(); return;
             case 'close-room': if (confirm('اتاق برای همه بسته شود؟') && await act('close')) dialog().close(); return;
             case 'react': await act('react',{kind:id}); return;
-            case 'plan': show('هدف‌ها از برنامه', `<form data-form="day"><label>کدام روز؟<select name="day">${dayOptions()}</select></label><button class="sr-btn primary" type="submit">نمایش هدف‌های این روز</button></form>`); return;
-            case 'goal': show('تسک جدید در برنامه', `<form data-form="goal"><label>عنوان تسک<input name="subject" maxlength="100" required autofocus></label><label>روز<select name="day">${dayOptions()}</select></label>${number('minutes','مدت پیشنهادی (دقیقه)',5,600,25)}<button class="sr-btn primary" type="submit">افزودن به برنامه</button></form>`); return;
             case 'person': {
                 const person=snapshot.people.find(p=>p.id===id);
                 if (!person || person.self) return;
@@ -584,17 +581,6 @@ const StudyRooms = (() => {
             }
             case 'block': case 'kick': if (await act(action,{target:id})) dialog().close(); return;
         }
-    }
-    async function changed(e) {
-        const field = e.target;
-        if (!field.matches('[data-goal]')) return;
-        const account = user(), checked = field.checked, selectedDay = goalDay;
-        if (field.disabled || busy) { field.checked = !checked; return; }
-        field.disabled = true;
-        busy = true;
-        try { await Schedule.setOwnTaskDone(selectedDay,field.dataset.goal,checked); if (account === user() && active) paintGoals(); }
-        catch (err) { field.checked = !checked; status(err.message); toast(err.message); }
-        finally { field.disabled = false; busy = false; }
     }
     async function submitted(e) {
         const form=e.target;
@@ -627,8 +613,6 @@ const StudyRooms = (() => {
                     if (!await act('join',{id:match[1],invite:match[2]})) return;
                     break;
                 }
-                case 'day': goalDay=num('day'); paintGoals(); break;
-                case 'goal': await Schedule.addOwnTask(num('day'),String(get('subject')||'').trim(),num('minutes')); if(account!==user()||!active)return; goalDay=num('day'); paintGoals(); break;
                 case 'report': if (!await act('report',{target:get('target'),reason:get('reason')})) return; toast('گزارش ثبت شد.'); break;
             }
             if (dialog().open) dialog().close();

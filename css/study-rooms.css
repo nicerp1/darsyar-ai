@@ -93,7 +93,7 @@ html:not(.capacitor-app) .content-body:has(#view-study-rooms.active) { max-width
     width:min(240px,30%); display:flex; flex-direction:column; align-items:flex-start;
     pointer-events:none; --sr-slide:14px;
 }
-.sr-goals { right:var(--sr-inset); }
+.sr-task-slot { right:var(--sr-inset); }
 .sr-members { left:var(--sr-inset); align-items:flex-end; --sr-slide:-14px; }
 .sr-drawer-tab {
     pointer-events:auto; position:relative; z-index:1; color:var(--sr-muted);
@@ -139,14 +139,8 @@ html:not(.capacitor-app) .content-body:has(#view-study-rooms.active) { max-width
 .sr-person-more { display:grid; place-items:center; background:none; color:var(--sr-muted); border:0; border-radius:10px; cursor:pointer; width:44px; min-height:44px; }
 .sr-person-more:hover { background:var(--sr-surface); }
 .sr-reaction { color:var(--sr-good); font-size:10px; }
-.sr-goal-tools,.sr-room-options { display:grid; gap:8px; }
-.sr-goal-list { display:grid; gap:6px; margin-top:8px; padding:3px; }
-.sr-goal { display:grid; grid-template-columns:22px minmax(0,1fr); align-items:center; gap:0 6px; min-height:46px; padding:5px 8px; border-radius:9px; background:var(--sr-surface); cursor:pointer; }
-.sr-goal input,.sr-dialog input:is([type="checkbox"],[type="radio"],[type="range"]) { accent-color:var(--sr-accent); }
-.sr-goal input { width:17px; height:17px; grid-row:span 2; }
-.sr-goal span { overflow-wrap:anywhere; }
-.sr-goal small { color:var(--sr-muted); font-size:11px; grid-column:2; }
-.sr-goal:has(:checked) span { color:var(--sr-muted); text-decoration:line-through; }
+.sr-room-options { display:grid; gap:8px; }
+.sr-dialog input:is([type="checkbox"],[type="radio"],[type="range"]) { accent-color:var(--sr-accent); }
 .sr-session,.sr-dialog[open] { animation:sr-in .21s ease-out both; }
 @keyframes sr-in { from { opacity:0;transform:translateY(5px); } to { opacity:1;transform:none; } }
 #view-study-rooms:is(:fullscreen,.sr-expanded) { overflow:auto; background:var(--sr-bg); padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
@@ -261,9 +255,9 @@ html[data-motion="off"] #view-study-rooms * { animation:none!important; transiti
     backdrop-filter:blur(16px);
 }
 .sr-directory,.sr-drawer-body,.sr-dialog[open] { border-radius:22px; padding:16px; }
-.sr-room,.sr-person,.sr-goal { border-radius:14px; padding:10px; background:#ffffff08; border:1px solid #ffffff0d; }
+.sr-room,.sr-person { border-radius:14px; padding:10px; background:#ffffff08; border:1px solid #ffffff0d; }
 .sr-person { grid-template-columns:36px minmax(0,1fr) auto; padding:9px 6px; }
-.sr-member-list,.sr-room-list,.sr-goal-list { gap:7px; }
+.sr-member-list,.sr-room-list { gap:7px; }
 .sr-person small,.sr-ring small { font-size:12px; }
 .sr-person-details strong { font-size:14px; }
 .sr-person .sr-avatar { width:36px; height:36px; }
@@ -421,4 +415,19 @@ html[data-motion="off"] #view-study-rooms * { animation:none!important; transiti
 @media (prefers-reduced-motion:no-preference) {
     .rc-picking .rc-votes button {animation:rc-appear .18s ease-out}
     @keyframes rc-appear {from {opacity:0;transform:translateY(4px) scale(.8)}}
+}
+.sr-task-slot .sr-current-task {
+    display:flex; width:fit-content; max-width:176px; padding:0 12px; gap:7px;
+    background:#201829b8; color:#ebe5f4da; border:1px solid #ffffff24;
+    backdrop-filter:blur(12px); border-radius:22px; font-size:13px;
+}
+.sr-current-task bdi { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.sr-current-task svg { flex:none; width:16px; height:16px }
+.sr-current-task svg:last-child {width:12px}
+.sr-current-task:is(:hover,:focus-visible) {background:#302940;color:white}
+@media (max-width:900px) {
+    .sr-task-slot .sr-current-task {max-width:min(116px,32vw); padding:0 9px; gap:5px; font-size:12px}
+    .sr-current-task svg:last-child {display:none}
+    .sr-chat .sr-drawer-tab {margin-inline-start:calc(min(116px,32vw) + 8px)}
+    .sr-members .sr-drawer-tab {max-width:calc(100% - min(116px,32vw) - 70px)}
 }
