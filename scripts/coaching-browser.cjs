@@ -99,10 +99,11 @@ async function client(browser, username, viewport, testData = {}) {
         async function open(username,width){
             const {page,errors}=await client(browser,username,{width,height:850});
             await page.goto(origin,{waitUntil:'domcontentloaded'});
-            await page.locator(username==='coach'?'#adv .ad-kpis':'#view-dashboard.active').waitFor();
+            await page.locator(username==='coach'?'#rv-coach-workspace .rvcoach-kpis':'#view-dashboard.active').waitFor();
             if(username==='coach'){
                 assert.equal(await page.locator('#nav-admin').isVisible(),false);
-                await page.locator('#adv .ad-kpis').waitFor();
+                await page.addStyleTag({content:'.ad-body,.ad-card,#adv {display:none!important}'});
+                await page.locator('#rv-coach-workspace .rvcoach-kpis').waitFor();
                 if(process.env.COACH_SCREENSHOTS){
                     for(const w of [1600,390,820,1400]){
                         await page.setViewportSize({width:w,height:w===1600?940:850});
@@ -111,45 +112,45 @@ async function client(browser, username, viewport, testData = {}) {
                         await page.screenshot({path:process.env.COACH_SCREENSHOTS+'/desk'+w+'.png'});
                     }
                 }
-                const hub=page.locator('#adv');
+                const hub=page.locator('#rv-coach-workspace');
                 assert(await page.locator('#sidebar').isVisible());
                 assert(await page.locator('.top-header').isVisible());
                 await hub.locator('[data-act=builder]').click();
-                await hub.locator('.ad-builder [data-act=main]').click();
+                await hub.locator('.rvcoach-builder [data-act=main]').click();
                 await hub.locator('[data-act=updates]').click();
-                await hub.locator('.ad-body [data-act=main]').click();
-                await hub.locator('.ad-agenda').click();
+                await hub.locator('.rvcoach-body [data-act=main]').click();
+                await hub.locator('.rvcoach-agenda').click();
                 await page.locator('#sidebar [data-advisor-route=main]').click();
                 await hub.locator('[data-filter=span]').selectOption('30');
-                assert.equal(await hub.locator('.ad-rank').count(),4);
-                await hub.locator('.ad-search input').fill('سینا');
-                await hub.locator('.ad-search .ad-row').click();
+                assert.equal(await hub.locator('.rvcoach-rank').count(),4);
+                await hub.locator('.rvcoach-search input').fill('سینا');
+                await hub.locator('.rvcoach-search .rvcoach-row').click();
                 await page.locator('#view-coaching header h2').filter({hasText:'سینا'}).waitFor();
                 await page.locator('#sidebar [data-advisor-route=main]').click();
                 await hub.locator('[data-filter=range]').selectOption('30');
-                assert.equal(await hub.locator('.ad-plot circle').count(),60);
+                assert.equal(await hub.locator('.rvcoach-plot circle').count(),60);
                 await hub.locator('[data-filter=mode]').selectOption('plan');
-                assert.equal(await hub.locator('.ad-plot circle').count(),14);
+                assert.equal(await hub.locator('.rvcoach-plot circle').count(),14);
                 await page.locator('#sidebar [data-advisor-route=students]').click();
-                await hub.locator('#ad-find').fill('zzzz');
-                assert.equal(await hub.locator('.ad-person').count(),0);
-                await hub.locator('#ad-find').fill('مهسا');
-                assert.equal(await hub.locator('.ad-person').count(),1);
+                await hub.locator('#rvcoach-find').fill('zzzz');
+                assert.equal(await hub.locator('.rvcoach-person').count(),0);
+                await hub.locator('#rvcoach-find').fill('مهسا');
+                assert.equal(await hub.locator('.rvcoach-person').count(),1);
                 await page.locator('#sidebar [data-advisor-route=stats]').click();
                 await hub.locator('[data-filter=target]').selectOption('alice');
                 await page.emulateMedia({media:'print'});
                 assert(!await page.locator('#sidebar').isVisible());
-                assert(await hub.locator('.ad-extra').isVisible());
+                assert(await hub.locator('.rvcoach-extra').isVisible());
                 await page.emulateMedia({media:'screen'});
                 await page.locator('#sidebar [data-advisor-route=tasks]').click();
                 await hub.locator('[data-act=new]').click();
                 await hub.locator('[name=title]').fill('پیگیری آزمون');
                 await hub.locator('[name=due]').fill(new Date(Date.now()+86400000).toISOString().slice(0,16));
-                await hub.locator('dialog .ad-primary').click();
+                await hub.locator('dialog .rvcoach-primary').click();
                 await hub.locator('[data-act=toggle]').click();
-                await hub.locator('.ad-rem.done').waitFor();
+                await hub.locator('.rvcoach-rem.done').waitFor();
                 await page.locator('#sidebar [data-advisor-route=main]').click();
-                await page.locator('#adv .ad-tiles [data-act=invite]').click();
+                await page.locator('#rv-coach-workspace .rvcoach-tiles [data-act=invite]').click();
                 console.log('PASS consultant charts, directory, private reminders');
                 await page.locator('.cw-manage input').waitFor();
             }else{

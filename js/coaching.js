@@ -13,20 +13,25 @@ window.Coaching=(()=>{
     const isCoach=()=>ctx.role==='advisor';
     const same=()=>Storage.getCurrentUser()?.username===ctx?.me && root.classList.contains('active');
     async function api(url,body){
-        const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+        const signal=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(25000):undefined;
+        const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store',signal});
         const data=await r.json();
         if(!r.ok)throw Error(data.error||'درخواست انجام نشد.');
         return data;
     }
     let desk;
     function clear(keep=false){
-        if(!keep){desk?.close();desk=null}
+        if(!keep){desk?.close();desk=null;document.getElementById('rv-coach-workspace')?.remove();document.body.classList.remove('advisor-mode','rvcoach-detail')}
         seq++;clearInterval(poll);metrics=[];busy=false;ctx=log=student=null;root.replaceChildren();
     }
     function error(e){
         if(desk)desk.navigate('detail');
+        else if(ctx?.role==='advisor'){
+            document.getElementById('rv-coach-workspace')?.remove();
+            document.body.classList.remove('advisor-mode','rvcoach-detail');
+        }
         const msg=root.querySelector('[role=alert]');
-        if(msg)msg.textContent=e.message;
+        if(msg){msg.textContent=e.message;msg.insertAdjacentHTML('beforeend',btn('reload','تلاش دوباره'))}
         else root.innerHTML='<div role="alert">'+esc(e.message)+'</div>'+btn('reload','تلاش دوباره');
     }
     async function init(target,destination){
@@ -42,9 +47,9 @@ window.Coaching=(()=>{
             if(isCoach()&&!desk){
                 if(!document.getElementById('advisor-css')){
                     const css=document.createElement('link');
-                    css.id='advisor-css';css.rel='stylesheet';css.href='/css/advisor-desk.css';document.head.append(css);
+                    css.id='advisor-css';css.rel='stylesheet';css.href='/css/advisor-desk.css?v=3';document.head.append(css);
                 }
-                const mod=await import('./advisor-desk.js');
+                const mod=await import('./advisor-desk.js?v=3');
                 if(id!==seq||!same())return;
                 desk=mod.mount({destination,root,ctx,api,endpoint,esc,fa,openRecord:init,invite:key=>{
                     if(key==='public'&&tab!=='home'){tab='home';render()}
