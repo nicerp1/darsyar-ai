@@ -22,7 +22,7 @@ module.exports = async(req,res) => {
         }
         if(req.method==='GET'){
             const [personal,news,read]=await Promise.all([
-                db(`app_data?username=eq.${encodeURIComponent(actor.username)}&key=like.notice_*&select=value&order=updated_at.desc&limit=60`),
+                db(`app_data?username=eq.${encodeURIComponent(actor.username)}&key=like.notice_*&updated_at=lte.${encodeURIComponent(new Date().toISOString())}&select=value&order=updated_at.desc&limit=60`),
                 db('app_data?username=eq.kiankaki&key=like.news_*&select=value&order=updated_at.desc&limit=20'),
                 db(`app_data?username=eq.${encodeURIComponent(actor.username)}&key=like.read_*&select=key&order=updated_at.desc&limit=300`)
             ]);

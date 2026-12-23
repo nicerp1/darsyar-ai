@@ -69,13 +69,13 @@ const WebStudio = (() => {
         if (['chat','admin','legal','subscription'].includes(route)) return 'profile';
         return 'stats';
     };
-    const viewLabels = { dashboard:'امروزِ تو', pomodoro:'اتاق مطالعهٔ فردی', 'study-rooms':'اتاق مطالعهٔ گروهی', chat:'گفت‌وگو', schedule:'برنامه من', stats:'آمار و پیشرفت', 'ai-assistant':'هوش مصنوعی روند', flashcards:'فلش‌کارت', 'ai-writing':'کارگاه نوشتن', 'ai-research':'پژوهش', gamification:'لیگ و دوستان', admin:'پنل مشاوره', profile:'پروفایل', legal:'قوانین و حریم خصوصی' };
+    const viewLabels = { dashboard:'امروزِ تو', pomodoro:'اتاق مطالعهٔ فردی', 'study-rooms':'اتاق مطالعهٔ گروهی', chat:'گفت‌وگو', schedule:'برنامه من', stats:'آمار و پیشرفت', 'ai-assistant':'هوش مصنوعی روند', flashcards:'فلش‌کارت', 'ai-writing':'کارگاه نوشتن', 'ai-research':'پژوهش', gamification:'لیگ و دوستان', coaching:'مشاوره', admin:'پنل مشاوره', profile:'پروفایل', legal:'قوانین و حریم خصوصی' };
 
     function init() {
         if (!enabled() || ready) return;
         ready = true;
         document.documentElement.classList.add('studio-web');
-        const mapping = { dashboard:'home', pomodoro:'timer', 'study-rooms':'people', schedule:'calendar', stats:'chart', chat:'chat', 'ai-assistant':'spark', flashcards:'cards', 'ai-writing':'note', 'ai-research':'compass', gamification:'trophy', admin:'people', profile:'user', subscription:'trophy', exams:'book' };
+        const mapping = { dashboard:'home', pomodoro:'timer', 'study-rooms':'people', schedule:'calendar', stats:'chart', chat:'chat', 'ai-assistant':'spark', flashcards:'cards', 'ai-writing':'note', 'ai-research':'compass', gamification:'trophy', coaching:'people', admin:'people', profile:'user', subscription:'trophy', exams:'book' };
         Object.entries(mapping).forEach(([name, glyph]) => {
             const nav = document.getElementById(`nav-${name}`);
             const oldIcon = nav?.querySelector('.material-symbols-outlined');

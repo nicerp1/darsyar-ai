@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
         await db('sessions', { method: 'POST', body: JSON.stringify({ token, username, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() }) });
         setCookie(res, token);
         const rows = await db(`app_data?username=eq.${encodeURIComponent(username)}&key=not.like.im_*&select=key,value`);
-        const data = Object.fromEntries((rows || []).filter(row => row.key !== 'chat_reports').map(row => [row.key, row.value]));
+        const data = Object.fromEntries((rows || []).filter(row => !/^(notice_|read_|news_|im_)/.test(row.key) && !['chat_reports','admin_note'].includes(row.key)).map(row => [row.key, row.value]));
         const rooms = require('../lib/study-rooms');
         data.room_study_history = rooms.history(await rooms.settleMember(username));
         const user = await decorateUser(profile);

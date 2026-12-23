@@ -73,6 +73,7 @@
     <link rel="stylesheet" href="css/password-reset.css">
     <link rel="stylesheet" href="css/auth-redesign.css">
     <link rel="stylesheet" href="css/motion.css">
+    <link rel="stylesheet" href="css/coaching.css">
     <link rel="stylesheet" href="css/study-rooms.css">
     <link rel="stylesheet" href="css/platform-admin.css">
     <link rel="stylesheet" href="css/focus-room.css">
@@ -169,6 +170,7 @@
                     <span class="material-symbols-outlined">workspace_premium</span>
                     <span>ارتقای اشتراک VIP</span>
                 </div>
+                <button class="nav-item" id="nav-coaching" type="button" onclick="App.navigate('coaching')"><span class="material-symbols-outlined">school</span><span>مشاوره</span></button>
                 <div class="nav-item" id="nav-admin" onclick="App.navigate('admin')">
                     <span class="material-symbols-outlined">admin_panel_settings</span>
                     <span>پنل مدیریت ادمین</span>
@@ -1008,6 +1010,7 @@
                 </section>
 
                 <!-- 12. COUNSELING OPERATIONS CENTER -->
+                <section id="view-coaching" class="view-section" aria-label="مشاوره"></section>
                 <section id="view-admin" class="view-section counselor-center">
                     <header class="counselor-hero">
                         <div class="counselor-hero-copy"><span class="counselor-kicker">مرکز عملیات آموزشی</span><h2 id="admin-role-title">پنل مشاوره روند</h2><p id="admin-role-subtitle">دانش‌آموزها، برنامه‌ها و گزارش‌های مطالعه را یک‌جا مدیریت کنید.</p></div>
@@ -1407,6 +1410,8 @@
     <script src="js/share-card.js"></script>
     <script src="js/showcase.js"></script>
     <script src="js/dashboard-ui.js"></script>
+    <script src="js/coach-planner.js"></script>
+    <script src="js/coaching.js"></script>
     <script src="js/app.js?v=2"></script>
     <script src="js/web-studio.js"></script>
     <script src="js/room-chat.js"></script>

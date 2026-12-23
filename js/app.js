@@ -136,6 +136,7 @@ const App = (function () {
     }
 
     function onUserChanged() {
+        window.Coaching?.clear();
         window.PlanLog?.close();
         window.Messenger?.logout();
         window.StudyRooms?.reset();
@@ -197,6 +198,7 @@ const App = (function () {
             if (typeof Utils !== 'undefined') Utils.showToast('دسترسی به این بخش فقط برای مدیر اصلی مجاز است.', 'error');
             viewName = 'dashboard';
         }
+        if(previousView==='coaching') window.Coaching?.clear();
         if (previousView === 'chat' && viewName !== 'chat') window.Messenger?.leave();
         if (previousView === 'study-rooms' && viewName !== previousView) window.StudyRooms?.exit();
         if (viewName !== previousView) window.PlanLog?.close();
@@ -230,6 +232,7 @@ const App = (function () {
 
         // Trigger module specific initializer
         switch (viewName) {
+            case 'coaching': window.Coaching.init(); break;
             case 'dashboard':
                 if (typeof Dashboard !== 'undefined') Dashboard.init();
                 break;

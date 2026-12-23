@@ -162,7 +162,7 @@ const Admin = (function () {
     }
     async function linkStudent() {
         const input = document.getElementById('advisor-link-username'), button = document.getElementById('advisor-link-submit'), username = input?.value.trim().toLowerCase(); if (!/^[a-z0-9_.-]{3,32}$/.test(username || '')) return Utils.showToast('نام کاربری معتبر وارد کنید.', 'warning'); if (button) button.disabled = true;
-        try { await request('/api/admin-students', { method: 'POST', body: JSON.stringify({ action: 'linkStudent', username }) }); input.value = ''; await refreshOverview(false); await selectStudent(username, false); Utils.showToast('دانش‌آموز به پنل شما اضافه شد.', 'success'); } catch (error) { Utils.showToast(error.message, 'error'); } finally { if (button) button.disabled = false; }
+        try { const link = await request('/api/admin-students', { method: 'POST', body: JSON.stringify({ action: 'linkStudent', username }) }); input.value = ''; if(link.pending) return Utils.showToast('درخواست فرستاده شد. دانش‌آموز باید آن را از بخش مشاوره تأیید کند.', 'success'); await refreshOverview(false); await selectStudent(username, false); Utils.showToast('دانش‌آموز به پنل شما اضافه شد.', 'success'); } catch (error) { Utils.showToast(error.message, 'error'); } finally { if (button) button.disabled = false; }
     }
     async function unlinkSelectedStudent() {
         if (!selectedUsername || !confirm(`ارتباط شما با @${selectedUsername} قطع شود؟ اطلاعات دانش‌آموز حذف نخواهد شد.`)) return;

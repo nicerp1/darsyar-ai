@@ -520,6 +520,10 @@ const Pomodoro = (function () {
         setTaskFromExternal,
         addTaskSubmit,
         toggleTaskDone,
+        coachingState() {
+            if(timerState!=='running'||!timerEndsAt)return {status:'idle',start:0,end:0};
+            return {status:currentMode==='work'?'focus':'break',subject:currentTaskName,start:timerEndsAt-totalDuration*1000,end:timerEndsAt};
+        },
         deleteTask
     };
 })();

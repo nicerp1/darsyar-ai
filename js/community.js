@@ -29,6 +29,7 @@ const Community=(()=>{
             n.read=true;badge();
             if(n.type==='news'){render();return;}
             document.getElementById('community-notices').close();
+            if(n.type==='coaching')App.navigate('coaching');
             if(n.type==='messenger')Messenger.open(n.target);
             if(n.type==='chat')Messenger.open(Storage.isManager()?n.target:undefined);
             if(n.type==='schedule'){await Storage.init();App.navigate('schedule');}

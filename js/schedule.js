@@ -23,12 +23,35 @@ const Schedule = (function () {
     }
     const current = () => normalize(adminTarget ? adminSchedule : null);
 
+    let fetchingPlan=false;
+    async function refreshPlan(){
+        const user=Storage.getCurrentUser();
+        const active=()=>document.querySelector('#view-schedule.active')&&!document.querySelector('.modal-overlay.active, dialog[open]')&&!document.hidden;
+        if(!active()||!user?.advisor||adminTarget||fetchingPlan)return;
+        fetchingPlan=true;
+        try{
+            await Storage.flush();
+            const cached=JSON.stringify(Storage.get('schedule',[]));
+            const response=await fetch('/api/admin-students?coaching=1&planner=1&student='+encodeURIComponent(user.username),{cache:'no-store'});
+            if(!response.ok)return;
+            const {schedule}=await response.json();
+            await Storage.flush();
+            if(!Array.isArray(schedule)||!active()||user!==Storage.getCurrentUser()||adminTarget||cached!==JSON.stringify(Storage.get('schedule',[])))return;
+            if(JSON.stringify(schedule)!==cached){
+                Storage.applyServerData({schedule});
+                renderDays();
+            }
+        }catch{/* keep local plan available until connection returns */}
+        finally{fetchingPlan=false}
+    }
+    setInterval(refreshPlan,20000);
+    document.addEventListener('visibilitychange',refreshPlan);
     async function init() {
         const isAdmin = Storage.isManager();
         document.getElementById('schedule-admin-tools')?.classList.toggle('hidden', !isAdmin);
         populateStudents();
         if (isAdmin && requestedTarget) { const target = requestedTarget; requestedTarget = null; await selectAdminStudent(target); }
-        else { adminTarget = null; adminSchedule = null; updateContext(); renderDays(); renderReports(); }
+        else { adminTarget = null; adminSchedule = null; updateContext(); renderDays(); renderReports(); void refreshPlan(); }
     }
     function populateStudents() {
         const select = document.getElementById('schedule-admin-student'); if (!select || !Storage.isManager()) return;

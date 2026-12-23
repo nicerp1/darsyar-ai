@@ -28,7 +28,7 @@ async function getStudent(username) {
 
 async function getData(username) {
     const rows = await db(`app_data?username=eq.${encodeURIComponent(username)}&key=not.like.im_*&select=key,value`);
-    return Object.fromEntries((rows || []).map(row => [row.key, row.value]));
+    return Object.fromEntries((rows || []).filter(r=>['manual_reports','study_history','exam_results','schedule','admin_note','flashcards','chat_reports'].includes(r.key)).map(row => [row.key, row.value]));
 }
 
 async function saveSchedule(username, schedule) {
@@ -64,6 +64,7 @@ function buildSummary(student, rows) {
 }
 
 module.exports = async (req, res) => {
+    if(req.query?.coaching==='1') return require('../lib/coaching')(req,res);
     if(req.query?.showcase==='1') return require('../lib/showcase')(req,res);
     try {
         const manager = await requireManager(req, res); if (!manager) return;
@@ -80,9 +81,10 @@ module.exports = async (req, res) => {
             const target = await getStudent(username);
             if (!target || await getAccountType(username) !== 'student') return res.status(404).json({ error: 'دانش‌آموزی با این نام کاربری پیدا نشد.' });
             const linked = await getLinkedStudents(actor.username);
-            if (!linked.includes(username)) linked.push(username);
-            await saveData(actor.username, 'linked_students', linked);
-            return res.status(200).json({ ok: true, student: await decorateUser(target) });
+            if (linked.includes(username)) return res.status(200).json({ok:true});
+            await saveData(username,'im_coach_invite_'+actor.username,{advisor:actor.username,name:actor.name,at:Date.now()});
+            await notify(username,'coaching','درخواست مشاوره از '+actor.username).catch(()=>console.warn('Invite notification failed'));
+            return res.status(200).json({ok:true,pending:true});
         }
         if (req.method === 'DELETE' && req.body?.action === 'unlinkStudent') {
             if (accountType !== 'advisor') return res.status(403).json({ error: 'این قابلیت برای حساب مشاور است.' });
@@ -96,12 +98,17 @@ module.exports = async (req, res) => {
         if (!student) return res.status(404).json({ error: 'کاربر پیدا نشد.' });
 
         if (req.method === 'GET') {
-            return res.status(200).json({ student: await decorateUser(student), data: await getData(username), manager: { username: actor.username, accountType } });
+            const data = await getData(username);
+            const noteKey = 'im_coach_note_' + actor.username;
+            const note = (await db('app_data?username=eq.'+encodeURIComponent(username)+'&key=eq.'+encodeURIComponent(noteKey)+'&select=value'))[0]?.value;
+            if(data.admin_note?.updatedBy !== actor.username) delete data.admin_note;
+            if(note) data.admin_note = note;
+            return res.status(200).json({ student: await decorateUser(student), data, manager: { username: actor.username, accountType } });
         }
 
         if (req.method === 'PATCH' && req.body?.action === 'saveNote') {
             const note = String(req.body?.note || '').trim().slice(0, 2000);
-            await saveData(username, 'admin_note', { text: note, updatedAt: new Date().toISOString(), updatedBy: actor.username });
+            await saveData(username, 'im_coach_note_'+actor.username, { text: note, updatedAt: new Date().toISOString(), updatedBy: actor.username });
             return res.status(200).json({ ok: true, note });
         }
 
