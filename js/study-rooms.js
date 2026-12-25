@@ -13,6 +13,10 @@ const StudyRooms = (() => {
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     const digits = v => String(v).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
     const extra = {
+        cup:'<path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v5m-4 0h8"/>',
+        exitRoom:'<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5m5-5H9"/>',
+        find:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+        enlarge:'<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>',
         roomChat:'<path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/>',
         roomSend:'<path d="M3 12 21 3l-5 18-5-7-8-2Zm8 2L21 3"/>',
         roomClose:'<path d="m6 6 12 12M6 18 18 6"/>',
@@ -111,7 +115,7 @@ const StudyRooms = (() => {
     function status(message) { if (root) $('.ra-note').textContent = $('.sr-notice').textContent = message; }
     function toast(message) { Utils.showToast(message, 'info'); }
     let chat;
-    let arenaTab='all', search='', pendingTask, arenaFocus=false;
+    let onlineOnly=false, arenaTab='all', search='', pendingTask, arenaFocus=false;
     const allTasks = () => Schedule.getOwnDays().flatMap((d,i)=>(d.tasks||[]).map(t=>({...t,day:d.day,index:i})));
     const taskById = id => id && allTasks().find(t=>String(t.id)===String(id));
     function setTask(task){
@@ -152,26 +156,118 @@ const StudyRooms = (() => {
                 <span class="ra-enter">${h.members>=h.capacity?'ظرفیت تکمیل':'ورود به اتاق ←'}</span></button>`).join('')}</div>${matches.length?'':rooms?'اتاقی پیدا نشد.':'در حال دریافت اتاق‌ها…'}`);
             return;
         }
-        const people=snapshot.people, ranked=people.filter(p=>p.online!==false&&p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
+        const people=snapshot.people,online=people.filter(p=>p.online!==false);
+        const ranked=[...people].sort((a,b)=>(b.seconds??-1)-(a.seconds??-1));
         const onBoard=arenaTab==='rank';
-        const card=p=>{
-            const rank=onBoard?ranked.findIndex(q=>q.seconds===p.seconds)+1:0;
-            return `<article class="ra-person ${p.self?'is-me':''}" data-rank="${rank}">
-            ${snapshot.canManageRoster&&!p.self?'<button class="sr-person-more" type="button" aria-label="مدیریت '+esc(p.name)+'" data-sr="person" data-id="'+esc(p.id)+'">'+ico("more")+'</button>':''}${rank?'<b>رتبه '+digits(rank)+'</b>':''}${avatar(p)}<strong>${esc(p.name)}${p.self?' (تو)':''}</strong>
-            ${presence(p)}<span>${hours(p.seconds)}</span></article>`;
-        };
-        setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} عضو · ${digits(people.filter(p=>p.online!==false).length)} آنلاین</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
-        setHtml('.ra-content',`<div class="ra-banner ra-${prefs.theme==='room'?r.theme:prefs.theme}"><div>${taskButton}<p>${snapshot.mode==='solo'?'تایمر شخصی':'تایمر گروهی'} · ${chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعه من: '+hours(people.find(p=>p.self)?.seconds||0)}</p><div class="ra-actions"></div></div>
-            <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر"><small>نمای تمرکز ↗</small><strong dir="ltr"></strong></button></div>
-            <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button></div>
-            ${onBoard?'<p>زمان کل مطالعه در این اتاق · فقط اعضای حاضر با زمان عمومی</p>':''}
-            <div class="ra-people">${(onBoard?ranked:people).map(card).join('')||'هنوز زمان عمومی ثبت نشده است.'}</div>`);
+        const first=!$('.ra-deck')||$('.ra-deck').dataset.room!==r.id;
+        if(first){
+            onlineOnly=false;
+            delete fragments['.ra-content'];
+            setHtml('.ra-top','');
+            setHtml('.ra-content',`<section class="ra-deck" data-room="${esc(r.id)}">
+              <header class="ra-head">
+                <div class="ra-heading"><h2 dir="auto">${esc(r.name)}</h2><div class="ra-meta"></div></div>
+                <div class="ra-tools">
+                  ${button('panel-chat','گفت‌وگو','roomChat','ra-talk')}
+                  ${iconButton('member-settings','تنظیمات نمای اعضا','settings','aria-haspopup="dialog"')}
+                  ${iconButton('more','گزینه‌های اتاق','more')}
+                  ${iconButton('hall-leave','خروج از اتاق','exitRoom')}
+                </div>
+              </header>
+              <section class="ra-scene" aria-label="جلسه مطالعه">
+                <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر">
+                  <span class="ra-clock-state"></span><strong dir="ltr"></strong>
+                  <span class="ra-expand">${ico('enlarge')}نمای تمرکز</span>
+                </button>
+                <div class="ra-session-tools">
+                  <button type="button" class="ra-task" data-sr="task-menu" aria-label="انتخاب تسک">${ico('book')}<bdi></bdi>${ico('chevron')}</button>
+                  <span class="ra-duration"></span><div class="ra-actions"></div>
+                </div>
+                <div class="ra-meter" aria-hidden="true"><i></i></div>
+              </section>
+              <div class="ra-switches">
+                <div class="ra-pages">${button('seats','اعضا','people')}${button('rank','رتبه‌بندی','cup')}<i></i></div>
+                <div class="ra-find">
+                  <label>${ico('find')}<input type="search" placeholder="جست‌وجوی اعضا" aria-label="جست‌وجوی اعضا"></label>
+                  <button type="button" data-sr="online-only"><i></i>فقط آنلاین</button>
+                </div>
+              </div>
+              <p class="ra-rank-note" hidden>مجموع مطالعه در این اتاق · اعضای آنلاین و آفلاین</p>
+              <div class="ra-people"></div>
+              <p class="ra-no-results" role="status" hidden></p>
+            </section>`);
+            $('.ra-find input').oninput=filterPeople;
+            applyMemberStyle();
+            delete fragments['.ra-meta'];
+        }
+        $('.ra-heading h2').textContent=r.name;
+        setHtml('.ra-meta',ico(r.visibility==='private'?'lock':'globe')+(r.visibility==='private'?'خصوصی':'عمومی')+
+            ' · '+digits(people.length)+' عضو <span><i></i>'+digits(online.length)+' آنلاین</span>');
+
+        $('.ra-task bdi').textContent=label;
+        $('.ra-task').title=label;
+        $('.ra-duration').textContent=chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعهٔ من: '+hours(people.find(p=>p.self)?.seconds||0);
+        const deck=$('.ra-deck');
+        const changed=deck.dataset.page!==arenaTab;
+        deck.dataset.page=arenaTab;
+        for(const tab of ['seats','rank'])$('.ra-pages [data-sr="'+tab+'"]').setAttribute('aria-pressed',String(tab===arenaTab));
+        $('.ra-rank-note').hidden=!onBoard;
+        $('[data-sr="online-only"]').hidden=onBoard;
+        $('[data-sr="online-only"]').setAttribute('aria-pressed',String(onlineOnly));
+        const grid=$('.ra-people');
+        const cards=new Map([...grid.children].map(c=>[c.dataset.user,c]));
+        const list=onBoard?ranked:people;
+        const ranks=new Map();
+        list.forEach((p,index)=>{
+            if(onBoard&&p.seconds>0&&!ranks.has(p.seconds))ranks.set(p.seconds,index+1);
+            const rank=onBoard?(ranks.get(p.seconds)||0):0;
+            let el=cards.get(p.id);
+            cards.delete(p.id);
+            if(!el){
+                el=document.createElement('article');
+                el.className='ra-person'+(p.self?' is-me':'');
+                el.dataset.user=p.id;
+            }
+            const signature=[onBoard,p.name,p.online,p.phase,p.concealed,rank,hours(p.seconds),snapshot.canManageRoster].join('|');
+            if(el._signature!==signature||el._avatar!==p.avatar){
+                el.dataset.rank=String(rank);
+                el.dataset.online=String(p.online!==false);
+                el.innerHTML=`${snapshot.canManageRoster&&!p.self?'<button class="sr-person-more" type="button" aria-label="مدیریت '+esc(p.name)+'" data-sr="person" data-id="'+esc(p.id)+'">'+ico('more')+'</button>':''}
+                ${onBoard?'<b class="ra-place" aria-label="'+(rank?'رتبه '+digits(rank):'بدون رتبه')+'">'+(rank?digits(rank):'–')+'</b>':''}${avatar(p)}<strong dir="auto">${esc(p.name)}${p.self?' (تو)':''}</strong>
+                ${presence(p)}<span>${hours(p.seconds)}</span>`;
+                el._signature=signature;
+                el._avatar=p.avatar;
+            }
+            if(grid.children[index]!==el)grid.insertBefore(el,grid.children[index]||null);
+        });
+        cards.forEach(el=>el.remove());
+        filterPeople();
+        if(changed&&!arenaFocus&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            grid.animate([{opacity:.3,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+        }
         syncArena();
+    }
+    function filterPeople(){
+        const normalize=v=>v.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s‌]/g,'').toLowerCase();
+        const q=normalize($('.ra-find input').value);
+        let count=0;
+        for(const el of $('.ra-people').children){
+            el.hidden=(arenaTab!=='rank'&&onlineOnly&&el.dataset.online==='false')||
+                (!!q&&!normalize(el.querySelector('strong').textContent).includes(q));
+            if(!el.hidden)count++;
+        }
+        $('.ra-no-results').hidden=!!count;
+        $('.ra-no-results').textContent=q?'عضوی با این نام پیدا نشد.':arenaTab==='rank'?'هنوز زمان عمومی ثبت نشده است.':'عضو آنلاینی نیست.';
     }
     function syncArena(){
         const time=$('.ra-time strong'),controls=$('.ra-actions');
         if(!time||!controls)return;
-        time.textContent=$('.sr-time').textContent;
+        if(time.textContent!==$('.sr-time').textContent)time.textContent=$('.sr-time').textContent;
+        const state=root.dataset.phase;
+        const caption=(snapshot.mode==='solo'?'تایمر شخصی':'تایمر گروهی')+' · '+(labels[state]||labels.idle);
+        if($('.ra-clock-state').textContent!==caption)$('.ra-clock-state').textContent=caption;
+        const progress=Number($('.sr-progress').style.strokeDashoffset)||0;
+        $('.ra-meter i').style.transform='scaleX('+Math.min(1,progress/100)+')';
         const html=$('.sr-timer-actions').innerHTML;
         if(controls.innerHTML!==html)controls.innerHTML=html;
     }
@@ -194,7 +290,7 @@ const StudyRooms = (() => {
                         ${iconButton('fullscreen','تمام‌صفحه','expand','aria-pressed="false"')}
                     </div>
                     <div class="sr-tools sr-tools-right">
-                        ${iconButton('settings','تنظیمات','settings','aria-haspopup="dialog"')}
+                        ${iconButton('settings','تنظیمات نمای تمرکز','settings','aria-haspopup="dialog"')}
                         ${iconButton('more','گزینه‌های اتاق','more','aria-haspopup="dialog" hidden')}
                     </div>
                 </header>
@@ -498,9 +594,27 @@ const StudyRooms = (() => {
     }
     const number = (name, label, min, max, value) => `<label>${label}<input name="${name}" type="number" min="${min}" max="${max}" value="${value}" required></label>`;
     const check = (name, label, value) => `<label class="sr-toggle"><span>${label}</span><input name="${name}" type="checkbox" ${value ? 'checked' : ''}></label>`;
+    const memberStyleKey='study_room_member_style';
+    function applyMemberStyle(){
+        const deck=$('.ra-deck');
+        if(!deck)return;
+        const style=Storage.get(memberStyleKey,{})||{};
+        deck.classList.toggle('has-banner',style.banner===true);
+        deck.classList.toggle('has-pattern',style.pattern===true);
+    }
+    function memberSettings(){
+        const style=Storage.get(memberStyleKey,{})||{};
+        show('تنظیمات نمای اعضا', `<form data-form="member-style">
+            <fieldset><legend>ظاهر نمای اعضا</legend>
+                ${check('banner','<i class="ra-sample ra-landmark" aria-hidden="true"></i>تصویر تخت جمشید روی بنر',style.banner===true)}
+                ${check('pattern','<i class="ra-sample ra-stationery" aria-hidden="true"></i>نقش‌های پس‌زمینه',style.pattern===true)}
+            </fieldset>
+            <button type="submit" class="sr-btn primary">ذخیره تنظیمات</button>
+        </form>`);
+    }
     function settings() {
         const room = snapshot?.room;
-        show('تنظیمات اتاق مطالعه', `<form data-form="prefs">
+        show('تنظیمات نمای تمرکز', `<form data-form="prefs">
             ${room ? `<fieldset><legend>حالت تایمر</legend><div class="sr-switch">
                 <button type="button" data-sr="group" aria-pressed="${snapshot.mode === 'group'}">${ico('people')} هم‌زمان با گروه</button>
                 <button type="button" data-sr="solo" aria-pressed="${snapshot.mode === 'solo'}">${ico('timer')} تایمر شخصی</button>
@@ -534,7 +648,7 @@ const StudyRooms = (() => {
     }
     async function clicked(event) {
         if (event.target.matches('.sr-dimmer')) { closePanels(true); return; }
-        const b = event.target.closest('button[data-sr]');
+        const b = event.target.closest('button[data-sr]') || event.target.closest('.ra-scene')?.querySelector('.ra-time');
         if (!b) return;
         unlockAudio();
         const action = b.dataset.sr, id = b.dataset.id;
@@ -546,6 +660,8 @@ const StudyRooms = (() => {
                 $('.ra-filter [data-sr="all"]').setAttribute('aria-pressed',String(action==='all'));
                 $('.ra-filter [data-sr="mine"]').setAttribute('aria-pressed',String(action==='mine'));
                 renderArena();return;
+            case 'online-only':
+                onlineOnly=!onlineOnly;b.setAttribute('aria-pressed',String(onlineOnly));filterPeople();return;
             case 'rank': case 'seats':arenaTab=action;renderArena();return;
             case 'focus-view':focusView();return;
             case 'panel-chat':
@@ -578,6 +694,7 @@ const StudyRooms = (() => {
                 paintPanels();
                 return;
             case 'public': case 'private': filter=action; paintDirectory(); return;
+            case 'member-settings': memberSettings(); return;
             case 'settings': settings(); return;
             case 'host': roomForm(true); return;
             case 'create': roomForm(); return;
@@ -634,6 +751,11 @@ const StudyRooms = (() => {
         const t = new FormData(form), get = key => t.get(key), num = key => Number(get(key));
         try {
             switch (form.dataset.form) {
+                case 'member-style':
+                    await Storage.saveConfirmed(memberStyleKey,{banner:t.has('banner'),pattern:t.has('pattern')});
+                    if(account!==user()||!active)return;
+                    applyMemberStyle();
+                    break;
                 case 'prefs': {
                     const next={...prefs,theme:get('theme')||'room',tick:t.has('tick'),chime:t.has('chime'),contrast:t.has('contrast'),minimal:t.has('minimal'),focus:num('focus'),rest:num('rest'),volume:num('volume')};
                     await Storage.saveConfirmed('study_room_preferences',next);

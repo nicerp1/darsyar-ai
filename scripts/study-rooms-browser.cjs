@@ -65,11 +65,49 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         await b.page.goto(url,{waitUntil:'domcontentloaded'});
         await b.page.locator('.ra-person').filter({hasText:'carol'}).getByText('آفلاین',{exact:true}).waitFor();
         assert.equal(await b.page.locator('.ra-person .is-online').count(),2);
+        const deck=b.page.locator('.ra-deck');
+        const styleForm=b.page.locator('[data-form="member-style"]');
+        assert.equal(await deck.evaluate(el=>el.matches('.has-banner,.has-pattern')),false);
+        await press(b.page,'member-settings');
+        assert.equal(await styleForm.locator(':checked').count(),0);
+        await styleForm.locator('[name=banner]').check();
+        await styleForm.locator('[name=pattern]').check();
+        await styleForm.locator('button[type=submit]').click();
+        await b.page.locator('.ra-deck.has-banner.has-pattern').waitFor();
+        await press(b.page,'member-settings');
+        assert.equal(await styleForm.locator(':checked').count(),2);
+        await styleForm.locator('[name=banner]').uncheck();
+        await styleForm.locator('button[type=submit]').click();
+        await b.page.locator('.ra-deck.has-pattern:not(.has-banner)').waitFor();
+        const find=deck.getByRole('searchbox');
+        await find.fill('carol');
+        assert.equal(await deck.locator('.ra-person:visible').count(),1);
+        await find.fill('');
+        await press(b.page,'online-only');
+        assert.equal(await deck.locator('.ra-person:visible').count(),2);
+        await press(b.page,'rank');
+        assert.equal(await deck.locator('.ra-person:visible').count(),3);
+        assert.equal(await deck.locator('.ra-person[data-online=false]:visible').count(),1);
+        if(process.env.RAVAND_ARENA_PREVIEW){
+            await b.page.setViewportSize({width:390,height:950});await b.page.waitForTimeout(450);
+            await deck.screenshot({path:'../../outputs/arena-rank.png'});
+        }
+        await press(b.page,'seats');
+        await press(b.page,'online-only');
+        assert.equal(await deck.locator('.ra-person:visible').count(),3);
+        if(process.env.RAVAND_ARENA_PREVIEW){
+            await b.page.setViewportSize({width:390,height:900});
+            await b.page.waitForTimeout(500);
+            await deck.screenshot({path:'../../outputs/arena-phone.png'});
+            await b.page.setViewportSize({width:320,height:740});
+            assert(await deck.evaluate(el=>el.scrollWidth<=el.clientWidth));
+            await b.page.setViewportSize({width:375,height:667});
+        }
         if(process.env.RAVAND_ROSTER_SCREENSHOT) {
             await b.page.locator('.ra-people').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
             await b.page.locator('.ra-people').screenshot({path:process.env.RAVAND_ROSTER_SCREENSHOT});
         }
-        await press(b.page,'focus-view');
+        await deck.locator('.ra-scene').click({position:{x:24,y:26}});
         await b.page.locator('.sr-session').waitFor();
         await press(a.page,'start');
         await a.page.getByText('در حال مطالعه',{exact:true}).first().waitFor();
@@ -78,6 +116,8 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         assert(Math.abs(seconds(await a.page.locator('.sr-time').innerText())-seconds(await b.page.locator('.sr-time').innerText()))<=1);
         assert.equal(await b.page.locator('[data-sr="solo"]').count(),0);
         await press(b.page,'settings');
+        assert.equal(await styleForm.count(),0);
+        assert.equal(await b.page.locator('[data-form="prefs"]').count(),1);
         await press(b.page,'solo');
         await b.page.waitForFunction(()=>document.querySelector('[data-sr="solo"]').getAttribute('aria-pressed')==='true');
         await press(b.page,'dismiss');
