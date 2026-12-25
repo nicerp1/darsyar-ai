@@ -70,15 +70,50 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         assert.equal(await deck.evaluate(el=>el.matches('.has-banner,.has-pattern')),false);
         await press(b.page,'member-settings');
         assert.equal(await styleForm.locator(':checked').count(),0);
-        await styleForm.locator('[name=banner]').check();
+        const saveStyle=async()=>{
+            await styleForm.locator('[type=submit]').click();
+            await styleForm.waitFor({state:'hidden'});
+        };
+        const choice=id=>styleForm.locator('[data-choice="'+id+'"]');
+        await choice('dusk').click();
         await styleForm.locator('[name=pattern]').check();
-        await styleForm.locator('button[type=submit]').click();
+        await saveStyle();
         await b.page.locator('.ra-deck.has-banner.has-pattern').waitFor();
+        const wallpaper=theme=>b.page.evaluate(value=>{
+            document.documentElement.dataset.theme=value;
+            return getComputedStyle(document.getElementById('view-study-rooms'),'::before').backgroundColor;
+        },theme);
+        assert.equal(await wallpaper('dark'),'rgb(255, 255, 255)');
+        assert.equal(await wallpaper('light'),'rgb(36, 32, 56)');
         await press(b.page,'member-settings');
-        assert.equal(await styleForm.locator(':checked').count(),2);
-        await styleForm.locator('[name=banner]').uncheck();
-        await styleForm.locator('button[type=submit]').click();
-        await b.page.locator('.ra-deck.has-pattern:not(.has-banner)').waitFor();
+        assert.equal(await choice('dusk').getAttribute('aria-pressed'),'true');
+        await choice('twilight').click();
+        if(process.env.RAVAND_ARENA_PREVIEW){
+            await b.page.waitForTimeout(300);
+            await b.page.locator('.sr-dialog').screenshot({path:'../../outputs/room-style.png'});
+        }
+        await saveStyle();
+        const scene=deck.locator('.ra-scene');
+        assert.match(await scene.evaluate(el=>el.style.backgroundImage),/twilight.webp/);
+        await press(b.page,'member-settings');
+        const upload=styleForm.locator('[type=file]');
+        await upload.setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('bad')});
+        await styleForm.locator('[role=alert]').waitFor();
+        await upload.setInputFiles('images/study-rooms/dusk.webp');
+        await styleForm.locator('[data-choice=photo][aria-pressed=true]').waitFor();
+        await styleForm.locator('[name=shade]').fill('60');
+        await saveStyle();
+        assert(await scene.evaluate(el=>el.style.backgroundImage.includes('data:image/')));
+        await press(b.page,'member-settings');
+        assert.equal(await styleForm.locator('[name=shade]').inputValue(),'60');
+        await styleForm.locator('[data-remove]').click();
+        await styleForm.locator('[type=color]').fill('#ffffff');
+        await saveStyle();
+        await b.page.locator('.ra-deck.has-pattern:not(.has-banner) .ra-light-bg').waitFor();
+        await press(b.page,'member-settings');
+        assert.equal(await styleForm.locator('[data-remove]').isVisible(),false);
+        await styleForm.locator('[data-color]').first().click();
+        await saveStyle();
         const find=deck.getByRole('searchbox');
         await find.fill('carol');
         assert.equal(await deck.locator('.ra-person:visible').count(),1);

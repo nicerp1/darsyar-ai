@@ -595,22 +595,131 @@ const StudyRooms = (() => {
     const number = (name, label, min, max, value) => `<label>${label}<input name="${name}" type="number" min="${min}" max="${max}" value="${value}" required></label>`;
     const check = (name, label, value) => `<label class="sr-toggle"><span>${label}</span><input name="${name}" type="checkbox" ${value ? 'checked' : ''}></label>`;
     const memberStyleKey='study_room_member_style';
+    const swatches={'#403860':'بنفش','#25477b':'آبی','#185960':'فیروزه‌ای','#245442':'سبز','#773950':'زرشکی','#854634':'آجری','#252839':'سرمه‌ای'};
+    const scenes={dusk:'تخت جمشید',twilight:'غروب شهر'};
+    function readMemberStyle(){
+        const s=Storage.get(memberStyleKey,{})||{};
+        const photo=typeof s.photo==='string' && s.photo.length<230000 && /^data:image\/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(s.photo)?s.photo:'';
+        return {
+            mode:Object.hasOwn(scenes,s.mode)||s.mode==='photo'&&photo?s.mode:s.banner===true?'dusk':'color',
+            color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#403860',
+            shade:Number.isInteger(s.shade)?Math.max(15,Math.min(80,s.shade)):35,
+            position:Number.isInteger(s.position)?Math.max(0,Math.min(100,s.position)):55,
+            photo,pattern:s.pattern===true
+        };
+    }
+    function paintBanner(el,s){
+        const image=s.mode==='photo'?s.photo:Object.hasOwn(scenes,s.mode)?'images/study-rooms/'+s.mode+'.webp':'';
+        const rgb=[1,3,5].map(i=>parseInt(s.color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        el.classList.toggle('ra-light-bg',!image&&rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.18);
+        el.style.backgroundColor=s.color;
+        el.style.backgroundImage=image?'linear-gradient(rgb(10 8 34 / '+s.shade+'%),rgb(10 8 34 / '+s.shade+'%)),url("'+image+'")':'none';
+        el.style.backgroundPosition='22% '+s.position+'%';
+        el.style.backgroundSize='cover';
+    }
     function applyMemberStyle(){
         const deck=$('.ra-deck');
         if(!deck)return;
-        const style=Storage.get(memberStyleKey,{})||{};
-        deck.classList.toggle('has-banner',style.banner===true);
-        deck.classList.toggle('has-pattern',style.pattern===true);
+        const s=readMemberStyle();
+        deck.classList.toggle('has-banner',s.mode!=='color');
+        deck.classList.toggle('has-pattern',s.pattern);
+        paintBanner($('.ra-scene',deck),s);
+    }
+    async function prepareBanner(file){
+        if(!['image/jpeg','image/webp','image/png'].includes(file.type)||file.size>10*1024*1024)
+            throw Error('عکس JPG، PNG یا WebP تا ۱۰ مگابایت انتخاب کن.');
+        const image=new Image(),url=URL.createObjectURL(file);
+        try{
+            image.src=url;
+            await image.decode();
+            const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+            for(const max of [1600,1200,900,640]){
+                const ratio=Math.min(1,max/image.naturalWidth,max*.75/image.naturalHeight);
+                canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));
+                canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+                ctx.fillStyle='#252839';
+                ctx.fillRect(0,0,canvas.width,canvas.height);
+                ctx.drawImage(image,0,0,canvas.width,canvas.height);
+                let data=canvas.toDataURL('image/webp',.81);
+                if(!data.startsWith('data:image/webp;'))data=canvas.toDataURL('image/jpeg',.78);
+                if(data.length<230000)return data;
+            }
+        }catch{throw Error('عکس باز نشد. یک فایل سالم انتخاب کن.');}
+        finally{URL.revokeObjectURL(url);}
+        throw Error('این عکس بیش از حد حجیم است. عکس کوچک‌تری انتخاب کن.');
     }
     function memberSettings(){
-        const style=Storage.get(memberStyleKey,{})||{};
-        show('تنظیمات نمای اعضا', `<form data-form="member-style">
-            <fieldset><legend>ظاهر نمای اعضا</legend>
-                ${check('banner','<i class="ra-sample ra-landmark" aria-hidden="true"></i>تصویر تخت جمشید روی بنر',style.banner===true)}
-                ${check('pattern','<i class="ra-sample ra-stationery" aria-hidden="true"></i>نقش‌های پس‌زمینه',style.pattern===true)}
-            </fieldset>
-            <button type="submit" class="sr-btn primary">ذخیره تنظیمات</button>
+        const s=readMemberStyle();
+        show('ظاهر نمای اعضا', `<form data-form="member-style" class="ra-editor">
+            <div class="ra-preview"><small>پیش‌نمایش بنر</small><strong dir="ltr">۴۰:۰۰</strong></div>
+            <b>تصویر بنر</b>
+            <div class="ra-gallery">
+              ${Object.entries(scenes).map(([id,title])=>`<button type="button" data-choice="${id}" style="background-image:url('images/study-rooms/${id}.webp')"><span>${title}</span></button>`).join('')}
+              <button type="button" data-choice="photo"><span>عکس من</span></button>
+            </div>
+            <input hidden type="file" accept="image/jpeg,image/png,image/webp">
+            <div class="ra-upload"><button type="button" data-upload>＋ بارگذاری عکس</button><button type="button" data-remove>حذف عکس</button><small>تا ۱۰ مگابایت</small></div>
+            <small role="alert" hidden></small>
+            <b>رنگ ساده</b>
+            <div class="ra-colors">
+              ${Object.entries(swatches).map(([color,name])=>`<button type="button" data-color="${color}" aria-label="${name}" title="${name}" style="background:${color}"></button>`).join('')}
+              <label title="رنگ دلخواه"><input type="color" aria-label="رنگ دلخواه"></label>
+            </div>
+            <div class="ra-tune">
+              <label>تیرگی<input type="range" min="15" max="80" name="shade" dir="ltr"><output></output></label>
+              <label>جای تصویر<input type="range" min="0" max="100" name="position" dir="ltr"><output></output></label>
+            </div>
+            ${check('pattern','<i class="ra-sample ra-stationery" aria-hidden="true"></i>نقش‌های پس‌زمینه',s.pattern)}
+            <footer><button type="submit" class="sr-btn primary">ذخیره تغییرات</button><button type="button" data-reset>پیش‌فرض</button></footer>
         </form>`);
+        const form=$('.ra-editor'),field=q=>$(q,form),file=field('[type=file]'),color=field('[type=color]'),alert=field('[role=alert]');
+        form.bannerDraft=s;
+        function preview(){
+            paintBanner(field('.ra-preview'),s);
+            for(const b of form.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed',String(b.dataset.choice===s.mode));
+            for(const b of form.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed',String(s.mode==='color'&&b.dataset.color===s.color));
+            color.value=s.color;
+            color.parentElement.classList.toggle('selected',s.mode==='color'&&!Object.hasOwn(swatches,s.color));
+            field('[data-choice=photo]').classList.toggle('ra-empty-photo',!s.photo);
+            field('[data-choice=photo]').style.backgroundImage=s.photo?'url("'+s.photo+'")':'none';
+            field('[data-remove]').hidden=!s.photo;
+            field('[data-upload]').textContent=s.photo?'تعویض عکس':'＋ بارگذاری عکس';
+            field('.ra-tune').hidden=s.mode==='color';
+            for(const input of form.querySelectorAll('[type=range]')){
+                input.value=s[input.name];
+                input.nextElementSibling.textContent=digits(input.value)+'٪';
+            }
+        }
+        form.onclick=e=>{
+            const b=e.target.closest('button');
+            if(!b||form.dataset.loading)return;
+            if(b.hasAttribute('data-upload')||b.dataset.choice==='photo'&&!s.photo)return file.click();
+            if(b.dataset.choice)s.mode=b.dataset.choice;
+            else if(b.dataset.color){s.mode='color';s.color=b.dataset.color;}
+            else if(b.hasAttribute('data-remove')){s.photo='';if(s.mode==='photo')s.mode='color';}
+            else if(b.hasAttribute('data-reset')){
+                Object.assign(s,{color:'#403860',mode:'color',shade:35,position:55});
+                field('[name=pattern]').checked=false;
+            }else return;
+            alert.hidden=true;
+            preview();
+        };
+        form.oninput=e=>{
+            if(e.target===color){s.mode='color';s.color=color.value;}
+            else if(e.target.type==='range')s[e.target.name]=Number(e.target.value);
+            else return;
+            preview();
+        };
+        file.onchange=async()=>{
+            if(!file.files.length)return;
+            const save=field('[type=submit]');
+            form.dataset.loading='true';save.disabled=true;alert.hidden=true;
+            field('[data-upload]').textContent='در حال آماده‌سازی…';
+            try{s.photo=await prepareBanner(file.files[0]);s.mode='photo';}
+            catch(err){alert.textContent=err.message;alert.hidden=false;}
+            finally{file.value='';delete form.dataset.loading;save.disabled=false;preview();}
+        };
+        preview();
     }
     function settings() {
         const room = snapshot?.room;
@@ -752,7 +861,7 @@ const StudyRooms = (() => {
         try {
             switch (form.dataset.form) {
                 case 'member-style':
-                    await Storage.saveConfirmed(memberStyleKey,{banner:t.has('banner'),pattern:t.has('pattern')});
+                    await Storage.saveConfirmed(memberStyleKey,{...form.bannerDraft,pattern:t.has('pattern')});
                     if(account!==user()||!active)return;
                     applyMemberStyle();
                     break;

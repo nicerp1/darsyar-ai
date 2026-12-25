@@ -112,9 +112,6 @@
 .ra-deck .ra-tools [data-sr=hall-leave]{color:#eb6975}
 .ra-panel .ra-deck .ra-talk{background:var(--studio-accent-fill,#c7b9ff);color:#241942;gap:8px;min-height:42px;font-weight:700;padding:8px 18px}
 .ra-deck .ra-scene{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:20px;padding:24px clamp(20px,3vw,54px);min-height:200px;border-radius:26px;margin:20px 0;color:#fff;overflow:hidden;background:#201936}
-.has-banner .ra-scene:before,.has-banner .ra-scene:after{content:'';position:absolute;inset:0;z-index:-1}
-.has-banner .ra-scene:before{background:url('../images/study-rooms/dusk.webp') center 64%/cover}
-.ra-scene:after{background:linear-gradient(90deg,#0d09154a,#16102255 36%,#140d2096 68%,#130e25b5),linear-gradient(0deg,#0e09195e,transparent);box-shadow:inset 0 0 0 1px #ffffff18;border-radius:inherit}
 .ra-panel .ra-scene .ra-time{display:grid;justify-items:center;gap:2px;justify-self:center;min-width:0;border:0;background:transparent;color:#fff;padding:6px 12px;text-shadow:0 2px 14px #09071880}
 .ra-scene .ra-time strong{font-size:clamp(50px,5.1vw,76px);line-height:1.23;letter-spacing:1px}
 .ra-clock-state{font-size:14px;font-weight:600;white-space:nowrap}
@@ -160,7 +157,6 @@
  .ra-deck .ra-tools .ra-talk span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .ra-tools button svg{width:18px;height:18px}
  .ra-deck .ra-scene{grid-template-columns:minmax(0,1fr);margin:14px 0;gap:13px;padding:14px;min-height:0;border-radius:22px}
- .has-banner .ra-scene:before{background-position:22% center}
  .ra-panel .ra-scene .ra-time{justify-self:center;gap:0;padding:0 8px}
  .ra-scene .ra-time strong{font-size:47px}
  .ra-scene .ra-expand,.ra-clock-state{font-size:12px}
@@ -189,7 +185,7 @@
 
 /* Room wallpaper stays behind controls and follows the current surface. */
 #view-study-rooms.ra-open:has(.ra-deck){position:relative;isolation:isolate;min-height:85dvh}
-#view-study-rooms.ra-open:has(.ra-deck.has-pattern)::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--studio-ink,#fff);opacity:.052;mask:url('../images/study-rooms/stationery.svg') repeat}
+#view-study-rooms.ra-open:has(.ra-deck.has-pattern)::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:#fff;opacity:.052;mask:url('../images/study-rooms/stationery.svg') repeat}
 .ra-deck .ra-scene{cursor:pointer}
 .ra-deck[data-page=rank] .ra-people{grid-template-columns:1fr;gap:9px}
 .ra-deck[data-page=rank] .ra-person{
@@ -219,5 +215,60 @@
 .ra-deck:not(.has-banner) .ra-scene{background:color-mix(in srgb,var(--accent) 23%,#19172f)}
 [data-form="member-style"] .sr-toggle>span{display:flex;align-items:center;gap:10px;line-height:1.6}
 .ra-sample{display:block;flex:0 0 52px;height:42px;border-radius:12px;background-color:#393354}
-.ra-landmark{background:url('../images/study-rooms/dusk.webp') left center/cover}
 .ra-stationery{background-image:url('../images/study-rooms/stationery.svg');background-size:218px auto}
+
+.ra-deck .ra-scene.ra-light-bg .ra-time,.ra-light-bg .ra-expand,.ra-preview.ra-light-bg{color:#100e21;text-shadow:none}
+.ra-light-bg .ra-session-tools{background:#151326db;color:white}
+.sr-dialog[open]:has(.ra-editor){width:min(490px,calc(100vw - 20px));max-height:94dvh;padding:18px;border:1px solid #ffffff26;background:linear-gradient(145deg,#312a49,#191729 62%);color:#faf8ff;border-radius:26px;box-shadow:0 24px 90px #07021c70}
+.sr-dialog .ra-editor{gap:10px;font-size:14px;grid-template-columns:minmax(0,1fr)}
+.ra-editor [hidden]{display:none!important}
+.ra-editor button{cursor:pointer;font:inherit;color:inherit;border:none;background:none;padding:0}
+.ra-editor .ra-preview{display:grid;place-items:center;align-content:center;min-height:100px;border-radius:18px;box-shadow:inset 0 0 0 1px #ffffff18;text-shadow:0 2px 10px #0f092c}
+.ra-preview strong{font-size:36px;line-height:1.3}
+.ra-gallery,.ra-colors{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ra-editor .ra-gallery button{position:relative;display:grid;align-items:end;overflow:hidden;background:#403757 left center/cover;border-radius:14px;height:76px;border:1px solid #ffffff26}
+.ra-gallery span{background:linear-gradient(transparent,#0b071be6);padding:16px 0 7px;font-size:13px;font-weight:700}
+.ra-editor [aria-pressed=true],.ra-colors label.selected{outline:2px solid #d5bdff;outline-offset:2px}
+.ra-editor [aria-pressed=true]::after{content:'✓';position:absolute;top:5px;right:5px;display:grid;place-items:center;color:#241433;background:white;font:bold 13px/1 system-ui;width:19px;height:19px;border-radius:50%}
+.ra-editor .ra-upload,.ra-editor footer{display:flex;align-items:center;gap:12px}
+.ra-upload small{margin-inline-start:auto;color:#c7c1d8}
+.ra-editor [data-upload]{color:#dbcbff;font-weight:700;min-height:32px}
+.ra-editor [data-remove],.ra-editor [role=alert]{color:#ffabb9}
+.ra-colors{grid-template-columns:repeat(8,minmax(0,1fr));align-items:center;justify-items:center;gap:6px;padding:3px}
+.ra-editor .ra-colors :is(button,label){border-radius:50%;width:100%;max-width:38px;aspect-ratio:1;position:relative;box-shadow:inset 0 0 0 1px #ffffff36;cursor:pointer}
+.ra-editor .ra-colors button::after{inset:0;margin:auto}
+.ra-colors label{background:conic-gradient(#f796a9,#ffe087,#77e9b9,#7aa8ff,#bd8dff,#f796a9);overflow:hidden}
+.ra-colors label:after{content:'+';display:grid;place-items:center;position:absolute;inset:4px;background:#28213e;color:#fff;border-radius:50%;pointer-events:none;font-size:18px}
+.ra-colors label:focus-within{outline:2px solid white}
+.ra-colors input[type=color]{opacity:0;cursor:pointer;position:absolute;inset:0}
+.ra-tune,.ra-editor .sr-toggle{background:#ffffff09;padding:8px 12px;border-radius:14px}
+.sr-dialog .ra-tune label{display:grid;grid-template-columns:70px minmax(0,1fr) 40px;align-items:center;min-height:33px}
+.ra-tune input{width:100%;margin:0;accent-color:#c5abff;cursor:pointer}
+.ra-tune output{text-align:left}
+.ra-editor footer{position:sticky;bottom:-18px;padding:10px 0 16px;background:#191729;z-index:2}
+.ra-editor footer .primary{flex:1;background:#cdbbff;color:#241934;font-weight:800;border-radius:14px;min-height:46px}
+.ra-editor footer [data-reset]{padding:10px;color:#d4cae8}
+.ra-editor[data-loading] [data-upload]::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;border-top-color:transparent;margin-left:6px;animation:ra-spin .75s linear infinite}
+@keyframes ra-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .ra-editor :is(button,.ra-preview){transition:transform .2s,background-color .25s}
+ .ra-editor button:active{transform:scale(.96)}
+ .ra-editor .ra-tune{animation:sr-in .2s ease-out}
+}
+@media(max-height:760px){.ra-editor .ra-preview{min-height:76px}.sr-dialog .ra-editor{gap:7px}.ra-editor .ra-gallery button{height:60px}}
+
+/* One vector mask, with opposite ink for light and dark surfaces. */
+html[data-theme=light] #view-study-rooms.ra-open:has(.ra-deck.has-pattern)::before{background:#242038;opacity:.068}
+html[data-theme=light] .sr-dialog[open]:has(.ra-editor){background:linear-gradient(145deg,#f3efff,#fff 64%);color:#29233e;border-color:#ebe6f4;box-shadow:0 24px 96px #16103244}
+html[data-theme=light] .sr-dialog:has(.ra-editor) header button{background:#fff;color:#302543;border-color:#e3def0}
+html[data-theme=light] .ra-editor :is(.ra-preview:not(.ra-light-bg),.ra-gallery button){color:white}
+html[data-theme=light] .ra-editor :is(.ra-tune,.sr-toggle){background:#f5f3fb}
+html[data-theme=light] .ra-editor footer{background:white}
+html[data-theme=light] .ra-editor :is([data-reset],.ra-upload small){color:#676078}
+html[data-theme=light] .ra-editor :is([data-remove],[role=alert]){color:#ab2842}
+html[data-theme=light] .ra-editor [data-upload]{color:#6346af}
+html[data-theme=light] .ra-editor :is([aria-pressed=true],label.selected){outline-color:#7450cd}
+html[data-theme=light] .ra-editor :is(input[type=range],input[type=checkbox]){accent-color:#7150cb}
+html[data-theme=light] .ra-editor footer .primary{color:white;background:#6645bc}
+html[data-theme=light] .ra-editor .ra-stationery{filter:invert(1);background-color:#1b1f06}
+.ra-editor .ra-gallery [data-choice=photo].ra-empty-photo::before{content:'+';position:absolute;inset:2px 0 auto;font-size:22px}
