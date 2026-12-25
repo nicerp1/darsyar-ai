@@ -19,77 +19,111 @@
         const view = document.getElementById('view-gamification'); if (!view) return false;
         root = document.createElement('div'); root.id = 'lgx'; root.className = 'lgx';
         root.innerHTML = `
-        <section class="lgx-hero" id="lgx-hero"></section>
-        <div class="lgx-tabs" role="tablist" aria-label="بخش‌های لیگ" data-i="0"><i aria-hidden="true"></i>
-            <button type="button" role="tab" data-tab="league" aria-selected="true">${ico('leaderboard')}لیگ</button>
-            <button type="button" role="tab" data-tab="friends" aria-selected="false">${ico('group')}دوستان<b id="lgx-rq" hidden></b></button>
-            <button type="button" role="tab" data-tab="settings" aria-selected="false">${ico('tune')}تنظیمات</button>
+        <div class="lg-main"><section id="lgx-hero"></section>
+        <div id="lg-race"></div><div class="lgx-tabs" role="group" aria-label="بخش‌های لیگ" data-i="0"><i aria-hidden="true"></i>
+            <button type="button"  data-tab="league" aria-pressed="true">${ico('leaderboard')}رتبه‌بندی</button>
+            <button type="button"  data-tab="friends" aria-pressed="false">${ico('group')}دوستان<b id="lgx-rq" hidden></b></button>
+            <button type="button"  data-tab="settings" aria-pressed="false">${ico('tune')}تنظیمات</button>
         </div>
         <div class="lgx-grid" id="lgx-grid" data-tab="league">
             <div class="lgx-col">
-                <section class="lgx-prize" id="lgx-prize"></section>
-                <section class="lgx-card" data-pane="league"><header><div><h3>لیگ ماهانه مطالعه</h3><p>رتبه بر اساس دقیقه‌های مطالعه این ماه</p></div><span class="lgx-pill">${ico('verified_user')}اختیاری</span></header><div id="lgx-board"></div></section>
+                <section class="lg-box" data-pane="league">
+                <header class="lg-toolbar"><h3>جدول لیگ <small id="lg-total"></small></h3>
+                <div><button data-scope="all">همه</button><button data-scope="friends">من و دوستان</button></div>
+                <input type="search" id="lg-search" aria-label="جست‌وجو در لیگ" placeholder="جست‌وجوی نام یا شناسه"></header>
+                <div id="lgx-board"></div></section>
             </div>
             <div class="lgx-col">
-                <section class="lgx-card" data-pane="friends"><header><div><h3>دوستان من</h3><p>با نام کاربری درخواست بفرست</p></div></header>
+                <section class="lg-box" data-pane="friends"><header><div><h3>دوستان من</h3><p>با نام کاربری درخواست بفرست</p></div></header>
                     <form class="lgx-add" id="lgx-add" autocomplete="off"><input id="lgx-user" inputmode="text" autocapitalize="off" placeholder="نام کاربری دوست" aria-label="نام کاربری دوست"><button type="submit">${ico('person_add')}<span>افزودن</span></button></form>
                     <div id="lgx-requests"></div><div id="lgx-friends" class="lgx-friends"></div></section>
-                <section class="lgx-card" data-pane="settings"><header><div><h3>پروفایل لیگ</h3><p>کنترل نمایش اطلاعات با خودت است</p></div></header>
+                <section class="lg-box" data-pane="settings"><header><div><h3>پروفایل لیگ</h3><p>کنترل نمایش اطلاعات با خودت است</p></div></header>
                     <label class="lgx-switch"><span><strong>حضور در لیگ</strong><small>نام نمایشی و زمان مطالعه این ماه دیده می‌شود</small></span><input id="lgx-visible" type="checkbox"><i aria-hidden="true"></i></label>
                     <label class="lgx-switch"><span><strong>نمایش پایه تحصیلی</strong><small>شماره تماس و ایمیل هرگز نمایش داده نمی‌شود</small></span><input id="lgx-grade" type="checkbox"><i aria-hidden="true"></i></label>
                     <label class="lgx-field"><span>معرفی کوتاه</span><textarea id="lgx-bio" maxlength="120" rows="2" placeholder="مثلاً: دانش‌آموز تجربی و علاقه‌مند به زیست"></textarea><small id="lgx-bio-n">۰ / ۱۲۰</small></label>
                     <button type="button" class="lgx-save" data-act="save">${ico('check')}ذخیره تنظیمات</button></section>
             </div>
-        </div>`;
+        </div></div><aside id="lgx-aside"></aside>`;
         view.prepend(root);
         root.addEventListener('click', onClick);
-        $('#lgx-add').addEventListener('submit', e => { e.preventDefault(); const v = $('#lgx-user').value.trim(); if (!v) return; const old = document.getElementById('friend-username'); if (old) old.value = v; $('#lgx-user').value = ''; window.Gamification?.sendRequest(); });
+        $('#lg-search').oninput=()=>board(window.Gamification?.getModel());
+        $('#lgx-add').addEventListener('submit', async e=>{
+            e.preventDefault();
+            const input=$('#lgx-user'), v=input.value.trim().replace(/^@/,'');
+            const old=document.getElementById('friend-username');
+            if(!v||!old)return;
+            old.value=v;
+            await pending($('#lgx-add button'),()=>window.Gamification.sendRequest());
+            if(!old.value&&input.value.trim().replace(/^@/,'')===v)input.value='';
+        });
         $('#lgx-bio').addEventListener('input', e => { $('#lgx-bio-n').textContent = `${pd(e.target.value.length)} / ${pd(120)}`; });
         document.documentElement.classList.add('lgx-on');
         return true;
     }
 
-    function hero(user, model, rank, me) {
-        const level = Math.max(1, Number(user?.level) || 1), xp = Number(user?.xp) || 0, min = T[level - 1], max = T[level] || T.at(-1);
-        const pct = Math.min(100, Math.max(0, Math.round((xp - min) / Math.max(1, max - min) * 100)));
-        $('#lgx-hero').innerHTML = `
-            <div class="lgx-hero-top">
-                <span class="lgx-me">${window.ProfileStudio?.avatarHTML ? ProfileStudio.avatarHTML(user?.avatar) : ico('person')}</span>
-                <div class="lgx-hero-id"><small>لیگ ماهانه روند</small><h2>${esc(user?.name || 'دانش‌آموز')}</h2><span class="lgx-lvl">${ico('military_tech')}سطح ${pd(level)} · ${lvl(level)}</span></div>
-            </div>
-            <div class="lgx-xp"><div class="lgx-xp-top"><span>پیشرفت تا سطح بعدی</span><b>${pd(xp)} از ${pd(max)} امتیاز</b></div><div class="lgx-xp-bar"><i style="--p:${pct}%"></i></div></div>
-            <div class="lgx-stats">
-                <div>${ico('emoji_events')}<strong>${rank ? `#${pd(rank)}` : '—'}</strong><small>رتبه‌ی تو</small></div>
-                <div>${ico('bolt')}<strong>${me ? pd(me.seasonPoints || 0) : '—'}</strong><small>دقیقه این ماه</small></div>
-                <div>${ico('group')}<strong>${model ? pd(model.friends.length) : '—'}</strong><small>دوست</small></div>
-            </div>`;
+    const duration=n=>n>=60?pd(Math.floor(n/60))+' ساعت'+(n%60?' و '+pd(n%60)+' دقیقه':''):pd(n)+' دقیقه';
+    let scope='all',account='';
+    function hero(user,model,rank,me){
+        const list=model?.leaderboard||[], i=list.indexOf(me);
+        const ahead=i>0?list[i-1]:null;
+        const level=Math.min(5,Math.max(1,Number(user.level)||1)),xp=Number(user.xp)||0;
+        const pct=Math.min(100,Math.max(0,100*(xp-T[level-1])/(T[level]-T[level-1])));
+        const month=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric',timeZone:'Asia/Tehran'}).format(new Date());
+        const gap=ahead?ahead.seasonPoints-me.seasonPoints+1:0;
+        const message=!model?'':!me?(model.settings.leagueVisible?'رتبه‌ات هنوز مشخص نشده':'برای حضور در جدول، نمایش پروفایلت رو فعال کن.'):
+            rank===1?'صدر جدول در اختیار توست':duration(gap)+' تا سبقت از '+esc(ahead?.name);
+        $('#lgx-hero').innerHTML=`<div class="lg-season"><span>${month}</span> · ${model?pd(list.length)+' شرکت‌کننده':'لیگ روند'}</div>
+            <h2>لیگ مطالعه</h2>
+            <div class="lg-summary"><div>رتبهٔ من<strong>${rank?pd(rank):'—'}</strong></div><div>مطالعهٔ این ماه<strong>${me?duration(me.seasonPoints):'—'}</strong></div></div>
+            ${model?`<button type="button" data-act="${me?'mine':'join'}">${me?'جای من در جدول':'تنظیم حضور در لیگ'} <span>←</span></button>`:''}`;
+        $('#lg-race').innerHTML=me?`<span>${message}</span><button type="button" data-act="study">شروع مطالعه ←</button>`:'';
+        $('#lgx-aside').innerHTML=`<section class="lg-box lg-self">
+            <div class="lg-info"><span class="lg-face">${avatar(user.avatar)}</span><div><strong>${esc(user.name||user.username)}</strong><small>سطح ${pd(level)} · ${lvl(level)}</small></div>
+            <button type="button" data-act="join" aria-label="تنظیمات لیگ">${ico('tune')}</button></div>
+            <div class="lg-score"><span>امتیاز سطح</span><b>${pd(xp)}${level<5?' / '+pd(T[level]):''}</b></div>
+            <progress max="100" value="${level===5?100:pct}" aria-label="پیشرفت سطح"></progress>
+            <p>رتبهٔ لیگ فقط با زمان مطالعهٔ این ماه محاسبه می‌شه.</p></section>
+            ${message?`<section class="lg-box lg-gap"><h3>${ico('bolt')} ${me?'رقابت نزدیک':'حضور در لیگ'}</h3>
+            <p>${message}</p>
+            ${me?list.slice(Math.max(0,i-1),i+2).map(p=>`<div class="lg-near"><b>${pd(p.rank)}</b><span>${p.isMe?'تو':esc(p.name)}</span><small>${duration(p.seasonPoints)}</small></div>`).join(''):''}
+            <button type="button" data-act="${me?'study':'join'}">${me?'شروع مطالعه':'تنظیمات حضور'} ←</button></section>`:''}
+            <section class="lg-box lg-network"><h3>${ico('group')} دوستان من</h3><p>${model?.requests.length?pd(model.requests.length)+' درخواست دوستی داری':pd(model?.friends.length||0)+' دوست'}</p><button type="button" data-act="network">مدیریت دوستان ←</button></section>`;
     }
 
-    function board(model) {
-        const box = $('#lgx-board');
-        if (!model) {
-            const error = window.Gamification?.getError?.();
-            box.innerHTML = error ? `<div class="lgx-empty">${ico('wifi_off')}<p>${esc(error)}</p><button type="button" class="lgx-retry" data-act="retry">تلاش دوباره</button></div>` : '<div class="lgx-skel"><i></i><i></i><i></i><i></i></div>';
+    function board(model){
+        const box=$('#lgx-board'),list=model?.leaderboard||[];
+        const normalize=s=>s.trim().replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
+        const q=normalize($('#lg-search').value).replace(/^@/,'');
+        const filtered=list.filter(p=>(scope==='all'||p.isFriend||p.isMe)&&normalize(p.name+' '+p.username).includes(q));
+        $('#lg-total').textContent=pd(filtered.length)+' نفر';
+        root.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===scope)));
+        if(!model){
+            const error=window.Gamification?.getError?.();
+            box.innerHTML=error?`<div class="lgx-empty">${esc(error)}<button data-act="retry">تلاش دوباره</button></div>`:'<div class="lgx-skel"><i></i><i></i></div>';
             return;
         }
-        const list = model.leaderboard || [];
-        if (!list.length) { box.innerHTML = `<div class="lgx-empty">${ico('groups')}<p>هنوز کسی با رضایت خودش وارد لیگ نشده است.</p><button type="button" class="lgx-retry" data-act="join">تنظیم حضور من در لیگ</button></div>`; return; }
-        const top = list.slice(0, 3), best = Math.max(1, ...list.map(i => i.seasonPoints || 0));
-        const pod = (it, pos) => it ? `<article class="lgx-pod p${pos}${it.isMe ? ' is-me' : ''}" style="--d:${pos === 1 ? 0 : pos === 2 ? 1 : 2}">${pos === 1 ? `<span class="lgx-crown">${ico('workspace_premium')}</span>` : ''}<span class="lgx-av" ${'data-profile="'+esc(it.username)+'"'}>${avatar(it.avatar)}</span><strong>${esc(it.name)}${it.isMe ? ' (تو)' : ''}</strong><small>${pd(it.seasonPoints || 0)} دقیقه</small><div class="lgx-step"><b>${pd(it.rank)}</b></div></article>` : '';
-        const podium = top.length >= 3 ? `<div class="lgx-podium">${pod(top[1], 2)}${pod(top[0], 1)}${pod(top[2], 3)}</div>` : '';
-        const rows = list.map((it, i) => `<article class="lgx-row${it.isMe ? ' is-me' : ''}" style="--i:${i}"><b class="lgx-rank">${pd(it.rank)}</b><span class="lgx-av" ${'data-profile="'+esc(it.username)+'"'}>${avatar(it.avatar)}</span><div class="lgx-who"><strong>${esc(it.name)}${it.isMe ? '<em>تو</em>' : ''}${it.isFriend ? '<em class="f">دوست</em>' : ''}</strong><small>${lvl(it.level)}</small><i class="lgx-meter"><u style="width:${Math.round((it.seasonPoints || 0) / best * 100)}%"></u></i></div><span class="lgx-pts"><b>${pd(it.seasonPoints || 0)}</b><small>دقیقه</small></span></article>`).join('');
-        box.innerHTML = `${podium}<h4 class="lgx-board-heading">رتبه‌بندی کامل لیگ <small>${pd(list.length)} شرکت‌کننده</small></h4><div class="lgx-rows">${rows}</div>`;
-        box.querySelectorAll('[data-profile]').forEach(node => {
-            const person = list.find(item => item.username === node.dataset.profile);
-            if (person) window.Community?.bind?.(node, person);
-        });
+        if(!filtered.length){
+            box.innerHTML=`<div class="lgx-empty">${q?'کسی با این نام پیدا نشد.':scope==='friends'?'هنوز دوستی در لیگ نداری.':'هنوز کسی در لیگ این ماه نیست.'}
+            <button data-act="${q?'clear':scope==='friends'?'network':'join'}">${q?'پاک کردن جست‌وجو':scope==='friends'?'افزودن دوست':'تنظیم حضور من'}</button></div>`;
+            return;
+        }
+        const podium=!q&&scope==='all'&&list.length>=3&&list[2].seasonPoints>0;
+        const face=p=>`<span class="lg-face" data-profile="${esc(p.username)}">${avatar(p.avatar)}</span>`;
+        const name=p=>`<strong dir="auto">${esc(p.name)}${p.isMe?' (تو)':''}</strong>`;
+        const best=Math.max(1,list[0].seasonPoints);
+        const pod=p=>`<article data-medal="${p.rank}" class="lg-pod${p.isMe?' lg-mine':''}"><div>${face(p)}<b>${pd(p.rank)}</b></div>${name(p)}<small>${duration(p.seasonPoints)}</small></article>`;
+        box.innerHTML=(podium?`<div class="lg-podium">${pod(list[1])}${pod(list[0])}${pod(list[2])}</div>`:'')+
+            filtered.slice(podium?3:0).map(p=>`<article class="lg-line${p.isMe?' lg-mine':''}" data-medal="${p.rank}">
+            <b>${pd(p.rank)}</b>${face(p)}<div>${name(p)}<small>${p.isFriend?'دوست · ':''}${lvl(p.level)}</small></div>
+            <progress aria-label="نسبت به نفر اول" max="${best}" value="${p.seasonPoints}"></progress><span>${duration(p.seasonPoints)}</span></article>`).join('');
+        const people=new Map(list.map(p=>[p.username,p]));
+        box.querySelectorAll('[data-profile]').forEach(node=>window.Community?.bind?.(node,people.get(node.dataset.profile)));
     }
-
     const person = (p, actions) => `<article class="lgx-person"><span class="lgx-av2">${window.ProfileStudio?.avatarHTML ? ProfileStudio.avatarHTML(p.avatar) : ''}</span><div><strong>${esc(p.name)}</strong><small>@${esc(p.username)}${p.grade ? ` · ${esc(p.grade)}` : ''}</small><em>${pd(p.xp)} امتیاز · ${lvl(p.level)}</em></div>${actions}</article>`;
 
     function social(model) {
         const req = $('#lgx-requests'), fr = $('#lgx-friends');
-        if (!model) { req.innerHTML = ''; fr.innerHTML = window.Gamification?.getError?.() ? `<div class="lgx-empty">${ico('wifi_off')}<p>دوستان بارگذاری نشدند.</p><button type="button" class="lgx-retry" data-act="retry">تلاش دوباره</button></div>` : '<div class="lgx-skel"><i></i><i></i></div>'; return; }
+        if (!model) { $('#lgx-rq').hidden=true;req.innerHTML = ''; fr.innerHTML = window.Gamification?.getError?.() ? `<div class="lgx-empty">${ico('wifi_off')}<p>دوستان بارگذاری نشدند.</p><button type="button" class="lgx-retry" data-act="retry">تلاش دوباره</button></div>` : '<div class="lgx-skel"><i></i><i></i></div>'; return; }
         const n = model.requests.length; $('#lgx-rq').hidden = !n; $('#lgx-rq').textContent = pd(n);
         req.innerHTML = n ? `<div class="lgx-reqs"><h4>${ico('mail')}درخواست‌های دوستی</h4>${model.requests.map(p => person(p, `<div class="lgx-acts"><button type="button" class="ok" data-fa="accept" data-u="${esc(p.username)}">پذیرش</button><button type="button" data-fa="reject" data-u="${esc(p.username)}">رد</button></div>`)).join('')}</div>` : '';
         fr.innerHTML = model.friends.length ? model.friends.map(p => person(p, `<button type="button" class="lgx-rm" data-rm="${esc(p.username)}" aria-label="حذف ${esc(p.name)} از دوستان">${ico('person_remove')}</button>`)).join('') : `<div class="lgx-empty">${ico('diversity_3')}<p>هنوز دوستی اضافه نکرده‌ای. نام کاربری یک هم‌کلاسی را بنویس!</p></div>`;
@@ -101,6 +135,13 @@
         const user = window.Storage?.getCurrentUser?.(), model = window.Gamification?.getModel?.(), student = user?.accountType === 'student';
         const grid = $('#lgx-grid');
         const unavailable = $('#lgx-unavailable');
+        if(account!==user?.username){
+            account=user?.username;scope='all';tab='league';sig='';armed=null;
+            $('#lg-search').value=$('#lgx-user').value=$('#lgx-bio').value='';
+        }
+        $('#lgx-aside').hidden=!student;
+        $('#lgx-hero').hidden=!student;
+        $('.lg-main').hidden=!student;
         if (!student) {
             $('#lgx-hero').innerHTML = '';
             $('.lgx-tabs').hidden = true;
@@ -113,37 +154,60 @@
         unavailable?.remove();
         const me = model?.leaderboard?.find(i => i.isMe);
         hero(user, model, me?.rank, me);
-        const prize = document.querySelector('#view-gamification .league-prize-card');
-        $('#lgx-prize').innerHTML = prize ? `${ico('workspace_premium')}<div><small>${esc(prize.querySelector('small')?.textContent)}</small><h3>${esc(prize.querySelector('h3')?.textContent)}</h3><p>${esc(prize.querySelector('p')?.textContent)}</p></div>` : '';
         board(model); social(model);
         if (model) {                                      // fill the form only when the server data changed (never clobber typing)
             const s = JSON.stringify(model.settings || {});
             if (s !== sig) { sig = s; const st = model.settings || {}; $('#lgx-visible').checked = !!st.leagueVisible; $('#lgx-grade').checked = st.showGrade !== false; $('#lgx-bio').value = st.bio || ''; $('#lgx-bio-n').textContent = `${pd(($('#lgx-bio').value).length)} / ${pd(120)}`; }
         }
+        $('#lgx-grid [data-pane=settings]').inert=!model;
+        $('button[data-tab=settings]').disabled=!model;
+        if(!model&&window.Gamification?.getError?.())tab='league';
         setTab(tab);
     }
 
     function setTab(t) {
+        root.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);
         tab = t; $('#lgx-grid').dataset.tab = t; $('.lgx-tabs').dataset.i = String(['league', 'friends', 'settings'].indexOf(t));
-        root.querySelectorAll('.lgx-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+        root.querySelectorAll('.lgx-tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
     }
 
+    async function pending(button,run){
+        if(button.disabled)return;
+        button.disabled=true;
+        button.setAttribute('aria-busy','true');
+        try{await run();}
+        finally{button.disabled=false;button.removeAttribute('aria-busy');}
+    }
     function onClick(e) {
-        const b = e.target.closest('[data-tab],[data-fa],[data-rm],[data-act]'); if (!b || !root.contains(b)) return;
+        const b = e.target.closest('button[data-tab],[data-scope],[data-fa],[data-rm],[data-act]'); if (!b || !root.contains(b)) return;
         const G = window.Gamification;
+        if(b.dataset.scope){scope=b.dataset.scope;return board(G.getModel());}
+        if(b.dataset.act==='study')return App.navigate('study-rooms');
+        if(b.dataset.act==='network'){setTab('friends');$('#lgx-user').focus();return;}
+        if(b.dataset.act==='clear'||b.dataset.act==='mine'){
+            $('#lg-search').value='';
+            if(b.dataset.act==='mine'){scope='all';setTab('league');}
+            board(G.getModel());
+            if(b.dataset.act==='mine'){
+                const row=$('.lg-mine');
+                row?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+                if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate([{boxShadow:'0 0 0 3px var(--m-accent)'},{boxShadow:'none'}],{duration:1200});
+            }
+            return;
+        }
         if (b.dataset.tab) return setTab(b.dataset.tab);
         if (b.dataset.act === 'retry') return G?.init();
         if (b.dataset.act === 'join') { setTab('settings'); $('#lgx-visible')?.focus(); return; }
-        if (b.dataset.fa) return G?.friendAction(b.dataset.fa, b.dataset.u);
+        if (b.dataset.fa) return pending(b,()=>G.friendAction(b.dataset.fa,b.dataset.u));
         if (b.dataset.rm) {                                // two-step remove: first tap arms the button
-            if (armed === b) { armed = null; return G?.friendAction('remove', b.dataset.rm); }
+            if (armed === b) { armed = null; return pending(b,()=>G.friendAction('remove',b.dataset.rm)); }
             if (armed) armed.classList.remove('armed');
             armed = b; b.classList.add('armed'); setTimeout(() => { if (armed === b) { b.classList.remove('armed'); armed = null; } }, 3000); return;
         }
         if (b.dataset.act === 'save') {
             const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
             set('league-visible', el => { el.checked = $('#lgx-visible').checked; }); set('league-show-grade', el => { el.checked = $('#lgx-grade').checked; }); set('league-bio', el => { el.value = $('#lgx-bio').value; });
-            G?.saveSettings();
+            pending(b,()=>G.saveSettings());
         }
     }
 
