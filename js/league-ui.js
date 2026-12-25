@@ -38,7 +38,7 @@
                     <form class="lgx-add" id="lgx-add" autocomplete="off"><input id="lgx-user" inputmode="text" autocapitalize="off" placeholder="نام کاربری دوست" aria-label="نام کاربری دوست"><button type="submit">${ico('person_add')}<span>افزودن</span></button></form>
                     <div id="lgx-requests"></div><div id="lgx-friends" class="lgx-friends"></div></section>
                 <section class="lg-box" data-pane="settings"><header><div><h3>پروفایل لیگ</h3><p>کنترل نمایش اطلاعات با خودت است</p></div></header>
-                    <label class="lgx-switch"><span><strong>حضور در لیگ</strong><small>نام نمایشی و زمان مطالعه این ماه دیده می‌شود</small></span><input id="lgx-visible" type="checkbox"><i aria-hidden="true"></i></label>
+                    <label class="lgx-switch"><span><strong>نمایش پروفایل در لیگ</strong><small>همهٔ دانش‌آموزها در لیگ هستند. اگر این گزینه خاموش باشه، بقیه فقط رتبه و زمان مطالعه‌ات رو بدون نام و عکس می‌بینن.</small></span><input id="lgx-visible" type="checkbox"><i aria-hidden="true"></i></label>
                     <label class="lgx-switch"><span><strong>نمایش پایه تحصیلی</strong><small>شماره تماس و ایمیل هرگز نمایش داده نمی‌شود</small></span><input id="lgx-grade" type="checkbox"><i aria-hidden="true"></i></label>
                     <label class="lgx-field"><span>معرفی کوتاه</span><textarea id="lgx-bio" maxlength="120" rows="2" placeholder="مثلاً: دانش‌آموز تجربی و علاقه‌مند به زیست"></textarea><small id="lgx-bio-n">۰ / ۱۲۰</small></label>
                     <button type="button" class="lgx-save" data-act="save">${ico('check')}ذخیره تنظیمات</button></section>
@@ -70,12 +70,12 @@
         const pct=Math.min(100,Math.max(0,100*(xp-T[level-1])/(T[level]-T[level-1])));
         const month=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric',timeZone:'Asia/Tehran'}).format(new Date());
         const gap=ahead?ahead.seasonPoints-me.seasonPoints+1:0;
-        const message=!model?'':!me?(model.settings.leagueVisible?'رتبه‌ات هنوز مشخص نشده':'برای حضور در جدول، نمایش پروفایلت رو فعال کن.'):
+        const message=!model?'':!me?(model.settings.leagueVisible?'رتبه‌ات هنوز مشخص نشده':'هنوز رتبه‌ای دریافت نکرده‌ای.'):
             rank===1?'صدر جدول در اختیار توست':duration(gap)+' تا سبقت از '+esc(ahead?.name);
         $('#lgx-hero').innerHTML=`<div class="lg-season"><span>${month}</span> · ${model?pd(list.length)+' شرکت‌کننده':'لیگ روند'}</div>
             <h2>لیگ مطالعه</h2>
             <div class="lg-summary"><div>رتبهٔ من<strong>${rank?pd(rank):'—'}</strong></div><div>مطالعهٔ این ماه<strong>${me?duration(me.seasonPoints):'—'}</strong></div></div>
-            ${model?`<button type="button" data-act="${me?'mine':'join'}">${me?'جای من در جدول':'تنظیم حضور در لیگ'} <span>←</span></button>`:''}`;
+            ${model?`<button type="button" data-act="${me?'mine':'join'}">${me?'جای من در جدول':'تنظیمات لیگ'} <span>←</span></button>`:''}`;
         $('#lg-race').innerHTML=me?`<span>${message}</span><button type="button" data-act="study">شروع مطالعه ←</button>`:'';
         $('#lgx-aside').innerHTML=`<section class="lg-box lg-self">
             <div class="lg-info"><span class="lg-face">${avatar(user.avatar)}</span><div><strong>${esc(user.name||user.username)}</strong><small>سطح ${pd(level)} · ${lvl(level)}</small></div>
@@ -104,17 +104,17 @@
         }
         if(!filtered.length){
             box.innerHTML=`<div class="lgx-empty">${q?'کسی با این نام پیدا نشد.':scope==='friends'?'هنوز دوستی در لیگ نداری.':'هنوز کسی در لیگ این ماه نیست.'}
-            <button data-act="${q?'clear':scope==='friends'?'network':'join'}">${q?'پاک کردن جست‌وجو':scope==='friends'?'افزودن دوست':'تنظیم حضور من'}</button></div>`;
+            <button data-act="${q?'clear':scope==='friends'?'network':'join'}">${q?'پاک کردن جست‌وجو':scope==='friends'?'افزودن دوست':'تنظیمات لیگ'}</button></div>`;
             return;
         }
         const podium=!q&&scope==='all'&&list.length>=3&&list[2].seasonPoints>0;
-        const face=p=>`<span class="lg-face" data-profile="${esc(p.username)}">${avatar(p.avatar)}</span>`;
+        const face=p=>p.anonymous?'<span class="lg-face" aria-hidden="true">'+ico("person")+'</span>':`<span class="lg-face" data-profile="${esc(p.username)}">${avatar(p.avatar)}</span>`;
         const name=p=>`<strong dir="auto">${esc(p.name)}${p.isMe?' (تو)':''}</strong>`;
         const best=Math.max(1,list[0].seasonPoints);
         const pod=p=>`<article data-medal="${p.rank}" class="lg-pod${p.isMe?' lg-mine':''}"><div>${face(p)}<b>${pd(p.rank)}</b></div>${name(p)}<small>${duration(p.seasonPoints)}</small></article>`;
         box.innerHTML=(podium?`<div class="lg-podium">${pod(list[1])}${pod(list[0])}${pod(list[2])}</div>`:'')+
             filtered.slice(podium?3:0).map(p=>`<article class="lg-line${p.isMe?' lg-mine':''}" data-medal="${p.rank}">
-            <b>${pd(p.rank)}</b>${face(p)}<div>${name(p)}<small>${p.isFriend?'دوست · ':''}${lvl(p.level)}</small></div>
+            <b>${pd(p.rank)}</b>${face(p)}<div>${name(p)}<small>${p.isFriend?'دوست · ':''}${p.anonymous?'ناشناس':lvl(p.level)}</small></div>
             <progress aria-label="نسبت به نفر اول" max="${best}" value="${p.seasonPoints}"></progress><span>${duration(p.seasonPoints)}</span></article>`).join('');
         const people=new Map(list.map(p=>[p.username,p]));
         box.querySelectorAll('[data-profile]').forEach(node=>window.Community?.bind?.(node,people.get(node.dataset.profile)));

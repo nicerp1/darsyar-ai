@@ -8,25 +8,42 @@ const putData = (username, key, value) => db('app_data?on_conflict=username,key'
 const present = (profile, social = {}) => ({ username: profile.username, name: String(social.displayName || profile.name || profile.username).slice(0, 40), avatar: profile.avatar || '👩‍🎓', grade: social.showGrade === false ? '' : (profile.grade || ''), bio: String(social.bio || '').slice(0, 120), xp: Math.max(0, Number(profile.xp) || 0), level: Math.max(1, Number(profile.level) || 1) });
 const period = () => new Date().toISOString().slice(0, 7);
 
-async function visibleStudents() {
-    const rows = (await db('app_data?key=eq.social_profile&select=username,value')).filter(row => row.value?.leagueVisible === true);
-    const names = unique(rows.map(row => row.username)).filter(name => /^[a-z0-9_.-]{3,32}$/.test(name) && name !== 'kiankaki');
-    if (!names.length) return [];
-    const filter = usernameFilter(names);
-    const [profiles, accounts, points] = await Promise.all([
-        db(`profiles?${filter}&select=username,name,avatar,grade,xp,level`),
-        db(`app_data?key=eq.account_type&${filter}&select=username,value`),
-        db(`app_data?key=eq.league_points&${filter}&select=username,value`)
-    ]);
-    const profileByName = new Map(profiles.map(profile => [profile.username, profile]));
-    const accountByName = new Map(accounts.map(row => [row.username, row.value]));
-    const pointsByName = new Map(points.map(row => [row.username, row.value]));
-    const settingsByName = new Map(rows.map(row => [row.username, row.value]));
-    return names.flatMap(name => {
-        const profile = profileByName.get(name);
-        if (!profile || accountByName.get(name) === 'advisor') return [];
-        const score = pointsByName.get(name) || {};
-        return [{ ...present(profile, settingsByName.get(name)), seasonPoints: score.period === period() ? Math.max(0, Number(score.points) || 0) : 0 }];
+async function leagueStudents(study) {
+    const students = [];
+    // Legacy student accounts may have neither an account_type nor a social_profile row.
+    for (let offset=0; ; offset+=75) {
+        const profiles = await db('profiles?select=username,name,avatar,grade,xp,level&order=username.asc&limit=75&offset='+offset);
+        const names = profiles.map(p=>p.username).filter(name=>name!=='kiankaki' && /^[a-z0-9_.-]{3,32}$/.test(name));
+        if (names.length) {
+            const keys = study ? 'account_type,social_profile' : 'account_type,social_profile,league_points';
+            const rows = await db('app_data?key=in.('+keys+')&'+usernameFilter(names)+'&select=username,key,value');
+            const records = new Map(names.map(name=>[name,{}]));
+            for (const row of rows) records.get(row.username)[row.key]=row.value;
+            for (const profile of profiles) {
+                const data=records.get(profile.username);
+                if (!data || (data.account_type && data.account_type!=='student')) continue;
+                const settings=data.social_profile||{}, score=data.league_points||{};
+                students.push({...present(profile,settings), publicProfile:settings.leagueVisible===true,
+                    seasonPoints:score.period===period()?Math.max(0,Number(score.points)||0):0});
+            }
+        }
+        if(profiles.length<75)break;
+    }
+    return students;
+}
+
+async function monthlyBoard(actor,friends,study){
+    const students=await leagueStudents(study);
+    const sorted=study ? await require('../lib/study-league').studyLeague(db,students)
+        : students.sort((a,b)=>b.seasonPoints-a.seasonPoints).map((p,i)=>({...p,rank:i+1}));
+    return sorted.map(({publicProfile,...p},index)=>{
+        const isMe=p.username===actor.username;
+        if(!publicProfile&&!isMe){
+            // A position in this response, never a persistent account identifier.
+            return {anonymous:true,name:'دانش‌آموز '+(index+1).toLocaleString('fa-IR'),username:'',
+                avatar:'👤',seasonPoints:p.seasonPoints,rank:p.rank,isFriend:false,isMe:false};
+        }
+        return {...p,isMe,isFriend:friends.includes(p.username)};
     });
 }
 
@@ -50,8 +67,8 @@ module.exports = async (req, res) => {
                 const socialByName = new Map(settings.map(row => [row.username, row.value]));
                 profiles.forEach(profile => { people[profile.username] = present(profile, socialByName.get(profile.username) || {}); });
             }
-            const leaderboard = (await visibleStudents()).sort((a, b) => b.seasonPoints - a.seasonPoints || a.username.localeCompare(b.username)).map((item, index) => ({ ...item, rank: index + 1, isFriend: friends.includes(item.username), isMe: item.username === actor.username }));
-            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard:req.query?.league==='study'?await require('../lib/study-league').studyLeague(db,leaderboard):leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
+            const leaderboard = await monthlyBoard(actor,friends,req.query?.league==='study');
+            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
         }
         if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
         const action = String(req.body?.action || '');
