@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const records = new Map();
-const people = new Map(['alice', 'bob', 'carol'].map(username => [username, {username,name:username,avatar:'avatar:2'}]));
+const people = new Map(['alice', 'bob', 'carol','kiankaki'].map(username => [username, {username,name:username,avatar:'avatar:2'}]));
 const clone = value => structuredClone(value);
 
 // Model PostgREST filters and compare-and-swap writes without connecting to production.
@@ -21,6 +21,14 @@ async function db(path, options = {}) {
     const matches = [...records.values()].filter(row => {
         for (const [key, filter] of p) {
             if (['select','order','limit'].includes(key)) continue;
+            if(key==='value'&&filter.startsWith('cs.')){
+                if(!row.value.rooms?.includes(JSON.parse(filter.slice(3)).rooms[0]))return false;
+                continue;
+            }
+            if(key.startsWith('value->totals->>')){
+                if(!Object.hasOwn(row.value.totals||{},key.split('->>')[1]))return false;
+                continue;
+            }
             const value = key.startsWith('value->>') ? row.value[key.slice(8)] : row[key];
             if (filter.startsWith('eq.') && String(value)!==filter.slice(3)) return false;
             if (filter.startsWith('gte.') && !(Number(value)>=Number(filter.slice(4)))) return false;
@@ -29,7 +37,11 @@ async function db(path, options = {}) {
             if (filter==='not.is.null' && value==null) return false;
         }
         return true;
-    }).slice(0,Number(p.get('limit')||1000));
+    }).slice(Number(p.get('offset')||0)).slice(0,Number(p.get('limit')||1000));
+    if(p.get('select')?.includes('visibility:value->rosterFlags')){
+        const id=p.get('select').split('rosterFlags->')[1].split(',')[0];
+        return matches.map(({username,value})=>({username,hidden:value.hidden,visibility:value.rosterFlags?.[id],ms:value.totals?.[id]}));
+    }
     if (options.method==='PATCH') {
         for (const row of matches) Object.assign(row,JSON.parse(options.body));
     }
@@ -195,8 +207,8 @@ if (require.main === module) test('frozen class tab across public cycles: visibl
     const id=(await good('alice','list')).halls[0].id;
     await good('alice','join',{id,taskId:'class'});
     await good('alice','pulse',{id,background:true});
-    now+=97*60000; // No packets from Alice for three full rounds plus seven minutes.
-    const expected=82*60;
+    now+=97*60000; // Joined 30 min into the cycle: study 10 + 40 + 27 minutes.
+    const expected=77*60;
     const peer=await good('bob','join',{id});
     assert.equal(peer.people.find(p=>p.id==='alice')?.seconds,expected);
     assert.equal((await good('bob','live')).studying,2);
@@ -223,12 +235,12 @@ if (require.main === module) test('restoring stats after tab suspension credits 
     await good('alice','join',{id,background:true});
     now+=70*60000;
     const saved=await api.settleMember('alice');
-    assert.equal(saved.days['2026-12-20'],15*60000);
-    assert.equal(saved.days['2026-12-21'],45*60000);
+    assert.equal(saved.days['2026-12-20'],20*60000);
+    assert.equal(saved.days['2026-12-21'],40*60000);
     assert.equal(saved.seen,start);
     now+=24*3600000;
     const ended=await api.settleMember('alice');
-    assert.equal(ended.totals[id],125*60000);
+    assert.equal(ended.totals[id],120*60000);
     assert.equal((await api.settleMember('alice')).totals[id],ended.totals[id]);
     assert.equal((await good('bob','live')).studying,0);
 });
@@ -255,4 +267,63 @@ if(require.main===module) test('a background host is visible during class, with 
     await good('alice','soloPause',{id,background:true});
     now+=15*60000;
     assert.equal((await good('alice','pulse',{id})).taskSeconds,9000);
+});
+
+if(require.main===module)test('roster survives leaving, respects privacy, removal, hidden accounts and room boundaries',async()=>{
+    records.clear();
+    const {room:{id}}=await good('alice','create',{name:'اول',visibility:'public'});
+    await good('bob','join',{id});
+    await good('bob','privacy',{id,hidden:true});
+    await good('bob','leave',{id});
+    const roster=()=>good('alice','pulse',{id,roster:true});
+    const old=(await roster()).alumni;
+    assert.equal(old.length,1);
+    assert.equal(old[0].online,false);
+    assert.equal(old[0].seconds,null);
+    assert.equal((await call('alice','hideMember',{id,target:'bob'})).status,403);
+    const other=await good('carol','create',{name:'دوم',visibility:'private'});
+    assert.deepEqual(other.alumni,[]);
+    const admin=await good('kiankaki','join',{id});
+    assert.equal(admin.canManageRoster,true);
+    const moderate=action=>good('kiankaki',action,{id,target:'bob'});
+    assert.ok((await moderate('hideMember')).alumni[0].concealed);
+    assert.equal((await roster()).alumni.length,0);
+    await good('bob','join',{id});
+    assert.ok(!(await roster()).people.some(p=>p.id==='bob'));
+    await moderate('restoreMember');
+    assert.ok((await roster()).people.find(p=>p.id==='bob').online);
+    await moderate('removeMember');
+    assert.ok(!(await roster()).people.some(p=>p.id==='bob'));
+    await good('bob','leave',{id});
+    assert.equal((await roster()).alumni.length,0);
+    await good('bob','join',{id});
+    assert.ok((await roster()).people.some(p=>p.id==='bob'));
+});
+if(require.main===module)test('40/10 recurring group and solo timers count only work, including pause and explicit stop',async t=>{
+    records.clear();
+    let now=Date.parse('2026-12-20T08:00:00+03:30');
+    t.mock.method(Date,'now',()=>now);
+    const {room:{id}}=await good('alice','create',{name:'درس',visibility:'public'});
+    await good('alice','start',{id,background:true});
+    await good('bob','join',{id});
+    await good('bob','mode',{id,mode:'solo'});
+    await good('bob','soloStart',{id,background:true});
+    const pulse=who=>good(who,'pulse',{id,background:true});
+    const me=s=>s.people.find(p=>p.self);
+    now+=40*60000;
+    assert.equal((await pulse('alice')).room.phase,'break');
+    assert.equal(me(await pulse('bob')).phase,'break');
+    now+=10*60000;
+    assert.equal((await pulse('alice')).room.phase,'focus');
+    assert.equal(me(await pulse('bob')).phase,'focus');
+    now+=65*60000;
+    assert.equal(me(await pulse('alice')).seconds,95*60);
+    assert.equal(me(await good('bob','soloPause',{id})).seconds,95*60);
+    await good('alice','end',{id});
+    now+=5*60000;
+    assert.equal(me(await pulse('alice')).seconds,95*60);
+    assert.equal(me(await good('bob','soloResume',{id})).seconds,95*60);
+    now+=5*60000;
+    assert.equal(me(await pulse('bob')).seconds,100*60);
+    assert.equal((await pulse('alice')).room.phase,'idle');
 });

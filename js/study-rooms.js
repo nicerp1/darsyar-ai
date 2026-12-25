@@ -3,7 +3,7 @@ const StudyRooms = (() => {
     const themes = { library: 'کتابخانه شب', rain: 'پنجره بارانی', cafe: 'کافه دنج', forest: 'کلبه جنگلی' };
     const labels = { idle: 'آماده برای شروع', focus: 'در حال مطالعه', break: 'در حال استراحت', paused: 'متوقف' };
     const reactions = { ready: 'آماده‌ام', nice: 'آفرین', wave: 'سلام' };
-    const defaults = { theme: 'room', tick: false, volume: 35, chime: true, contrast: false, minimal: false, directory: true, focus: 25, rest: 5 };
+    const defaults = { theme: 'room', tick: false, volume: 35, chime: true, contrast: false, minimal: false, directory: true, focus: 40, rest: 10 };
     function readPrefs() {
         const saved = Storage.get('study_room_preferences', {}) || {};
         const bounded = (key,min,max) => Number.isInteger(saved[key]) && saved[key]>=min && saved[key]<=max ? saved[key] : defaults[key];
@@ -77,13 +77,29 @@ const StudyRooms = (() => {
         openDrawers.clear();
         if (!compact.matches && !prefs.minimal) openDrawers.add('members');
     }
+    let rosterAt=0;
+    function presence(p) {
+        const online=p.online!==false;
+        const activity=online?(labels[p.phase]||labels.idle):'خارج از جلسه';
+        return `<small class="sr-presence-label ${online?'is-online':''}">${online?'آنلاین':'آفلاین'}${p.concealed?' · پنهان':''}</small><small>${activity}</small>`;
+    }
     function accept(response) {
+        const sameRoom=snapshot?.room.id===response.room.id;
+        const activeIds=new Set(response.people.map(p=>p.id));
+        if(response.alumni)rosterAt=Date.now();
+        else if(sameRoom){
+            response.alumni=snapshot.people.filter(p=>p.online===false&&!activeIds.has(p.id));
+            if(snapshot.people.some(p=>!activeIds.has(p.id)&&p.online!==false)){rosterAt=0;pendingRefresh=true;}
+        }
+        response.people=[...response.people,...(response.alumni||[]).filter(p=>!activeIds.has(p.id))]
+            .sort((a,b)=>Number(b.online!==false)-Number(a.online!==false)||Number(b.phase==='focus')-Number(a.phase==='focus'));
+
         if (snapshot?.room.id !== response.room.id) {
             directoryOpen = false;
             defaultDrawers();
         }
         if (snapshot?.room.id === response.room.id && !document.hidden) {
-            const diff = response.people.length - snapshot.people.length;
+            const diff = response.people.filter(p=>p.online!==false).length - snapshot.people.filter(p=>p.online!==false).length;
             if (diff) toast(digits(Math.abs(diff)) + (diff > 0 ? ' نفر به اتاق پیوستند' : ' نفر از اتاق خارج شدند'));
         }
         if(snapshot?.room.id!==response.room.id)arenaTab='seats';
@@ -136,15 +152,15 @@ const StudyRooms = (() => {
                 <span class="ra-enter">${h.members>=h.capacity?'ظرفیت تکمیل':'ورود به اتاق ←'}</span></button>`).join('')}</div>${matches.length?'':rooms?'اتاقی پیدا نشد.':'در حال دریافت اتاق‌ها…'}`);
             return;
         }
-        const people=snapshot.people, ranked=people.filter(p=>p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
+        const people=snapshot.people, ranked=people.filter(p=>p.online!==false&&p.seconds!==null).sort((a,b)=>b.seconds-a.seconds);
         const onBoard=arenaTab==='rank';
         const card=p=>{
             const rank=onBoard?ranked.findIndex(q=>q.seconds===p.seconds)+1:0;
             return `<article class="ra-person ${p.self?'is-me':''}" data-rank="${rank}">
-            ${rank?'<b>رتبه '+digits(rank)+'</b>':''}${avatar(p)}<strong>${esc(p.name)}${p.self?' (تو)':''}</strong>
-            <small>${labels[p.phase]||labels.idle}</small><span>${hours(p.seconds)}</span></article>`;
+            ${snapshot.canManageRoster&&!p.self?'<button class="sr-person-more" type="button" aria-label="مدیریت '+esc(p.name)+'" data-sr="person" data-id="'+esc(p.id)+'">'+ico("more")+'</button>':''}${rank?'<b>رتبه '+digits(rank)+'</b>':''}${avatar(p)}<strong>${esc(p.name)}${p.self?' (تو)':''}</strong>
+            ${presence(p)}<span>${hours(p.seconds)}</span></article>`;
         };
-        setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} شرکت‌کننده</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
+        setHtml('.ra-top',`<div><small>${r.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${digits(people.length)} عضو · ${digits(people.filter(p=>p.online!==false).length)} آنلاین</small><h2>${esc(r.name)}</h2></div><div class="ra-row">${button('settings','تنظیمات','settings')}${button('more','گزینه‌های اتاق','more')}${button('hall-leave','خروج','close')}</div>`);
         setHtml('.ra-content',`<div class="ra-banner ra-${prefs.theme==='room'?r.theme:prefs.theme}"><div>${taskButton}<p>${snapshot.mode==='solo'?'تایمر شخصی':'تایمر گروهی'} · ${chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعه من: '+hours(people.find(p=>p.self)?.seconds||0)}</p><div class="ra-actions"></div></div>
             <button type="button" class="ra-time" data-sr="focus-view" title="باز کردن صفحه تایمر"><small>نمای تمرکز ↗</small><strong dir="ltr"></strong></button></div>
             <div class="ra-row ra-tabs"><button data-sr="seats" aria-pressed="${!onBoard}">اعضا</button><button data-sr="rank" aria-pressed="${onBoard}">رتبه‌بندی</button><button data-sr="panel-chat">گفت‌وگو</button></div>
@@ -287,14 +303,27 @@ const StudyRooms = (() => {
         $('.sr-live').textContent = online ? digits(online) + ' نفر در اتاق‌های عمومی' : '';
         setHtml('.sr-room-list', list.length ? list.map(room => `<button class="sr-room ${room.id === snapshot?.room.id ? 'selected' : ''}" type="button" data-sr="join" data-id="${esc(room.id)}"><span class="sr-room-icon">${ico(room.visibility === 'private' ? 'lock' : 'book')}</span><span><strong dir="auto">${esc(room.name)}</strong><small>${labels[room.phase]} · ${digits(room.members)} نفر</small></span><span class="sr-room-arrow">${ico('arrow')}</span></button>`).join('') : `<p class="sr-empty">${rooms ? (filter === 'public' ? 'هنوز اتاق عمومی باز نیست.' : 'اتاق خصوصی‌ای در فهرستت نیست.') : 'در حال دریافت اتاق‌ها…'}</p>`);
     }
+    // A run keeps its original anchor. Advancing a cycle never needs a browser tick.
+    function currentCycle(run, now) {
+        if (!run?.repeat) return run;
+        const length = run.restEnd - run.start;
+        const at = run.paused || now;
+        if (length <= 0 || at < run.restEnd) return run;
+        const shift = Math.floor((at - run.start) / length) * length;
+        return {...run,start:run.start+shift,focusEnd:run.focusEnd+shift,restEnd:run.restEnd+shift};
+    }
     function phase(run, now) {
         if (run?.paused) return 'paused';
-        return !run || now >= run.restEnd ? 'idle' : now < run.focusEnd ? 'focus' : 'break';
+        if (!run || now >= (run.stoppedAt ?? Infinity)) return 'idle';
+        const cycle = currentCycle(run,now);
+        if(now >= cycle.restEnd) return 'idle';
+        return now < cycle.focusEnd ? 'focus' : 'break';
     }
-    function displayClock() {
+        function displayClock() {
         if (!snapshot) return;
-        const solo = snapshot.mode === 'solo', room = snapshot.room, run = solo ? snapshot.solo : room.run;
+        const solo = snapshot.mode === 'solo', room = snapshot.room;
         const now = Date.now() + offset;
+        const run=currentCycle(solo?snapshot.solo:room.run,now);
         const state = phase(run, now), stop = run?.paused || now;
         const isBreak = state === 'break' || (state === 'paused' && stop >= run.focusEnd);
         const base = (solo ? prefs.focus : room.focus) * 60000;
@@ -322,7 +351,7 @@ const StudyRooms = (() => {
     }
     function avatar(person) {
         const face = person.avatar && window.ProfileStudio ? ProfileStudio.avatarHTML(person.avatar) : esc(person.name.trim().slice(0,1));
-        return `<span class="sr-avatar ${esc(person.phase)}" aria-hidden="true" title="${esc(person.name)}">${face}<i></i></span>`;
+        return `<span class="sr-avatar ${esc(person.online===false?"offline":person.phase)}" aria-hidden="true" title="${esc(person.name)}">${face}<i></i></span>`;
     }
     function paint() {
         if (!root) return;
@@ -336,13 +365,13 @@ const StudyRooms = (() => {
         setPressed('group', snapshot.mode === 'group'); setPressed('solo', snapshot.mode === 'solo');
         $('.sr-mode-label').textContent = snapshot.mode === 'solo' ? 'تایمر شخصی' : 'تایمر گروهی';
         $('[data-sr="members"] .sr-count').textContent = digits(snapshot.people.length);
-        setHtml('.sr-faces', snapshot.people.slice(0, 5).map(avatar).join(''));
+        setHtml('.sr-faces', snapshot.people.filter(p=>p.online!==false).slice(0, 5).map(avatar).join(''));
         $('.sr-total').textContent = 'مطالعهٔ من در اتاق · ' + hours(snapshot.people.find(p => p.self)?.seconds ?? 0);
         setHtml('.sr-member-list', snapshot.people.map(person => {
             const name = esc(person.name);
             return `<article class="sr-person">${avatar(person)}
-                <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${hours(person.seconds)}</small><small>${labels[person.phase] || labels.idle}</small>${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
-                ${person.self ? '' : `<button type="button" data-sr="person" data-id="${esc(person.id)}" class="sr-person-more" aria-label="گزینه‌های ${name}">${ico('more')}</button>`}</article>`;
+                <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${hours(person.seconds)}</small>${presence(person)}${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
+                ${person.self || (person.online===false&&!snapshot.canManageRoster) ? '' : `<button type="button" data-sr="person" data-id="${esc(person.id)}" class="sr-person-more" aria-label="گزینه‌های ${name}">${ico('more')}</button>`}</article>`;
         }).join('') || '<p class="sr-empty">هنوز کسی در اتاق نیست.</p>');
         displayClock();
     }
@@ -357,7 +386,7 @@ const StudyRooms = (() => {
             await suspend;
             if (!active || epoch !== token) return;
             if (snapshot) {
-                const current = await request('pulse', { id:snapshot.room.id });
+                const current = await request('pulse', { id:snapshot.room.id, roster:force||Date.now()-rosterAt>=30000 });
                 if (!active || epoch!==token) return;
                 accept(current);
             }
@@ -366,7 +395,7 @@ const StudyRooms = (() => {
                 if (!active || epoch !== token) return;
                 status(''); rooms = result; lastList = Date.now(); paintDirectory();
                 if (!snapshot && result.current) {
-                    const resumed = await request('pulse', {id:result.current});
+                    const resumed = await request('pulse', {id:result.current,roster:true});
                     if (active && epoch === token) {const taskId=pendingTask;accept(resumed);if(taskId!==undefined)await act('task',{taskId});}
                     return;
                 }
@@ -492,7 +521,7 @@ const StudyRooms = (() => {
         show(edit ? 'مدیریت اتاق' : 'ساخت اتاق مطالعه', `<form data-form="${edit?'host':'create'}"><label>نام اتاق<input name="name" minlength="2" maxlength="60" value="${esc(r?.name)}" required></label>
         ${edit ? '' : '<label>نوع اتاق<select name="visibility"><option value="private">خصوصی، با دعوت</option><option value="public">عمومی، قابل مشاهده برای همه</option></select></label>'}
         <label>پس‌زمینهٔ پیش‌فرض<select name="theme">${Object.entries(themes).map(([id,label])=>`<option value="${id}" ${r?.theme===id?'selected':''}>${label}</option>`).join('')}</select></label>
-        <div class="sr-fields">${number('focus','مطالعه (دقیقه)',5,120,r?.focus || 50)}${number('rest','استراحت (دقیقه)',1,30,r?.rest || 10)}${number('capacity','ظرفیت اتاق',2,32,r?.capacity || 12)}</div>
+        <div class="sr-fields">${number('focus','مطالعه (دقیقه)',5,120,r?.focus || 40)}${number('rest','استراحت (دقیقه)',1,30,r?.rest || 10)}${number('capacity','ظرفیت اتاق',2,32,r?.capacity || 12)}</div>
         <button type="submit" class="sr-btn primary">${edit?'ذخیره تنظیمات اتاق':'ساخت اتاق'}</button>
         ${edit ? `<div class="sr-secondary-actions">${r.visibility === 'private' ? button('invite','تعویض لینک دعوت','link') : ''}${button('close-room','بستن اتاق','stop','danger')}</div>` : ''}
         </form>`);
@@ -576,9 +605,21 @@ const StudyRooms = (() => {
             case 'person': {
                 const person=snapshot.people.find(p=>p.id===id);
                 if (!person || person.self) return;
-                show(esc(person.name), `<form data-form="report"><input type="hidden" name="target" value="${esc(id)}"><label>دلیل گزارش<select name="reason"><option>رفتار نامناسب</option><option>مزاحمت</option><option>نام یا محتوای نامناسب</option></select></label><button class="sr-btn" type="submit">ارسال گزارش</button><button type="button" class="sr-btn danger" data-sr="block" data-id="${esc(id)}">پنهان کردن عضو</button>${snapshot.host ? `<button type="button" class="sr-btn danger" data-sr="kick" data-id="${esc(id)}">اخراج از اتاق</button>` : ''}</form>`);
+                const manage=snapshot.canManageRoster?
+                    '<button type="button" class="sr-btn" data-sr="'+(person.concealed?'restoreMember':'hideMember')+'" data-id="'+esc(id)+'">'+(person.concealed?'نمایش دوباره برای همه':'پنهان کردن برای همه')+'</button>'+
+                    '<button type="button" class="sr-btn danger" data-sr="removeMember" data-id="'+esc(id)+'">حذف از فهرست اعضا</button>':'';
+                if(person.online===false){
+                    show(esc(person.name),manage+'<p>این عضو آفلاین است.</p>');
+                    return;
+                }
+                show(esc(person.name), `${manage}<form data-form="report"><input type="hidden" name="target" value="${esc(id)}"><label>دلیل گزارش<select name="reason"><option>رفتار نامناسب</option><option>مزاحمت</option><option>نام یا محتوای نامناسب</option></select></label><button class="sr-btn" type="submit">ارسال گزارش</button><button type="button" class="sr-btn danger" data-sr="block" data-id="${esc(id)}">فقط برای من پنهان شود</button>${snapshot.host ? `<button type="button" class="sr-btn danger" data-sr="kick" data-id="${esc(id)}">اخراج از اتاق</button>` : ''}</form>`);
                 return;
             }
+            case 'removeMember':
+                if(!confirm('عضو تا ورود دوباره از فهرست حذف شود؟ زمان مطالعه‌اش حفظ می‌شود.'))return;
+                if(await act(action,{target:id}))dialog().close();
+                return;
+            case 'hideMember': case 'restoreMember':
             case 'block': case 'kick': if (await act(action,{target:id})) dialog().close(); return;
         }
     }

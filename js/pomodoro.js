@@ -5,8 +5,8 @@
 const Pomodoro = (function () {
     let timerState = 'idle'; // 'running', 'paused', 'idle'
     let currentMode = 'work'; // 'work', 'shortBreak', 'longBreak'
-    let timeLeft = 25 * 60;
-    let totalDuration = 25 * 60;
+    let timeLeft = 40 * 60;
+    let totalDuration = 40 * 60;
     let timerInterval = null;
     let autoSaveInterval = null;
     let timerEndsAt = null;
@@ -37,14 +37,14 @@ const Pomodoro = (function () {
 
     function renderSettings() {
         const settings = Storage.getSettings();
-        const values = { 'pomo-setting-work': settings.pomodoroWork || 25, 'pomo-setting-short': settings.pomodoroShortBreak || 5, 'pomo-setting-long': settings.pomodoroLongBreak || 15 };
+        const values = { 'pomo-setting-work': settings.pomodoroWork || 40, 'pomo-setting-short': settings.pomodoroShortBreak || 10, 'pomo-setting-long': settings.pomodoroLongBreak || 15 };
         Object.entries(values).forEach(([id, value]) => { const input = document.getElementById(id); if (input) input.value = value; });
     }
 
     async function saveTimerSettings() {
         const settings = { ...Storage.getSettings() };
-        settings.pomodoroWork = Math.min(180, Math.max(1, Number(document.getElementById('pomo-setting-work')?.value) || 25));
-        settings.pomodoroShortBreak = Math.min(60, Math.max(1, Number(document.getElementById('pomo-setting-short')?.value) || 5));
+        settings.pomodoroWork = Math.min(180, Math.max(1, Number(document.getElementById('pomo-setting-work')?.value) || 40));
+        settings.pomodoroShortBreak = Math.min(60, Math.max(1, Number(document.getElementById('pomo-setting-short')?.value) || 10));
         settings.pomodoroLongBreak = Math.min(120, Math.max(1, Number(document.getElementById('pomo-setting-long')?.value) || 15));
         try { await Storage.saveConfirmed('settings',settings); }
         catch (error) { Utils.showToast(error.message || 'ذخیره تنظیمات انجام نشد.', 'error'); return; }
@@ -75,7 +75,7 @@ const Pomodoro = (function () {
             await notifications.schedule({ notifications: [{
                 id: NOTIFICATION_ID,
                 title: currentMode === 'work' ? 'زمان تمرکز تمام شد' : 'زمان استراحت تمام شد',
-                body: currentMode === 'work' ? 'عالی بود! حالا چند دقیقه استراحت کن.' : 'برای جلسه بعدی آماده‌ای؟',
+                body: currentMode === 'work' ? 'عالی بود! حالا چند دقیقه استراحت کن.' : 'زمان مطالعه شروع شد.',
                 channelId: 'pomodoro',
                 sound: 'default',
                 schedule: { at: new Date(timerEndsAt), allowWhileIdle: true },
@@ -94,24 +94,49 @@ const Pomodoro = (function () {
 
     function reconcileTimer() {
         if (timerState !== 'running' || !timerEndsAt) return;
-        const remaining = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
-        const elapsed = Math.max(0, timeLeft - remaining);
-        if (currentMode === 'work') secondsStudiedThisSession += elapsed;
-        timeLeft = remaining;
+        const now = Date.now();
+        let changed=false;
+        // Anchor every transition to its scheduled time, even after a throttled tab wakes up.
+        while (now >= timerEndsAt) {
+            if (currentMode === 'work') {
+                secondsStudiedThisSession += timeLeft;
+                if(secondsStudiedThisSession>0)saveProgressToHistory(secondsStudiedThisSession,timerEndsAt);
+                secondsStudiedThisSession=0;
+                Storage.addXP(25);
+                incrementSessionsToday(timerEndsAt);
+            }
+            currentMode=currentMode==='work'?'shortBreak':'work';
+            loadSettings();
+            timeLeft=totalDuration;
+            timerEndsAt+=totalDuration*1000;
+            changed=true;
+        }
+        const remaining=Math.max(0,Math.ceil((timerEndsAt-now)/1000));
+        if(currentMode==='work')secondsStudiedThisSession+=Math.max(0,timeLeft-remaining);
+        timeLeft=remaining;
+        if(changed){
+            document.querySelectorAll('.pomo-tab-btn').forEach(btn=>btn.classList.toggle('active',btn.id==='pomo-tab-'+currentMode));
+            scheduleCompletionNotification();
+            updateControlButtons();
+            renderStats();
+            if(typeof Utils!=='undefined'){
+                if(!window.DarsyarPlatform?.native)Utils.playSound('timerEnd');
+                Utils.showToast(currentMode==='work'?'دور بعدی مطالعه شروع شد.':'مطالعه ثبت شد؛ وقت استراحته!','success');
+            }
+        }
         updateDisplay();
-        if (timeLeft <= 0) onTimerComplete();
     }
 
     function loadSettings() {
         const settings = Storage.getSettings();
-        const workMin = settings.pomodoroWork || 25;
-        const shortMin = settings.pomodoroShortBreak || 5;
+        const workMin = settings.pomodoroWork || 40;
+        const shortMin = settings.pomodoroShortBreak || 10;
         const longMin = settings.pomodoroLongBreak || 15;
 
         if (currentMode === 'work') {
-            totalDuration = workMin * 60;
+            totalDuration = Math.max(1, Number(workMin)||40) * 60;
         } else if (currentMode === 'shortBreak') {
-            totalDuration = shortMin * 60;
+            totalDuration = Math.max(1, Number(shortMin)||10) * 60;
         } else if (currentMode === 'longBreak') {
             totalDuration = longMin * 60;
         }
@@ -157,13 +182,7 @@ const Pomodoro = (function () {
             Utils.playSound('click');
         }
 
-        timerInterval = setInterval(() => {
-            const previous = timeLeft;
-            timeLeft = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
-            if (currentMode === 'work') secondsStudiedThisSession += Math.max(0, previous - timeLeft);
-            updateDisplay();
-            if (timeLeft <= 0) onTimerComplete();
-        }, 1000);
+        timerInterval = setInterval(reconcileTimer, 1000);
 
         // Auto-save every 30 seconds
         if (autoSaveInterval) clearInterval(autoSaveInterval);
@@ -203,47 +222,11 @@ const Pomodoro = (function () {
         updateControlButtons();
     }
 
-    function onTimerComplete() {
-        const completedMode = currentMode;
-        pauseTimer();
-        timerState = 'idle';
-
-        if (typeof Utils !== 'undefined' && !window.DarsyarPlatform?.native) {
-            Utils.playSound('timerEnd');
-        }
-
-        if (completedMode === 'work') {
-            if (secondsStudiedThisSession > 0) {
-                saveProgressToHistory(secondsStudiedThisSession);
-                secondsStudiedThisSession = 0;
-            }
-
-            // XP Reward
-            Storage.addXP(25);
-            incrementSessionsToday();
-
-            if (typeof Utils !== 'undefined') {
-                Utils.showToast('🎉 عالی بود! یک جلسه تمرکز به پایان رسید و ۲۵ امتیاز (XP) دریافت کردید.', 'success');
-                Utils.launchConfetti();
-            }
-
-            // Switch to short break automatically
-            switchMode('shortBreak');
-        } else {
-            if (typeof Utils !== 'undefined') {
-                Utils.showToast('استراحت به پایان رسید! آماده جلسه بعدی هستید؟', 'info');
-            }
-            switchMode('work');
-        }
-
-        renderStats();
-    }
-
-    function saveProgressToHistory(seconds) {
+    function saveProgressToHistory(seconds,at=Date.now()) {
         const minutes = seconds / 60;
         const hoursToAdd = minutes / 60;
 
-        const now = new Date(), today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), history = Storage.get('study_history', []);
+        const now = new Date(at), today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), history = Storage.get('study_history', []);
         let todayItem = history.find(item => item.date === today);
         if (!todayItem) { todayItem = { date: today, hours: 0, sessions: 0 }; history.push(todayItem); }
         // Preserve whole seconds across frequent saves instead of rounding hours each time.
@@ -260,8 +243,8 @@ const Pomodoro = (function () {
         }
     }
 
-    function incrementSessionsToday() {
-        const now = new Date(), date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), history = Storage.get('study_history', []);
+    function incrementSessionsToday(at=Date.now()) {
+        const now = new Date(at), date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), history = Storage.get('study_history', []);
         let today = history.find(item => item.date === date);
         if (!today) { today = { date, hours: 0, sessions: 0 }; history.push(today); }
         today.sessions = (today.sessions || 0) + 1;

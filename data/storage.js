@@ -134,7 +134,7 @@ const Storage = (function () {
     }
 
     function getSettings() {
-        return get('settings', { theme: 'dark', aiModel: 'gapgpt-qwen-3.5', soundEnabled: true, dailyGoalHours: 4, pomodoroWork: 25, pomodoroShortBreak: 5, pomodoroLongBreak: 15 });
+        return get('settings', { theme: 'dark', aiModel: 'gapgpt-qwen-3.5', soundEnabled: true, dailyGoalHours: 4, pomodoroWork: 40, pomodoroShortBreak: 10, pomodoroLongBreak: 15 });
     }
     function isManager() { return ['admin', 'advisor'].includes(currentUser?.accountType); }
     function saveSettings(settings) { return set('settings', settings); }

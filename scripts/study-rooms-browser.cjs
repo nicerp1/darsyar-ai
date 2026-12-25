@@ -58,8 +58,17 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         const url=await a.page.locator('#sr-link').inputValue();
         assert.match(url,/#room=.{36}\.[0-9a-f]{48}$/);
         await press(a.page,'dismiss');
+        const [id,invite]=url.split('#room=')[1].split('.');
+        assert.equal((await call('carol','join',{id,invite})).status,200);
+        assert.equal((await call('carol','leave',{id})).status,200);
         const b=await client(browser,'bob',{width:375,height:667});
         await b.page.goto(url,{waitUntil:'domcontentloaded'});
+        await b.page.locator('.ra-person').filter({hasText:'carol'}).getByText('آفلاین',{exact:true}).waitFor();
+        assert.equal(await b.page.locator('.ra-person .is-online').count(),2);
+        if(process.env.RAVAND_ROSTER_SCREENSHOT) {
+            await b.page.locator('.ra-people').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+            await b.page.locator('.ra-people').screenshot({path:process.env.RAVAND_ROSTER_SCREENSHOT});
+        }
         await press(b.page,'focus-view');
         await b.page.locator('.sr-session').waitFor();
         await press(a.page,'start');
@@ -77,7 +86,7 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         await b.page.getByRole('button',{name:'مکث',exact:true}).waitFor();
         await press(b.page,'soloPause');
         await b.page.getByRole('button',{name:'ادامه',exact:true}).waitFor();
-        assert((await a.page.locator('.sr-time').innerText()).startsWith('۴۹'));
+        assert((await a.page.locator('.sr-time').innerText()).startsWith('۳۹'));
         const toggle = (page,name) => page.locator(`.sr-stage button[data-sr="${name}"]`);
         const isOpen = async (page,name) => await toggle(page,name).getAttribute('aria-expanded')==='true';
         assert.equal(await a.page.locator('.sr-current-task').innerText(),'مطالعه آزاد');
