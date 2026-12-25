@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
         if (!/^[a-z0-9_.-]{3,32}$/.test(username) || String(password || '').length < 4) return res.status(400).json({ error: 'نام کاربری یا رمز عبور معتبر نیست.' });
         let profile;
         if (action === 'register') {
+            if (username === 'kiankaki') return res.status(409).json({error:'این نام کاربری در دسترس نیست.'});
             if (String(password || '').length < 8) return res.status(400).json({ error: 'رمز عبور باید حداقل ۸ نویسه باشد.' });
             if (legalAccepted !== true) return res.status(400).json({ error: 'پذیرش قوانین و حریم خصوصی الزامی است.' });
             if (ageGroup === 'under18' && parentalConsent !== true) return res.status(400).json({ error: 'برای کاربران زیر ۱۸ سال تأیید رضایت والدین الزامی است.' });

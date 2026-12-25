@@ -59,6 +59,8 @@
       "has": [{ "type": "host", "value": "^app\\.ravandstudy\\.ir$" }],
       "dest": "/seo/app/$1"
     },
+    { "src": "^/mag/([a-f0-9-]{36})/?$", "dest": "/api/admin-students?manageSite=article&post=$1" },
+    { "src": "^/manage(?:/index[.]html|/)?$", "dest": "/api/admin-students?manageSite=page" },
     { "handle": "filesystem" }
   ]
 }

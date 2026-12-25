@@ -1,0 +1,31 @@
+
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes rv-in { from { opacity:0; transform:translateY(7px) } }
+  .rv-enter { animation:rv-in 260ms cubic-bezier(.2,.8,.2,1) }
+  .rv-rail { transition:width 260ms cubic-bezier(.2,.8,.2,1); overflow:hidden; white-space:nowrap }
+  :where(.rv-enter,.rv-rail,dialog) button {
+    transition:background-color 160ms ease,color 160ms ease,scale 180ms ease;
+  }
+  :where(.rv-enter,.rv-rail,dialog) button:active { scale:.97 }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:0.01ms!important;transition-duration:0.01ms!important }
+}
+html:has(#root),body#root{background:#060d1d;color-scheme:dark;min-height:100%;margin:0}
+body#root{isolation:isolate;background:radial-gradient(ellipse at 86% 2%,#21489d88,transparent 46%),radial-gradient(ellipse at 10% 27%,#00689566,transparent 44%),radial-gradient(ellipse at 48% 100%,#34288760,transparent 54%),#060d1d;background-attachment:fixed}
+#root .rv-glass,#root .rv-rail,body dialog[open]{background:linear-gradient(137deg,#d9f3ff12,transparent 52%),#0a1a36aa;border:1px solid #d5eeff24;box-shadow:inset 0 1px #fff2,0 12px 36px #01081733;backdrop-filter:blur(24px) saturate(145%);border-radius:24px}
+#root .rv-rail{min-height:100dvh;border-radius:26px 0 0 26px;background-color:#07152c99}
+#root .rv-stats .rv-glass{position:relative;overflow:hidden;padding:20px}
+#root .rv-stats .rv-glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 5% 0%,var(--glow,#377fff66),transparent 72%)}
+.rv-stats>:nth-child(2){--glow:#01cabc4a}.rv-stats>:nth-child(3){--glow:#8966ff63}.rv-stats>:nth-child(4){--glow:#00b8ff55}
+#root button,body dialog button{border-radius:16px}
+#root .rv-rail button{justify-content:flex-start;min-height:44px}
+#root .rv-rail button:hover,#root .rv-glass li:hover{background-color:#b3dcff12}
+#root .rv-glass li{border-radius:12px}
+#root .rv-rail button[aria-current=page],body .rv-primary{color:white;background:linear-gradient(135deg,#237afa,#0953cd);box-shadow:inset 0 1px #fff5,0 5px 16px #0366ff35}
+body dialog[open]{background-color:#091a34ed;max-width:95vw}
+body dialog::backdrop{background-color:#02081688;backdrop-filter:blur(5px)}
+@media(max-width:600px){#root .rv-stats .rv-glass{padding:12px}#root .rv-glass{border-radius:19px}#root button{font-size:13px}}
+@media(prefers-reduced-transparency:reduce){#root .rv-glass,#root .rv-rail,body dialog[open]{background:#10203a;backdrop-filter:none}}
+
+#root .rv-glass {padding: 20px} body dialog[open] {overflow-wrap:anywhere} @media(max-width:600px){#root .rv-glass{padding:14px}}

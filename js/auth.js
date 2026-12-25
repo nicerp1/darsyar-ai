@@ -90,6 +90,11 @@ const Auth = (function () {
     }
 
     function renderAuthUI() {
+        const authPage = currentTab === 'login' ? 'login' : 'register';
+        if (window.__countedView !== authPage && /^https?:$/.test(location.protocol)) {
+            window.__countedView = authPage;
+            fetch('/api/admin-students?manageSite=hit',{method:'POST',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'app:'+authPage}),keepalive:true}).catch(()=>{});
+        }
         const authContainer = document.getElementById('auth-view');
         if (!authContainer) return;
 

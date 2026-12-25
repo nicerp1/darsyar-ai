@@ -242,6 +242,10 @@ const App = (function () {
         if (previousView === 'chat' && viewName !== 'chat') window.Messenger?.leave();
         if (previousView === 'study-rooms' && viewName !== previousView) window.StudyRooms?.exit();
         if (viewName !== previousView) window.PlanLog?.close();
+        if (window.__countedView !== viewName && /^https?:$/.test(location.protocol)) {
+            window.__countedView = viewName;
+            fetch('/api/admin-students?manageSite=hit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'app:'+viewName}),keepalive:true}).catch(()=>{});
+        }
         currentView = viewName;
         if (!restore && (viewName !== previousView || !savedRoute())) saveRoute(viewName, '', !replace);
         document.body.classList.toggle('aw-chat-open',viewName==='ai-assistant'&&Boolean(window.WebStudio?.enabled()&&window.AIWorkspace));

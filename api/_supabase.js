@@ -30,7 +30,7 @@ function parseCookies(req) {
 }
 async function getSession(req, fields='*') {
     const token = parseCookies(req).studymate_session;
-    if (!token) return null;
+    if (!/^[a-f0-9]{64}$/.test(token || '')) return null;
     const sessions = await db(`sessions?token=eq.${encodeURIComponent(token)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&select=username`);
     if (!sessions?.[0]) return null;
     return (await db(`profiles?username=eq.${encodeURIComponent(sessions[0].username)}&select=${fields}`))?.[0] || null;

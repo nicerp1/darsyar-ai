@@ -64,6 +64,7 @@ function buildSummary(student, rows) {
 }
 
 module.exports = async (req, res) => {
+    if(req.query?.manageSite) return require('../lib/site-management')(req,res);
     if(req.query?.coaching==='1') return require('../lib/coaching')(req,res);
     if(req.query?.showcase==='1') return require('../lib/showcase')(req,res);
     try {
