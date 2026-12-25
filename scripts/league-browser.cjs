@@ -31,6 +31,7 @@ async function client(browser, username, viewport, testData = {}) {
 }
 const names=['نگار احمدی','پارسا رضایی','نازنین مرادی','سینا کاویانی','کیان','زهرا موسوی','آریا صادقی','نسترن دانش‌آموز پایه دوازدهم'];
 const leaderboard=names.map((name,i)=>({name,username:'student'+i,avatar:'avatar:'+(i%6+1),level:3,xp:900,rank:i+1,seasonPoints:1255-i*96,isFriend:i===1,isMe:i===4}));
+leaderboard[0].username='';
 const model={leaderboard,profile:leaderboard[4],friends:[leaderboard[1]],requests:[leaderboard[6]],settings:{leagueVisible:true,showGrade:true}};
 (async()=>{
  const browser=await chromium.launch({channel:process.env.RAVAND_BROWSER_CHANNEL||'chrome'});
@@ -50,6 +51,8 @@ const model={leaderboard,profile:leaderboard[4],friends:[leaderboard[1]],request
  assert(await ui.evaluate(el=>el.clientWidth>=el.scrollWidth));
  await page.locator('#lg-search').fill('نگار');
  assert.equal(await page.locator('.lg-line').count(),1);
+ assert.equal(await page.locator('.lg-line [data-profile]').count(),0);
+ assert.equal(await page.locator('.lg-line .lg-face svg').count(),1);
  await page.locator('[data-act=mine]').click();
  await page.locator('[data-scope=friends]').click();
  assert.equal(await page.locator('.lg-line').count(),2);
@@ -62,10 +65,13 @@ const model={leaderboard,profile:leaderboard[4],friends:[leaderboard[1]],request
  assert.equal((await request).postDataJSON().username,'example');
  await page.locator('button[data-tab=settings]').click();
  assert(await ui.evaluate(el=>el.clientWidth>=el.scrollWidth));
- await page.locator('#lgx-visible').waitFor();
+ await page.locator('#lgx-grade').waitFor();
+ assert.equal(await page.locator('#lgx-visible').isChecked(),true);
+ await page.locator('#lgx-visible').uncheck();
  await page.locator('#lgx-bio').fill('آزمون');
  const saved=page.waitForRequest(r=>r.url().includes('/api/social')&&r.method()==='POST');
  await page.locator('[data-act=save]').click();
+ assert.equal((await saved).postDataJSON().leagueVisible,false);
  assert.equal((await saved).postDataJSON().bio,'آزمون');
  await page.locator('[data-act=save]:enabled').waitFor();
  await page.locator('button[data-tab=league]').click();

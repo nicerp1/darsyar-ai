@@ -23,7 +23,8 @@ async function leagueStudents(study) {
                 const data=records.get(profile.username);
                 if (!data || (data.account_type && data.account_type!=='student')) continue;
                 const settings=data.social_profile||{}, score=data.league_points||{};
-                students.push({...present(profile,settings), publicProfile:settings.leagueVisible===true,
+                if(settings.leagueParticipation===false)continue;
+                students.push({...present(profile,settings), visibility:settings.leagueVisible,
                     seasonPoints:score.period===period()?Math.max(0,Number(score.points)||0):0});
             }
         }
@@ -36,9 +37,14 @@ async function monthlyBoard(actor,friends,study){
     const students=await leagueStudents(study);
     const sorted=study ? await require('../lib/study-league').studyLeague(db,students)
         : students.sort((a,b)=>b.seasonPoints-a.seasonPoints).map((p,i)=>({...p,rank:i+1}));
-    return sorted.map(({publicProfile,...p},index)=>{
+    return sorted.map(({visibility,...p},index)=>{
         const isMe=p.username===actor.username;
-        if(!publicProfile&&!isMe){
+        if(!isMe && visibility!==true && study){
+            // Participation is scoped to the league, without a profile link.
+            return {name:p.name,avatar:p.avatar,username:'',seasonPoints:p.seasonPoints,
+                rank:p.rank,isFriend:friends.includes(p.username),isMe:false};
+        }
+        if(visibility!==true&&!isMe){
             // A position in this response, never a persistent account identifier.
             return {anonymous:true,name:'دانش‌آموز '+(index+1).toLocaleString('fa-IR'),username:'',
                 avatar:'👤',seasonPoints:p.seasonPoints,rank:p.rank,isFriend:false,isMe:false};
@@ -53,7 +59,7 @@ module.exports = async (req, res) => {
         if (!actor) return res.status(401).json({ error: 'ابتدا وارد حساب شوید.' });
         if (await getAccountType(actor.username) !== 'student') return res.status(403).json({ error: 'فضای دوستان و لیگ مخصوص حساب دانش‌آموز است.' });
         if (req.method === 'GET') {
-            const social = await getData(actor.username, 'social_profile', { leagueVisible: false, showGrade: true, bio: '' });
+            const social = await getData(actor.username, 'social_profile', { showGrade: true, bio: '' });
             const friends = unique(await getData(actor.username, 'friends', []));
             const requests = unique(await getData(actor.username, 'friend_requests', []));
             const people = {};
@@ -68,7 +74,7 @@ module.exports = async (req, res) => {
                 profiles.forEach(profile => { people[profile.username] = present(profile, socialByName.get(profile.username) || {}); });
             }
             const leaderboard = await monthlyBoard(actor,friends,req.query?.league==='study');
-            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
+            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: req.query?.league==='study' ? social.leagueParticipation !== false : social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
         }
         if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
         const action = String(req.body?.action || '');
@@ -82,7 +88,9 @@ module.exports = async (req, res) => {
         }
         if (action === 'settings') {
             const current = await getData(actor.username, 'social_profile', {});
-            const value = { ...current, leagueVisible: req.body.leagueVisible === true, showGrade: req.body.showGrade !== false, bio: String(req.body.bio || '').trim().slice(0, 120), displayName: String(req.body.displayName || actor.name || actor.username).trim().slice(0, 40) };
+            // Participation is independent of the legacy public profile preference.
+            const key=req.query?.league==='study'?'leagueParticipation':'leagueVisible';
+            const value = { ...current, ...(typeof req.body.leagueVisible==='boolean'?{[key]:req.body.leagueVisible}:{}), showGrade: req.body.showGrade !== false, bio: String(req.body.bio || '').trim().slice(0, 120), displayName: String(req.body.displayName || actor.name || actor.username).trim().slice(0, 40) };
             await putData(actor.username, 'social_profile', value);
             return res.status(200).json({ ok: true, settings: value });
         }
