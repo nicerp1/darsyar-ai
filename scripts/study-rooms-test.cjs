@@ -338,16 +338,39 @@ if(require.main===module)test('room totals split at Tehran midnight and Saturday
  assert.deepEqual(roomTimes(60000,days,now,true),{seconds:null,week:null,today:null});
 });
 
-if(require.main===module)test('old room logs recover exact totals or bounded times, without double counting',()=>{
+if(require.main===module)test('old room logs distinguish cross-room totals from room-specific time, without double counting',()=>{
     const {memberTimes}=require('../lib/study-rooms');
     const now=Date.parse('2026-12-20T08:00:00Z');
     const value={totals:{a:60000},days:{'2026-12-19':20000,'2026-12-20':40000}};
     assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60});
     value.totals.b=10000;
     value.days['2026-12-20']+=10000;
-    assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60,todayPartial:true});
+    assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60,todayPending:true});
     value.roomDays={b:{'2026-12-20':10000}};
     assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60});
     assert.deepEqual(memberTimes(value,'b',now,false),{seconds:10,today:10,week:10});
     assert.deepEqual(memberTimes(value,'b',now,true),{seconds:null,today:null,week:null});
+});
+
+if(require.main===module)test('Saturday: shared legacy hour and subsequent room time stay distinct',()=>{
+ const {memberTimes}=require('../lib/study-rooms');
+ const now=Date.parse('2026-12-26T09:00:00Z');
+ const m={days:{'2026-12-26':4200000,'2026-12-20':7200000},totals:{science:6000000,b:5400000},roomDays:{science:{'2026-12-26':600000}}};
+ assert.deepEqual(memberTimes(m,'science',now,false),{seconds:6000,today:600,week:600,todayPending:true,weekPending:true});
+ assert.deepEqual(memberTimes(m,'science',now,true),{seconds:null,today:null,week:null});
+});
+
+if(require.main===module)test('owner restores 108 minutes to science once without changing lifetime time',async t=>{
+ const now=Date.parse('2026-12-26T09:00:00Z');
+ t.mock.method(Date,'now',()=>now);
+ const {room:{id}}=await good('alice','create',{name:'تجربی‌ها',visibility:'public'});
+ const row=records.get('alice:im_sr_member'),date='2026-12-26',remaining=6480000;
+ Object.assign(row.value,{days:{[date]:remaining,'2026-12-20':9000000},totals:{[id]:remaining,b:9000000},roomDays:{}});
+ const first=await good('alice','pulse',{id});
+ assert.equal(first.pendingDays[0].remaining,remaining);
+ const data={id,date,remaining,all:true};
+ const saved=await good('alice','assignDay',data);
+ const self=saved.people.find(p=>p.self);
+ assert.equal(self.today,6480);assert.equal(self.week,6480);assert.equal(self.seconds,6480);
+ assert.equal((await call('alice','assignDay',data)).status,409);
 });

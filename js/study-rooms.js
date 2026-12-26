@@ -135,8 +135,8 @@ const StudyRooms = (() => {
     function periodLabel(person,key){
         if(!person)return hours(0);
         const seconds=periodTime(person,key);
-        if(seconds===null||!person[key+'Partial'])return hours(seconds);
-        return seconds?'حداقل '+hours(seconds):'نامشخص';
+        if(seconds===null||!person[key+'Pending'])return hours(seconds);
+        return seconds?hours(seconds)+' ثبت قطعی':'در انتظار تأیید';
     }
     function renderArena(){
         if(!root || !$('.ra-panel'))return;
@@ -205,7 +205,7 @@ const StudyRooms = (() => {
                   <button type="button" data-sr="online-only"><i></i>فقط آنلاین</button>
                 </div>
               </div>
-              <p class="ra-rank-note" hidden>مجموع مطالعه در این اتاق · اعضای آنلاین و آفلاین</p>
+              <button type="button" class="ra-fix-time" data-sr="recover-day" hidden>تأیید زمان قبلی من در این اتاق</button><p class="ra-rank-note" hidden>مجموع مطالعه در این اتاق · اعضای آنلاین و آفلاین</p>
               <div class="ra-people"></div>
               <p class="ra-no-results" role="status" hidden></p>
             </section>`);
@@ -226,7 +226,8 @@ const StudyRooms = (() => {
         for(const tab of ['seats','rank'])$('.ra-pages [data-sr="'+tab+'"]').setAttribute('aria-pressed',String(tab===arenaTab));
         $('.ra-rank-note').hidden=false;
         $('.ra-rank-note').textContent=(onBoard?'رتبه‌بندی':'زمان مطالعه در این اتاق')+' · '+({today:'امروز',week:'این هفته',seconds:'کل زمان'})[period];
-        if(people.some(p=>p[period+'Partial']))$('.ra-rank-note').textContent+=' · سابقهٔ قدیمی بعضی اعضا بین چند اتاق مشترک است.';
+        $('.ra-fix-time').hidden=period==='seconds'||!snapshot.pendingDays?.length;
+        if(people.some(p=>p[period+'Pending']))$('.ra-rank-note').textContent+=' · فقط زمان ثبت‌شده برای همین اتاق در رتبه حساب می‌شود.';
         $('[data-sr="online-only"]').hidden=onBoard;
         $('[data-sr="online-only"]').setAttribute('aria-pressed',String(onlineOnly));
         const grid=$('.ra-people');
@@ -235,7 +236,7 @@ const StudyRooms = (() => {
         const ranks=new Map();
         list.forEach((p,index)=>{
             if(onBoard&&p.seconds>0&&!ranks.has(p.seconds))ranks.set(p.seconds,index+1);
-            const rank=onBoard?(ranks.get(p.seconds)||0):0;
+            const rank=onBoard&&p.seconds>0?(ranks.get(p.seconds)||0):0;
             let el=cards.get(p.id);
             cards.delete(p.id);
             if(!el){
@@ -821,6 +822,15 @@ const StudyRooms = (() => {
                 paintPanels();
                 return;
             case 'public': case 'private': filter=action; paintDirectory(); return;
+            case 'recover-day':
+                show('تأیید زمان در '+esc(snapshot.room.name),snapshot.pendingDays.map(row=>{
+                    const date=new Intl.DateTimeFormat('fa-IR',{day:'numeric',month:'long',timeZone:'Asia/Tehran'}).format(new Date(row.date+'T12:00Z'));
+                    return `<form data-form="assign-day" data-max="${row.max}" data-date="${row.date}" data-remaining="${row.remaining}">
+                    <p>${date} · ${hours(Math.floor(row.remaining/1000))} مطالعهٔ قبلی بین اتاق‌ها تفکیک نشده. فقط سهم این اتاق را تأیید کن. این کار مجموع مطالعه‌ات را تغییر نمی‌دهد.</p>
+                    ${row.max>=60000?number('minutes','سهم این اتاق به دقیقه',1,Math.floor(row.max/60000),Math.floor(row.max/60000)):''}
+                    <button class="sr-btn primary" type="submit">تأیید برای این اتاق</button></form>`;
+                }).join(''));
+                return;
             case 'member-settings': memberSettings(); return;
             case 'settings': settings(); return;
             case 'host': roomForm(true); return;
@@ -878,6 +888,13 @@ const StudyRooms = (() => {
         const t = new FormData(form), get = key => t.get(key), num = key => Number(get(key));
         try {
             switch (form.dataset.form) {
+                case 'assign-day': {
+                    const remaining=Number(form.dataset.remaining);
+                    const minutes=Number(get('minutes')||0);
+                    if(!await act('assignDay',{date:form.dataset.date,remaining,minutes,all:minutes===Math.floor(Number(form.dataset.max)/60000)}))return;
+                    toast('زمان این اتاق ثبت شد.');
+                    break;
+                }
                 case 'member-style':
                     await Storage.saveConfirmed(memberStyleKey,{...form.bannerDraft,period:get('period'),pattern:t.has('pattern')});
                     if(account!==user()||!active)return;
