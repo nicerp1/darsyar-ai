@@ -132,6 +132,12 @@ const StudyRooms = (() => {
         return Object.hasOwn(periods,key)?key:'today';
     }
     const periodTime=(p,key)=>p.seconds===null?null:(p[key]??0);
+    function periodLabel(person,key){
+        if(!person)return hours(0);
+        const seconds=periodTime(person,key);
+        if(seconds===null||!person[key+'Partial'])return hours(seconds);
+        return seconds?'حداقل '+hours(seconds):'نامشخص';
+    }
     function renderArena(){
         if(!root || !$('.ra-panel'))return;
         const r=snapshot?.room;
@@ -213,13 +219,14 @@ const StudyRooms = (() => {
 
         $('.ra-task bdi').textContent=label;
         $('.ra-task').title=label;
-        $('.ra-duration').textContent=chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعهٔ من: '+hours(people.find(p=>p.self)?.seconds||0);
+        $('.ra-duration').textContent=chosen?'زمان این تسک: '+hours(snapshot.taskSeconds||0):'مطالعهٔ من: '+periodLabel(people.find(p=>p.self),period);
         const deck=$('.ra-deck');
         const changed=deck.dataset.page!==arenaTab;
         deck.dataset.page=arenaTab;
         for(const tab of ['seats','rank'])$('.ra-pages [data-sr="'+tab+'"]').setAttribute('aria-pressed',String(tab===arenaTab));
         $('.ra-rank-note').hidden=false;
         $('.ra-rank-note').textContent=(onBoard?'رتبه‌بندی':'زمان مطالعه در این اتاق')+' · '+({today:'امروز',week:'این هفته',seconds:'کل زمان'})[period];
+        if(people.some(p=>p[period+'Partial']))$('.ra-rank-note').textContent+=' · سابقهٔ قدیمی بعضی اعضا بین چند اتاق مشترک است.';
         $('[data-sr="online-only"]').hidden=onBoard;
         $('[data-sr="online-only"]').setAttribute('aria-pressed',String(onlineOnly));
         const grid=$('.ra-people');
@@ -236,13 +243,13 @@ const StudyRooms = (() => {
                 el.className='ra-person'+(p.self?' is-me':'');
                 el.dataset.user=p.id;
             }
-            const signature=[onBoard,p.name,p.online,p.phase,p.concealed,rank,hours(p.seconds),snapshot.canManageRoster].join('|');
+            const signature=[onBoard,p.name,p.online,p.phase,p.concealed,rank,periodLabel(p,period),snapshot.canManageRoster].join('|');
             if(el._signature!==signature||el._avatar!==p.avatar){
                 el.dataset.rank=String(rank);
                 el.dataset.online=String(p.online!==false);
                 el.innerHTML=`${snapshot.canManageRoster&&!p.self?'<button class="sr-person-more" type="button" aria-label="مدیریت '+esc(p.name)+'" data-sr="person" data-id="'+esc(p.id)+'">'+ico('more')+'</button>':''}
                 ${onBoard?'<b class="ra-place" aria-label="'+(rank?'رتبه '+digits(rank):'بدون رتبه')+'">'+(rank?digits(rank):'–')+'</b>':''}${avatar(p)}<strong dir="auto">${esc(p.name)}${p.self?' (تو)':''}</strong>
-                ${presence(p)}<span>${hours(p.seconds)}</span>`;
+                ${presence(p)}<span>${periodLabel(p,period)}</span>`;
                 el._signature=signature;
                 el._avatar=p.avatar;
             }
@@ -474,7 +481,7 @@ const StudyRooms = (() => {
         setHtml('.sr-member-list', snapshot.people.map(person => {
             const name = esc(person.name);
             return `<article class="sr-person">${avatar(person)}
-                <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${hours(periodTime(person,memberPeriod()))}</small>${presence(person)}${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
+                <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${periodLabel(person,memberPeriod())}</small>${presence(person)}${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
                 ${person.self || (person.online===false&&!snapshot.canManageRoster) ? '' : `<button type="button" data-sr="person" data-id="${esc(person.id)}" class="sr-person-more" aria-label="گزینه‌های ${name}">${ico('more')}</button>`}</article>`;
         }).join('') || '<p class="sr-empty">هنوز کسی در اتاق نیست.</p>');
         displayClock();

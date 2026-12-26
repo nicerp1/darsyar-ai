@@ -40,7 +40,7 @@ async function db(path, options = {}) {
     }).slice(Number(p.get('offset')||0)).slice(0,Number(p.get('limit')||1000));
     if(p.get('select')?.includes('visibility:value->rosterFlags')){
         const id=p.get('select').split('rosterFlags->')[1].split(',')[0];
-        return matches.map(({username,value})=>({username,hidden:value.hidden,visibility:value.rosterFlags?.[id],daily:value.roomDays?.[id],ms:value.totals?.[id]}));
+        return matches.map(({username,value})=>({username,hidden:value.hidden,visibility:value.rosterFlags?.[id],roomDays:value.roomDays,days:value.days,totals:value.totals}));
     }
     if (options.method==='PATCH') {
         for (const row of matches) Object.assign(row,JSON.parse(options.body));
@@ -336,4 +336,18 @@ if(require.main===module)test('room totals split at Tehran midnight and Saturday
  const now=Date.parse('2026-12-19T20:30:01Z');
  assert.deepEqual(roomTimes(60000,days,now,false),{seconds:60,week:50,today:30});
  assert.deepEqual(roomTimes(60000,days,now,true),{seconds:null,week:null,today:null});
+});
+
+if(require.main===module)test('old room logs recover exact totals or bounded times, without double counting',()=>{
+    const {memberTimes}=require('../lib/study-rooms');
+    const now=Date.parse('2026-12-20T08:00:00Z');
+    const value={totals:{a:60000},days:{'2026-12-19':20000,'2026-12-20':40000}};
+    assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60});
+    value.totals.b=10000;
+    value.days['2026-12-20']+=10000;
+    assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60,todayPartial:true});
+    value.roomDays={b:{'2026-12-20':10000}};
+    assert.deepEqual(memberTimes(value,'a',now,false),{seconds:60,today:40,week:60});
+    assert.deepEqual(memberTimes(value,'b',now,false),{seconds:10,today:10,week:10});
+    assert.deepEqual(memberTimes(value,'b',now,true),{seconds:null,today:null,week:null});
 });
