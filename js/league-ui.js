@@ -61,7 +61,8 @@
         return true;
     }
 
-    const duration=n=>n>=60?pd(Math.floor(n/60))+' ساعت'+(n%60?' و '+pd(n%60)+' دقیقه':''):pd(n)+' دقیقه';
+    const hourFormat=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
+    const duration=n=>hourFormat.format(n/60)+' ساعت';
     let scope='all',account='';
     function hero(user,model,rank,me){
         const list=model?.leaderboard||[], i=list.indexOf(me);

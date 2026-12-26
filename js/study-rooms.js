@@ -126,6 +126,12 @@ const StudyRooms = (() => {
         const tasks=allTasks().filter(t=>t.status!=='completed').sort((a,b)=>(a.index-day()+7)%7-(b.index-day()+7)%7);
         show('انتخاب تسک از برنامه', '<div class="ra-pick">'+button('pick-free','مطالعه آزاد','book')+tasks.map(t=>`<button type="button" class="sr-btn" data-sr="pick" data-id="${esc(t.id)}">${esc(t.subject)} · ${esc(t.day)} · ${digits(t.durationMinutes)} دقیقه</button>`).join('')+'</div>');
     }
+    const periods={today:'روزانه',week:'هفتگی',seconds:'کل زمان'};
+    function memberPeriod(){
+        const key=Storage.get('study_room_member_style',{})?.period;
+        return Object.hasOwn(periods,key)?key:'today';
+    }
+    const periodTime=(p,key)=>p.seconds===null?null:(p[key]??0);
     function renderArena(){
         if(!root || !$('.ra-panel'))return;
         const r=snapshot?.room;
@@ -156,7 +162,8 @@ const StudyRooms = (() => {
                 <span class="ra-enter">${h.members>=h.capacity?'ظرفیت تکمیل':'ورود به اتاق ←'}</span></button>`).join('')}</div>${matches.length?'':rooms?'اتاقی پیدا نشد.':'در حال دریافت اتاق‌ها…'}`);
             return;
         }
-        const people=snapshot.people,online=people.filter(p=>p.online!==false);
+        const period=memberPeriod();
+        const people=snapshot.people.map(p=>({...p,seconds:periodTime(p,period)})),online=people.filter(p=>p.online!==false);
         const ranked=[...people].sort((a,b)=>(b.seconds??-1)-(a.seconds??-1));
         const onBoard=arenaTab==='rank';
         const first=!$('.ra-deck')||$('.ra-deck').dataset.room!==r.id;
@@ -211,7 +218,8 @@ const StudyRooms = (() => {
         const changed=deck.dataset.page!==arenaTab;
         deck.dataset.page=arenaTab;
         for(const tab of ['seats','rank'])$('.ra-pages [data-sr="'+tab+'"]').setAttribute('aria-pressed',String(tab===arenaTab));
-        $('.ra-rank-note').hidden=!onBoard;
+        $('.ra-rank-note').hidden=false;
+        $('.ra-rank-note').textContent=(onBoard?'رتبه‌بندی':'زمان مطالعه در این اتاق')+' · '+({today:'امروز',week:'این هفته',seconds:'کل زمان'})[period];
         $('[data-sr="online-only"]').hidden=onBoard;
         $('[data-sr="online-only"]').setAttribute('aria-pressed',String(onlineOnly));
         const grid=$('.ra-people');
@@ -466,7 +474,7 @@ const StudyRooms = (() => {
         setHtml('.sr-member-list', snapshot.people.map(person => {
             const name = esc(person.name);
             return `<article class="sr-person">${avatar(person)}
-                <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${hours(person.seconds)}</small>${presence(person)}${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
+                <div class="sr-person-details"><strong dir="auto">${name}${person.self ? ' (تو)' : ''}</strong><small title="زمان مطالعه در این اتاق">${hours(periodTime(person,memberPeriod()))}</small>${presence(person)}${person.reaction ? `<span class="sr-reaction">${reactions[person.reaction]}</span>` : ''}</div>
                 ${person.self || (person.online===false&&!snapshot.canManageRoster) ? '' : `<button type="button" data-sr="person" data-id="${esc(person.id)}" class="sr-person-more" aria-label="گزینه‌های ${name}">${ico('more')}</button>`}</article>`;
         }).join('') || '<p class="sr-empty">هنوز کسی در اتاق نیست.</p>');
         displayClock();
@@ -652,6 +660,9 @@ const StudyRooms = (() => {
         const s=readMemberStyle();
         show('ظاهر نمای اعضا', `<form data-form="member-style" class="ra-editor">
             <div class="ra-preview"><small>پیش‌نمایش بنر</small><strong dir="ltr">۴۰:۰۰</strong></div>
+            <fieldset class="ra-period"><legend>زمان مطالعهٔ اعضا در این اتاق</legend>
+                ${Object.entries(periods).map(([key,title])=>`<label><input type="radio" name="period" value="${key}" ${memberPeriod()===key?'checked':''}><span>${title}</span></label>`).join('')}
+            </fieldset>
             <b>تصویر بنر</b>
             <div class="ra-gallery">
               ${Object.entries(scenes).map(([id,title])=>`<button type="button" data-choice="${id}" style="background-image:url('images/study-rooms/${id}.webp')"><span>${title}</span></button>`).join('')}
@@ -699,7 +710,7 @@ const StudyRooms = (() => {
             else if(b.hasAttribute('data-remove')){s.photo='';if(s.mode==='photo')s.mode='color';}
             else if(b.hasAttribute('data-reset')){
                 Object.assign(s,{color:'#403860',mode:'color',shade:35,position:55});
-                field('[name=pattern]').checked=false;
+                field('[name=pattern]').checked=false;field('[value=today]').checked=true;
             }else return;
             alert.hidden=true;
             preview();
@@ -861,9 +872,9 @@ const StudyRooms = (() => {
         try {
             switch (form.dataset.form) {
                 case 'member-style':
-                    await Storage.saveConfirmed(memberStyleKey,{...form.bannerDraft,pattern:t.has('pattern')});
+                    await Storage.saveConfirmed(memberStyleKey,{...form.bannerDraft,period:get('period'),pattern:t.has('pattern')});
                     if(account!==user()||!active)return;
-                    applyMemberStyle();
+                    applyMemberStyle();paint();
                     break;
                 case 'prefs': {
                     const next={...prefs,theme:get('theme')||'room',tick:t.has('tick'),chime:t.has('chime'),contrast:t.has('contrast'),minimal:t.has('minimal'),focus:num('focus'),rest:num('rest'),volume:num('volume')};

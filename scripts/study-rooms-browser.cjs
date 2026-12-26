@@ -69,12 +69,14 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         const styleForm=b.page.locator('[data-form="member-style"]');
         assert.equal(await deck.evaluate(el=>el.matches('.has-banner,.has-pattern')),false);
         await press(b.page,'member-settings');
-        assert.equal(await styleForm.locator(':checked').count(),0);
+        assert.equal(await styleForm.locator('input[type=checkbox]:checked').count(),0);
         const saveStyle=async()=>{
             await styleForm.locator('[type=submit]').click();
             await styleForm.waitFor({state:'hidden'});
         };
         const choice=id=>styleForm.locator('[data-choice="'+id+'"]');
+        assert(await styleForm.locator('[value=today]').isChecked());
+        await styleForm.locator('[value=week]').check();
         await choice('dusk').click();
         await styleForm.locator('[name=pattern]').check();
         await saveStyle();
@@ -87,6 +89,8 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         assert.equal(await wallpaper('light'),'rgb(36, 32, 56)');
         await press(b.page,'member-settings');
         assert.equal(await choice('dusk').getAttribute('aria-pressed'),'true');
+        assert(await styleForm.locator('[value=week]').isChecked());
+        await styleForm.locator('[value=seconds]').check();
         await choice('twilight').click();
         if(process.env.RAVAND_ARENA_PREVIEW){
             await b.page.waitForTimeout(300);
@@ -96,6 +100,7 @@ const press = (page,id) => page.locator(`#view-study-rooms button[data-sr="${id}
         const scene=deck.locator('.ra-scene');
         assert.match(await scene.evaluate(el=>el.style.backgroundImage),/twilight.webp/);
         await press(b.page,'member-settings');
+        assert(await styleForm.locator('[value=seconds]').isChecked());
         const upload=styleForm.locator('[type=file]');
         await upload.setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('bad')});
         await styleForm.locator('[role=alert]').waitFor();

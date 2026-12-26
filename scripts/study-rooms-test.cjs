@@ -40,7 +40,7 @@ async function db(path, options = {}) {
     }).slice(Number(p.get('offset')||0)).slice(0,Number(p.get('limit')||1000));
     if(p.get('select')?.includes('visibility:value->rosterFlags')){
         const id=p.get('select').split('rosterFlags->')[1].split(',')[0];
-        return matches.map(({username,value})=>({username,hidden:value.hidden,visibility:value.rosterFlags?.[id],ms:value.totals?.[id]}));
+        return matches.map(({username,value})=>({username,hidden:value.hidden,visibility:value.rosterFlags?.[id],daily:value.roomDays?.[id],ms:value.totals?.[id]}));
     }
     if (options.method==='PATCH') {
         for (const row of matches) Object.assign(row,JSON.parse(options.body));
@@ -89,6 +89,8 @@ if (require.main === module) test('authenticated rooms: private links, shared ti
     clock+=10000;
     const solo=await good('bob','mode',{id,mode:'solo'});
     assert.equal(solo.people.find(p=>p.self).seconds,10);
+    assert.equal(solo.people.find(p=>p.self).today,10);
+    assert.equal(solo.people.find(p=>p.self).week,10);
     await good('bob','soloStart',{id,focus:10,rest:2});
     clock+=5000;
     assert.equal((await good('bob','soloPause',{id})).people.find(p=>p.self).phase,'paused');
@@ -326,4 +328,12 @@ if(require.main===module)test('40/10 recurring group and solo timers count only 
     now+=5*60000;
     assert.equal(me(await pulse('bob')).seconds,100*60);
     assert.equal((await pulse('alice')).room.phase,'idle');
+});
+
+if(require.main===module)test('room totals split at Tehran midnight and Saturday',()=>{
+ const {roomTimes}=require('../lib/study-rooms');
+ const days={'2026-12-18':10000,'2026-12-19':20000,'2026-12-20':30000};
+ const now=Date.parse('2026-12-19T20:30:01Z');
+ assert.deepEqual(roomTimes(60000,days,now,false),{seconds:60,week:50,today:30});
+ assert.deepEqual(roomTimes(60000,days,now,true),{seconds:null,week:null,today:null});
 });

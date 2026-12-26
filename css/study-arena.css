@@ -272,3 +272,11 @@ html[data-theme=light] .ra-editor :is(input[type=range],input[type=checkbox]){ac
 html[data-theme=light] .ra-editor footer .primary{color:white;background:#6645bc}
 html[data-theme=light] .ra-editor .ra-stationery{filter:invert(1);background-color:#1b1f06}
 .ra-editor .ra-gallery [data-choice=photo].ra-empty-photo::before{content:'+';position:absolute;inset:2px 0 auto;font-size:22px}
+
+.sr-dialog .ra-editor .ra-period{display:flex;padding:5px;border:0;border-radius:15px;background:#8882b31c}
+.ra-editor .ra-period legend{color:inherit}
+.ra-editor .ra-period label{flex:1;position:relative;cursor:pointer;text-align:center}
+.ra-period input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.ra-period span{border-radius:11px;padding:10px 0;transition:background .2s}
+.ra-period input:checked+span{background:#7150cb;color:white}
+.ra-period input:focus-visible+span{outline:2px solid currentColor}
