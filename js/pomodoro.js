@@ -50,7 +50,7 @@ const Pomodoro = (function () {
         catch (error) { Utils.showToast(error.message || 'ذخیره تنظیمات انجام نشد.', 'error'); return; }
         resetTimer(); loadSettings(); timeLeft = totalDuration; updateDisplay();
         Utils?.closeModal('modal-pomodoro-settings');
-        Utils?.showToast('زمان‌های تایمر در دیتابیس ذخیره شد.', 'success');
+        Utils?.showToast('زمان‌های تمرکز و استراحت به‌روز شدند.', 'success');
     }
 
     function openSettings() {

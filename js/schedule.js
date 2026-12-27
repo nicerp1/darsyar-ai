@@ -126,7 +126,7 @@ const Schedule = (function () {
                 const task = { id: tasks[editTask]?.id || `task-${Date.now()}`, ...values, status: document.getElementById('input-slot-status')?.value || 'pending' };
                 if (editTask < 0) tasks.push(task); else tasks[editTask] = { ...tasks[editTask], ...task }; await Storage.saveConfirmed('schedule', schedule);
             }
-            renderDays(); Utils.closeModal('modal-edit-schedule-slot'); Utils.showToast('تسک در دیتابیس ذخیره شد.', 'success');
+            renderDays(); Utils.closeModal('modal-edit-schedule-slot'); Utils.showToast('برنامه‌ات به‌روز شد.', 'success');
         } catch (error) { Utils.showToast(error.message, 'error'); }
     }
     function launchPomoForTask(dayIndex, taskIndex) { const task = current()[dayIndex]?.tasks?.[taskIndex]; if (!task || adminTarget) return; StudyChoice.open(task); }

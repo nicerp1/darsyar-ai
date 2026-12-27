@@ -148,40 +148,29 @@ const Utils = (function () {
     }
 
     // Toast notifications
-    function showToast(message, type = 'info', duration = 3500) {
-        let container = document.getElementById('toast-container');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'toast-container';
-            container.className = 'toast-container';
-            document.body.appendChild(container);
-        }
-
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type} animate-slide-in`;
-
-        let icon = 'info';
-        if (type === 'success') icon = 'check_circle';
-        else if (type === 'error') icon = 'error';
-        else if (type === 'warning') icon = 'warning';
-
-        toast.innerHTML = `
-            <span class="material-symbols-outlined toast-icon">${icon}</span>
-            <div class="toast-content">${message}</div>
-            <button class="toast-close" onclick="this.parentElement.remove()">
-                <span class="material-symbols-outlined">close</span>
-            </button>
-        `;
-
-        container.appendChild(toast);
-        playSound(type === 'error' ? 'beep' : 'click');
-
-        setTimeout(() => {
-            toast.classList.add('fade-out');
-            setTimeout(() => {
-                if (toast.parentElement) toast.remove();
-            }, 300);
-        }, duration);
+    function showToast(message, type = 'info', duration = 5000) {
+        let container=document.getElementById('toast-container');
+        if(!container){container=document.createElement('div');container.id='toast-container';container.className='toast-container';document.body.appendChild(container);}
+        const kinds={success:['انجام شد','✓'],error:['نیاز به بررسی','!'],warning:['توجه کن','!'],info:['از روند','✦']};
+        const [title,icon]=kinds[type]||kinds.info;
+        const toast=document.createElement('div');
+        toast.className='toast rv-notice toast-'+(kinds[type]?type:'info');
+        toast.setAttribute('role',type==='error'?'alert':'status');
+        toast.innerHTML='<span class="toast-icon" aria-hidden="true"></span><div class="toast-content"><header><strong></strong><small>همین الان</small></header><p></p></div><button class="toast-close" type="button" aria-label="بستن اعلان">×</button>';
+        toast.querySelector('.toast-icon').textContent=icon;
+        toast.querySelector('strong').textContent=title;
+        toast.querySelector('p').textContent=String(message??'');
+        let timer,remaining=Math.max(5000,Number(duration)||5000),started,closing=false;
+        const dismiss=()=>{if(closing)return;closing=true;clearTimeout(timer);toast.classList.add('rv-leaving');setTimeout(()=>toast.remove(),220);};
+        const pause=()=>{clearTimeout(timer);remaining=Math.max(0,remaining-(Date.now()-started));};
+        const resume=()=>{clearTimeout(timer);started=Date.now();timer=setTimeout(dismiss,remaining);};
+        toast.querySelector('button').onclick=dismiss;
+        toast.onmouseenter=pause;toast.onmouseleave=()=>{if(!toast.contains(document.activeElement))resume();};
+        toast.onfocusin=pause;toast.onfocusout=()=>{if(!toast.matches(':hover'))resume();};
+        container.prepend(toast);
+        while(container.children.length>4)container.lastElementChild.remove();
+        resume();
+        playSound(type==='error'?'beep':'click');
     }
 
     // Markdown & KaTeX Parser

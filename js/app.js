@@ -46,7 +46,7 @@ const App = (function () {
             await Storage.init();
         } catch (error) {
             console.error(error);
-            if (typeof Utils !== 'undefined') Utils.showToast('اتصال به دیتابیس برقرار نشد.', 'error');
+            if (typeof Utils !== 'undefined') Utils.showToast('اطلاعاتت بارگذاری نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.', 'error');
         }
 
         // Apply Saved Theme

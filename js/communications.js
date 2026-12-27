@@ -191,7 +191,7 @@ const Communications = (function () {
         const input = document.getElementById('quick-note-input'), text = input?.value.trim(); if (!text) return;
         const notes = Array.isArray(Storage.get('quick_notes', [])) ? Storage.get('quick_notes', []) : [];
         notes.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, text: text.slice(0, 500), createdAt: new Date().toISOString() });
-        Storage.set('quick_notes', notes); input.value = ''; renderNotes(); Utils.showToast('یادداشت در دیتابیس ذخیره شد.', 'success');
+        Storage.set('quick_notes', notes); input.value = ''; renderNotes(); Utils.showToast('یادداشتت ذخیره شد.', 'success');
     }
 
     function removeNote(id) {
