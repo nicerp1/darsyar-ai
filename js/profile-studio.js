@@ -1,15 +1,13 @@
 /** Web profile editor. Images and preferences live in the authenticated database. */
 const ProfileStudio = (() => {
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const colors = ['#c8baff','#b8e5d0','#ffc7b0','#b5d9fa','#f4d788','#ddbce8'];
-    const names = ['خیال‌پرداز','کاوشگر','آفتاب','آرام','پرانرژی','خلاق'];
+    const names = ['خیال‌پرداز','کاوشگر','آفتاب','پسرک روند','پرانرژی','خلاق'];
     let selected = 'avatar:1', busy = false, generation = 0;
     function avatarHTML(value) {
         const match = /^avatar:([1-6])$/.exec(String(value));
         if (match) {
             const n = Number(match[1]) - 1;
-            const hair = ['M26 48Q16 9 49 16Q86 8 76 48L66 30Q43 42 32 29Z','M26 43Q17 16 46 14Q77 10 77 44L62 28L30 39Z','M24 67V36Q23 11 49 12Q78 12 78 38V68L65 65V36H36V65Z','M24 45L26 26L36 28L42 14L53 24L70 19L77 45L61 32L29 42Z','M24 65V38Q24 13 51 15Q81 17 77 43L68 31L32 36V65Z','M24 43Q14 25 30 21Q31 6 47 14Q65 3 70 22Q89 26 75 44L64 33L32 36Z'][n];
-            return `<svg viewBox="0 0 100 100" role="img" aria-label="آواتار ${names[n]}" class="ps-avatar-art"><rect width="100" height="100" rx="26" fill="${colors[n]}"/><circle cx="83" cy="19" r="7" fill="#fff" opacity=".5"/><path d="M12 100Q12 70 49 71Q87 70 88 100" fill="#34384f"/><path d="M43 65h15v18Q51 91 43 82" fill="#d99572"/><ellipse cx="51" cy="47" rx="24" ry="29" fill="#efb28c"/><path d="${hair}" fill="#343042"/><path d="M40 48v3m21-3v3" stroke="#343042" stroke-width="3" stroke-linecap="round"/><path d="M46 61q6 5 12-1" fill="none" stroke="#9c523f" stroke-width="2" stroke-linecap="round"/>${n % 2 ? '<g fill="none" stroke="#343042" stroke-width="2"><rect x="32" y="43" width="15" height="12" rx="4"/><rect x="55" y="43" width="15" height="12" rx="4"/><path d="M47 47h8"/></g>' : ''}<path d="m30 84 10 16m32-16-10 16" stroke="${colors[n]}" stroke-width="3"/></svg>`;
+            return `<img class="ps-avatar-art" src="/images/avatars/clay-${match[1]}.webp" alt="آواتار ${names[n]}" width="100" height="100">`;
         }
         if (typeof value === 'string' && value.length <= 200000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(value)) return `<img class="ps-avatar-art" src="${value}" alt="تصویر پروفایل" width="100" height="100">`;
         return `<span class="ps-legacy-avatar">${esc(String(value || '👩‍🎓').slice(0, 16))}</span>`;
