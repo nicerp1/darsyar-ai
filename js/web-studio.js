@@ -3,7 +3,7 @@ const WebStudio = (() => {
     const enabled = () => !document.documentElement.classList.contains('capacitor-app');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const pd = value => Utils.toPersianDigits(value);
-    const localDate = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const localDate = (date = new Date()) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(date);
     const paths = {
         expand_more:'<path d="m6 9 6 6 6-6"/>',
         bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',

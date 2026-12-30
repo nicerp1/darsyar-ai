@@ -16,6 +16,99 @@ const Pomodoro = (function () {
     let visibilityListenerReady = false;
     const NOTIFICATION_ID = 25025;
 
+    let owner=null,session=null,chain=Promise.resolve(),offset=0;
+    function clearClock(){
+        clearInterval(timerInterval);
+        clearInterval(autoSaveInterval);
+        timerState='idle';
+        timerInterval=null;
+        timerEndsAt=null;
+        secondsStudiedThisSession=0;
+    }
+    function sync(event){
+        const account=owner;
+        if(!account)return Promise.resolve();
+        const key='ravand:stop:'+account;
+        if(event?.type==='pause')try{localStorage.setItem(key,JSON.stringify(event))}catch{}
+        chain=chain.catch(()=>{}).then(async()=>{
+            if(account!==owner)return;
+            const response=await fetch('/api/study-progress',{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({source:'clock',event,expectedUser:account}),keepalive:true,
+                signal:globalThis.AbortSignal?.timeout?.(15000)});
+            const result=await response.json();
+            if(account!==owner||Storage.getCurrentUser()?.username!==account)return;
+            if(response.status===409||response.ok){
+                try{if(event?.type==='pause'&&JSON.parse(localStorage.getItem(key))?.id===event.id)localStorage.removeItem(key)}catch{}
+            }
+            if(!response.ok){
+                if(response.status===409&&event){
+                    clearClock();
+                    session=null;
+                    sync();
+                }
+                throw Error(result.error||'ذخیره زمان انجام نشد.');
+            }
+            offset=result.now-Date.now();
+            Storage.applyServerData(result.data);
+            const p=result.data.personal_timer;
+            if(!event||event.id===session){
+                if(!event&&timerState==='paused'&&p?.running&&p.id===session)return;
+                session=p?.id||null;
+                if(p?.running&&event?.type!=='pause'&&(!event||timerState!=='paused')){
+                    currentTaskName=p.subject;
+                    currentTaskId=p.taskId;
+                    currentMode=p.mode;
+                    timerEndsAt=p.until-offset;
+                    timeLeft=Math.max(0,Math.ceil((p.until-result.now)/1000));
+                    timerState='running';
+                    totalDuration=currentMode==='work'?p.work:p.rest;
+                    if(!timerInterval||!event)arm();
+                    syncTaskDisplay();
+                }else if(event?.type!=='pause'&&timerState==='running')clearClock();
+                if(p?.expired&&event)Utils.showToast('ارتباط طولانی قطع بود. زمان باقی‌مانده را در گزارش دستی ثبت کن.','info');
+                updateControlButtons();
+                updateDisplay();
+            }
+            if(document.querySelector('#view-dashboard.active')) Dashboard.init();
+            if(document.querySelector('#view-stats.active')) Stats.init();
+        }).catch(error=>{
+            if(account===owner&&event?.type==='start'&&event.id===session){
+                clearClock();
+                updateControlButtons();
+                if(error.name!=='Error')Utils.showToast('شروع جلسه تأیید نشد. پس از اتصال، وضعیت تایمر را بررسی کن.','error');
+                sync();
+            }
+            if(account===owner)Utils.showToast(error.name==='Error'?error.message:'ارتباط با تایمر برقرار نشد. اتصال را بررسی کن.','error');
+        });
+        return chain;
+    }
+    function arm(){
+        clearInterval(timerInterval);
+        clearInterval(autoSaveInterval);
+        timerInterval=setInterval(reconcileTimer,1000);
+        autoSaveInterval=setInterval(()=>sync({type:'tick',id:session}),30000);
+    }
+    function restore(){
+        const user=Storage.getCurrentUser()?.username||null;
+        if(user!==owner){
+            clearClock();
+            timerInterval=null;
+            owner=user;
+            session=null;
+            currentTaskName='مطالعه و تمرکز آزاد';
+            currentTaskId=null;
+            currentMode='work';
+        }
+        if(!owner)return;
+        let pending;
+        try{pending=JSON.parse(localStorage.getItem('ravand:stop:'+owner))}catch{}
+        if(pending)sync(pending);
+        const p=Storage.get('personal_timer');
+        session=p?.id||null;
+        if(p?.running&&!pending){clearClock();sync({type:'tick',id:p.id});}
+        else if(pending)sync();
+    }
+    if(typeof window.addEventListener==='function')window.addEventListener('online',restore);
     function init() {
         window.WebStudio?.preparePomodoro();
         loadSettings();
@@ -100,10 +193,10 @@ const Pomodoro = (function () {
         while (now >= timerEndsAt) {
             if (currentMode === 'work') {
                 secondsStudiedThisSession += timeLeft;
-                if(secondsStudiedThisSession>0)saveProgressToHistory(secondsStudiedThisSession,timerEndsAt);
+                if(owner)sync({type:'tick',id:session});else if(secondsStudiedThisSession>0)saveProgressToHistory(secondsStudiedThisSession,timerEndsAt);
                 secondsStudiedThisSession=0;
                 Storage.addXP(25);
-                incrementSessionsToday(timerEndsAt);
+                if(!owner)incrementSessionsToday(timerEndsAt);
             }
             currentMode=currentMode==='work'?'shortBreak':'work';
             loadSettings();
@@ -172,7 +265,11 @@ const Pomodoro = (function () {
 
     function startTimer() {
         if (timerState === 'running') return;
-
+        if(!owner&&Storage.getCurrentUser?.())restore();
+        if(owner&&typeof navigator!=='undefined'&&navigator.onLine===false){
+            Utils.showToast('برای شروع جلسه به اینترنت وصل شو.','error');
+            return;
+        }
         timerState = 'running';
         timerEndsAt = Date.now() + (timeLeft * 1000);
         updateControlButtons();
@@ -182,6 +279,14 @@ const Pomodoro = (function () {
             Utils.playSound('click');
         }
 
+        if(owner){
+            const previous=session,settings=Storage.getSettings();
+            session=crypto.randomUUID();
+            sync({type:'start',previous,id:session,seconds:timeLeft,mode:currentMode,
+                work:(settings.pomodoroWork||40)*60,rest:(settings.pomodoroShortBreak||10)*60,taskId:currentTaskId,subject:currentTaskName});
+            arm();
+            return;
+        }
         timerInterval = setInterval(reconcileTimer, 1000);
 
         // Auto-save every 30 seconds
@@ -196,6 +301,7 @@ const Pomodoro = (function () {
 
     function pauseTimer() {
         if (timerState !== 'running') return;
+        if(owner){sync({type:'pause',id:session,at:Date.now()+offset});secondsStudiedThisSession=0;}
         timerState = 'paused';
         clearInterval(timerInterval);
         clearInterval(autoSaveInterval);
@@ -226,7 +332,7 @@ const Pomodoro = (function () {
         const minutes = seconds / 60;
         const hoursToAdd = minutes / 60;
 
-        const now = new Date(at), today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), history = Storage.get('study_history', []);
+        const now = new Date(at), today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(now), history = Storage.get('study_history', []);
         let todayItem = history.find(item => item.date === today);
         if (!todayItem) { todayItem = { date: today, hours: 0, sessions: 0 }; history.push(todayItem); }
         // Preserve whole seconds across frequent saves instead of rounding hours each time.
@@ -244,7 +350,7 @@ const Pomodoro = (function () {
     }
 
     function incrementSessionsToday(at=Date.now()) {
-        const now = new Date(at), date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), history = Storage.get('study_history', []);
+        const now = new Date(at), date = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(now), history = Storage.get('study_history', []);
         let today = history.find(item => item.date === date);
         if (!today) { today = { date, hours: 0, sessions: 0 }; history.push(today); }
         today.sessions = (today.sessions || 0) + 1;
@@ -469,10 +575,10 @@ const Pomodoro = (function () {
 
     function renderStats() {
         const history = Storage.get('study_history', []);
-        const now = new Date(), todayKey = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10), cutoff = new Date(now); cutoff.setDate(cutoff.getDate()-6); const weekKey = new Date(cutoff.getTime() - cutoff.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+        const now = new Date(), todayKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(now), cutoff = new Date(now); cutoff.setDate(cutoff.getDate()-6); const weekKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(cutoff);
         const todayLog = history.find(item => item.date === todayKey) || { sessions: 0, hours: 0 };
         const weekHours = history.filter(item => item.date >= weekKey && item.date <= todayKey).reduce((acc, h) => acc + Number(h.hours || 0), 0);
-        const active = new Set(history.filter(item => Number(item.hours || 0) > 0).map(item => item.date)); let cursor = new Date(now), streak = 0; if (!active.has(todayKey)) cursor.setDate(cursor.getDate()-1); while (active.has(new Date(cursor.getTime()-cursor.getTimezoneOffset()*60000).toISOString().slice(0,10))) { streak++; cursor.setDate(cursor.getDate()-1); }
+        const active = new Set(history.filter(item => Number(item.hours || 0) > 0).map(item => item.date)); let cursor = new Date(now), streak = 0; if (!active.has(todayKey)) cursor.setDate(cursor.getDate()-1); while (active.has(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(cursor))) { streak++; cursor.setDate(cursor.getDate()-1); }
 
         const sTodayEl = document.getElementById('pomo-stat-today-sessions');
         const sWeekEl = document.getElementById('pomo-stat-week-hours');
@@ -487,6 +593,7 @@ const Pomodoro = (function () {
         init,
         switchMode,
         startTimer,
+        restore,refresh:()=>sync(),
         finishTaskSession(id) {
             if (id && currentTaskId === id && currentMode === 'work' && timerState === 'running') {
                 reconcileTimer();

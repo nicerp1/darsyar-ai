@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
         const rows = await db(`app_data?username=eq.${encodeURIComponent(username)}&key=not.like.im_*&select=key,value`);
         const data = Object.fromEntries((rows || []).filter(row => !/^(notice_|read_|news_|im_)/.test(row.key) && !['chat_reports','admin_note'].includes(row.key)).map(row => [row.key, row.value]));
         const rooms = require('../lib/study-rooms');
-        data.room_study_history = rooms.history(await rooms.settleMember(username));
+        Object.assign(data,require('../lib/study-ledger').project(data,await rooms.settleMember(username)));
         const user = await decorateUser(profile);
         if (user.accountType === 'student') user.advisor = await findStudentAdvisor(user.username);
         const users = ['admin', 'advisor'].includes(user.accountType) ? await listManagedStudents(profile) : undefined;

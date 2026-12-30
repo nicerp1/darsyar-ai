@@ -172,8 +172,11 @@
         }
         const fresh = [];
         list.innerHTML = day.tasks.map((t, i) => {
-            const seconds = t.status === 'completed' && recorded.get(t.id);
-            const actual = seconds > 0 ? 'تمرکز ' + pd(Math.floor(seconds / 60)) + ' د' + (seconds % 60 ? ' و ' + pd(seconds % 60) + ' ث' : '') : '';
+            const seconds=manager||!t.id?0:Math.round(
+                Storage.get('focus_records',[]).reduce((n,r)=>n+(r.taskId===t.id?Number(r.seconds)||0:0),0)+
+                Storage.get('manual_reports',[]).reduce((n,r)=>n+(r.taskId===t.id&&r.status!=='missed'?Number(r.minutes)*60||0:0),0)
+            )||Math.round(recorded.get(t.id)||0);
+            const actual=seconds>0?'مطالعه '+pd(Math.floor(seconds/60))+' د · '+pd(Math.min(100,Math.round(seconds*100/(Math.max(1,t.durationMinutes)*60))))+'٪':'';
             const st = STATUS[t.status] || STATUS.pending, key = `${sel}:${t.id}`;
             if (t.status === 'completed' && seen.has(key) && seen.get(key) !== 'completed') fresh.push(i);
             return `<article class="scm-task is-${t.status}" data-d="${sel}" data-t="${i}" style="--c:${esc(t.color)};--i:${i}">

@@ -11,9 +11,9 @@
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
     const DAY_S = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'], DAY_L = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
     const PALETTE = ['var(--m-accent)', '#2fb386', '#f0a63a', '#e5607a', '#4aa3df', '#9b8cf0', '#8a93a6'];
-    const isoOf = d => { const o = d.getTimezoneOffset(); return new Date(d.getTime() - o * 60000).toISOString().slice(0, 10); };
-    const dayAt = off => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; };
-    const wd = d => (d.getDay() + 1) % 7;                                   // Saturday = 0
+    const isoOf = (date=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(date);
+    const dayAt = off => new Date(Date.parse(isoOf()+'T12:00:00+03:30')+off*86400000);
+    const wd = d => (new Date(isoOf(d)+'T12:00:00Z').getUTCDay()+1)%7;                                   // Saturday = 0
     const fa = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' });
     const faD = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric' });
     const num = (h, d = 1) => pd(Number(h).toFixed(d)).replace(/[./]/g, '٫');
@@ -66,7 +66,7 @@
         let rows, unit = 'day', span;
         if (range) rows = Array.from({ length: range }, (_, i) => { const d = dayAt(i - range + 1); return { d, h: hoursOn(d) }; });
         else {
-            const firstDate = src.history.length ? new Date(src.history[0].date + 'T12:00:00') : dayAt(0);
+            const firstDate = src.history.length ? new Date(src.history[0].date + 'T12:00:00+03:30') : dayAt(0);
             span = Math.max(1, Math.round((dayAt(0) - firstDate) / 864e5) + 1);
             if (span <= 45) rows = Array.from({ length: span }, (_, i) => { const d = dayAt(i - span + 1); return { d, h: hoursOn(d) }; });
             else {
@@ -86,7 +86,7 @@
         (src.focus || []).filter(r => isoOf(new Date(r.endedAt)) >= startIso).forEach(r => add(r.subject, Number(r.seconds) / 3600));
         const subjects = [...subj.entries()].sort((a, b) => b[1] - a[1]);
         const wdTotals = Array(7).fill(0), wdCount = Array(7).fill(0);
-        src.history.forEach(r => { const k = wd(new Date(r.date + 'T12:00:00')); wdTotals[k] += r.hours; wdCount[k]++; });
+        src.history.forEach(r => { const k = wd(new Date(r.date + 'T12:00:00+03:30')); wdTotals[k] += r.hours; wdCount[k]++; });
         const bestWd = wdTotals.reduce((m, v, i) => (v / (wdCount[i] || 1) > (wdTotals[m] / (wdCount[m] || 1)) ? i : m), 0);
         const goal = Number(window.Storage?.getSettings?.().dailyGoalHours) || 0;
         return { goal, src, byDate, rows, unit, total, days, prev, best, subjects, todayH, weekH, totalH, streak: src.streak, bestWd, hasWd: wdCount[bestWd] > 0, activeDays: rows.filter(r => r.h > 0).length };
@@ -102,6 +102,38 @@
         root.querySelectorAll('.stx-seg [data-range]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.range) === range)));
         $('.stx-seg').dataset.i = String([7, 30, 0].indexOf(range));
 
+        let panel=root.querySelector('.study-log');
+        if(!panel){
+            panel=document.createElement('details');
+            panel.className='study-log';
+            root.append(panel);
+        }
+        const from=range?isoOf(dayAt(1-range)):'';
+        const clock=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tehran'});
+        const entries=[...m.src.focus.map(r=>({...r,date:r.date||isoOf(new Date(r.endedAt)),label:r.source&&r.source!=='personal'?'اتاق مطالعه':'تایمر فردی'})),
+            ...m.src.reports.filter(r=>r.status!=='missed').map(r=>({...r,label:'گزارش دستی',seconds:r.minutes*60}))]
+            .filter(r=>r.date>=from).sort((a,b)=>b.date.localeCompare(a.date)||String(b.endedAt||b.createdAt).localeCompare(String(a.endedAt||a.createdAt)));
+        panel.innerHTML='<summary>تاریخچهٔ مطالعه · '+pd(entries.length)+' ثبت دارای جزئیات</summary>';
+        const list=document.createElement('ol');
+        panel.append(list);
+        let cursor=0;
+        const more=document.createElement('button');
+        more.type='button';
+        more.textContent='نمایش بیشتر';
+        function page(){
+            for(const r of entries.slice(cursor,cursor+30)){
+                const li=document.createElement('li');
+                if(!Number.isFinite(Date.parse(r.date)))continue;
+                const time=r.startedAt?clock.format(new Date(r.startedAt)):(r.start||'');
+                li.textContent=[fa.format(new Date(r.date+'T12:00:00+03:30')),time,r.subject,r.label,StudyWorkspace.duration(r.seconds)].filter(Boolean).join(' · ');
+                list.append(li);
+            }
+            cursor+=30;
+            more.hidden=cursor>=entries.length;
+        }
+        more.onclick=page;
+        panel.append(more);
+        page();
         // hero
         let delta = '';
         if (m.prev != null && m.prev > 0) {

@@ -28,7 +28,7 @@ const Dashboard = (function () {
     }
 
     function localDate() {
-        const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        const now = new Date(); return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(now);
     }
 
     function renderWebDashboard() {
@@ -38,7 +38,7 @@ const Dashboard = (function () {
         let shell = view.querySelector('.web-dashboard-shell');
         if (!shell) { shell = document.createElement('div'); shell.className = 'web-dashboard-shell'; view.prepend(shell); }
         view.classList.add('web-dashboard-ready');
-        const history = Storage.get('study_history', []) || [], reports = Storage.get('manual_reports', []) || [], schedule = Storage.get('schedule', []) || [];
+        const history = Stats.getData().history || [], reports = Storage.get('manual_reports', []) || [], schedule = Storage.get('schedule', []) || [];
         const now = new Date(), today = localDate(), start = new Date(now); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6);
         const todayHours = history.find(item => item.date === today)?.hours || 0;
         const weekHours = history.reduce((sum, item) => new Date(`${item.date}T00:00:00`) >= start ? sum + Number(item.hours || 0) : sum, 0);
@@ -96,11 +96,11 @@ const Dashboard = (function () {
     }
 
     function renderKPIs() {
-        const history = Storage.get('study_history', []);
+        const history = Stats.getData().history;
         const examResults = Storage.get('exam_results', []);
 
         // Today's study hours
-        const now = new Date(), today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+        const now = new Date(), today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(now);
         const todayLog = history.find(item => item.date === today) || { hours: 0 };
         const todayHours = todayLog.hours || 0;
 
@@ -140,8 +140,8 @@ const Dashboard = (function () {
     function renderDailyGoal() {
         const settings = Storage.getSettings();
         const targetHours = settings.dailyGoalHours || 4;
-        const history = Storage.get('study_history', []);
-        const now = new Date(), today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+        const history = Stats.getData().history;
+        const now = new Date(), today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(now);
         const todayHours = history.find(item => item.date === today)?.hours || 0;
 
         const percent = Math.min(100, Math.round((todayHours / targetHours) * 100));
@@ -215,7 +215,7 @@ const Dashboard = (function () {
         const canvas = document.getElementById('chart-dashboard-trend');
         if (!canvas || typeof Chart === 'undefined') return;
 
-        const history = Storage.get('study_history', []);
+        const history = Stats.getData().history;
         const labels = history.map(h => typeof Utils !== 'undefined' ? Utils.toPersianDigits(h.date.substring(5)) : h.date);
         const data = history.map(h => h.hours);
 

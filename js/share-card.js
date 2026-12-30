@@ -12,12 +12,12 @@
     };
     let overlay, canvas, palette = 'violet', data, lastFocus;
     const hooks = {};
-    const isoOf = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const isoOf = d => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(d);
     const dayAt = offset => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset); return d; };
 
     function historyFromStorage() {
         const by = new Map();
-        (Storage.get('study_history', []) || []).forEach(r => r?.date && by.set(r.date, (by.get(r.date) || 0) + (Number(r.hours) || 0)));
+        [...(Storage.get('study_history', []) || []),...(Storage.get('room_study_history',[])||[])].forEach(r => r?.date && by.set(r.date, (by.get(r.date) || 0) + (Number(r.hours) || 0)));
         (Storage.get('manual_reports', []) || []).filter(r => r?.date && r.status !== 'missed').forEach(r => by.set(r.date, (by.get(r.date) || 0) + (Number(r.minutes) || 0) / 60));
         const history = [...by].map(([date, hours]) => ({ date, hours })).sort((a, b) => a.date.localeCompare(b.date));
         let streak = 0, offset = by.get(isoOf(dayAt(0))) > 0 ? 0 : -1;

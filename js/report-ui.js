@@ -136,6 +136,11 @@
             return;
         }
         const owner = Storage.getCurrentUser()?.username;
+        const matching=Storage.get('focus_records',[]).filter(r=>(r.date||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date(r.endedAt)))===fields.date.value && (task?r.taskId===task.id:r.subject===subject));
+        if(matching.length && fields.status.value!=='missed'){
+            const duration=Math.round(matching.reduce((n,r)=>n+r.seconds,0)/60);
+            if(!confirm('برای این درس در تاریخ انتخابی '+Utils.toPersianDigits(duration)+' دقیقه با تایمر ثبت شده. آیا این مطالعه جداگانه است و به مجموع اضافه شود؟'))return;
+        }
         saving = true;
         const finish = RavandPending.begin(save);
         save.disabled = true;

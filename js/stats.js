@@ -5,7 +5,7 @@
 const Stats = (function () {
     let lineChartInstance = null;
     let barChartInstance = null;
-    const localDate = date => { const value = date || new Date(), offset = value.getTimezoneOffset(); return new Date(value.getTime() - offset * 60000).toISOString().slice(0, 10); };
+    const localDate = (date=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(date);
 
     function realStudyData() {
         const byDate = new Map();

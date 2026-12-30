@@ -4,6 +4,15 @@ module.exports=async(req,res)=>{
         const actor=await getSession(req);if(!actor)return res.status(401).json({error:'ابتدا وارد حساب شوید.'});
         if(req.method!=='POST')return res.status(405).json({error:'درخواست معتبر نیست.'});
         const body=req.body||{},schedule=await getDataValue(actor.username,'schedule',[]);
+        if(body.expectedUser && body.expectedUser!==actor.username)return res.status(409).json({error:'حساب تغییر کرده است.'});
+        const rooms=require('../lib/study-rooms');
+        const project=require('../lib/study-ledger').project;
+        if(body.source==='clock'){
+            const member=body.event ? await rooms.personal(actor.username,body.event) : await rooms.settleMember(actor.username);
+            const [study_history,focus_records]=await Promise.all(['study_history','focus_records'].map(key=>getDataValue(actor.username,key,[])));
+            const data=project({schedule,study_history,focus_records},member);
+            return res.status(200).json({data,now:Date.now()});
+        }
         const day = schedule[Number(body.dayIndex)];
         const dayTasks = Array.isArray(day?.tasks) ? day.tasks.filter(Boolean) : (Array.isArray(day?.slots) ? day.slots.filter(item => item?.subject) : []);
         const task = body.taskId ? dayTasks.find((item, index) => item && (item.id || `task-${Number(body.dayIndex)}-${index}`) === body.taskId) : null;
@@ -17,7 +26,7 @@ module.exports=async(req,res)=>{
         const writes=[];let proof;
         if(body.source==='timer'){
             if(!task)return res.status(400).json({error:'ابتدا تسک را انتخاب کنید.'});
-            const records=await getDataValue(actor.username,'focus_records',[]);
+            const records=project({schedule,focus_records:await getDataValue(actor.username,'focus_records',[])},await rooms.settleMember(actor.username)).focus_records;
             const used=new Set(completions.flatMap(c=>c.recordIds||[]));
             const ids=Array.isArray(body.recordIds)?[...new Set(body.recordIds)].slice(0,1000):[];
             const selected=records.filter(r=>ids.includes(r.id)&&!used.has(r.id)&&r.seconds>0&&(r.taskId===task.id||(!r.taskId&&r.subject===task.subject)));
@@ -38,5 +47,5 @@ module.exports=async(req,res)=>{
         if(completesTask){task.status='completed';completions.push({id:crypto.randomUUID(),taskId:task.id,dayIndex:Number(body.dayIndex),...proof,createdAt:new Date().toISOString()});writes.push({key:'schedule',value:schedule},{key:'task_completions',value:completions});}
         await db('app_data?on_conflict=username,key',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:JSON.stringify(writes.map(row=>({...row,username:actor.username,updated_at:new Date().toISOString()})))});
         return res.status(200).json({ok:true,data:Object.fromEntries(writes.map(r=>[r.key,r.value]))});
-    }catch(error){console.error('study progress failed',error);res.status(500).json({error:'گزارش ذخیره نشد؛ دوباره تلاش کنید.'});}
+    }catch(error){if(error.status===409)return res.status(409).json({error:error.message});console.error('study progress failed',error);res.status(500).json({error:'گزارش ذخیره نشد؛ دوباره تلاش کنید.'});}
 };

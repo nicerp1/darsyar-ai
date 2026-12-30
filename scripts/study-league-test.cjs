@@ -9,13 +9,13 @@ test('Tehran month, only real entries, ties, hidden and missed study', async()=>
         {username:'a',key:'study_history',value:[{date:'2026-12-19',hours:1},{date:'2026-11-21',hours:10}]},
         {username:'a',key:'manual_reports',value:[{date:'2026-12-19',minutes:20},{date:'2026-12-19',minutes:40,status:'missed'}]},
         {username:'a',key:'im_sr_member',value:{days:{'2026-12-19':600000}}},
-        {username:'b',key:'manual_reports',value:[{date:'2026-12-19',minutes:90}]},
+        {username:'b',key:'im_sr_member',value:{log:[{date:'2026-12-19',source:'personal',start:0,end:4200000}]}},
         {username:'hidden',key:'manual_reports',value:[{date:'2026-12-19',minutes:900}]}
     ];
     const list=await studyLeague(db,[{username:'a'},{username:'b'}],now);
     assert.equal(list.length,2);
     const students=list.filter(p=>!p.bot);
-    assert.deepEqual(students.map(p=>p.seasonPoints),[90,90]);
+    assert.deepEqual(students.map(p=>p.seasonPoints),[70,70]);
     assert.equal(students[0].rank,students[1].rank);
     assert.deepEqual(await studyLeague(db,[],now),[]);
 });

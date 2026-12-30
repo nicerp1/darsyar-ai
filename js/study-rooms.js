@@ -524,10 +524,15 @@ const StudyRooms = (() => {
         const epoch = ++token;
         busy = true;
         try {
+            if(['join','create'].includes(action)&&window.Pomodoro?.coachingState().status!=='idle'){
+                if(!confirm('تایمر فردی متوقف و زمان آن ثبت شود تا وارد اتاق شوی؟'))return;
+                Pomodoro.pauseTimer();
+                await Pomodoro.refresh();
+            }
             const result = await request(action, { id:snapshot?.room.id, ...(['join','create'].includes(action)?{taskId:pendingTask}:{}), ...data });
             if (epoch !== token || !active) return;
             if (result.room) accept(result);
-            else if (action === 'leave' || action === 'close') { snapshot = null; openDrawers.clear(); directoryOpen = null; paint(); }
+            else if (action === 'leave' || action === 'close') { void window.Pomodoro?.refresh(); snapshot = null; openDrawers.clear(); directoryOpen = null; paint(); }
             status('');
             if (['join','create','settings','leave','close'].includes(action)) lastList = 0;
             return result;

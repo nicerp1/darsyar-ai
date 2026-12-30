@@ -19,6 +19,7 @@ const StudyFlow=(()=>{
         const finish = RavandPending.begin(trigger);
         try {
             Pomodoro.finishTaskSession(task.id);
+            await Pomodoro.refresh();
             const used = new Set(Storage.get('task_completions',[]).flatMap(c => c.recordIds || []));
             const records = Storage.get('focus_records',[]).filter(r =>
                 r.taskId && r.taskId === task.id && r.seconds > 0 && !used.has(r.id));

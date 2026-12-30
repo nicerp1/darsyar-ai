@@ -107,7 +107,9 @@ const App = (function () {
         const appLayout = document.getElementById('app-main-layout');
 
         if (!user) {
-            window.Coaching?.clear();roleMenu(false);
+            window.Coaching?.clear();
+            window.Pomodoro?.restore?.();
+            roleMenu(false);
             if (routeOwner) {
                 history.replaceState({...history.state, [routeKey]:null}, '');
                 currentView = 'dashboard';
@@ -125,6 +127,7 @@ const App = (function () {
             renderUserHeader();
             renderSidebarRolePermissions();
             routeOwner = user.username;
+            window.Pomodoro?.restore?.();
             const route = savedRoute();
             const openHall = location.hash === '#study-rooms';
             if (openHall) history.replaceState(history.state, '', location.pathname + location.search);

@@ -196,3 +196,8 @@
     .stx-icon:hover { transform: scale(1.06); }
 }
 @media (prefers-reduced-motion: reduce) { .stx *, .stx *::before, .stx *::after { animation: none !important; transition-duration: .01ms !important; } }
+
+.stx .study-log {grid-column:1/-1;color:var(--m-ink);padding:1em;border-radius:1.2em;background:var(--m-card);overflow-wrap:anywhere}
+.stx .study-log summary {cursor:pointer;font-weight:700;line-height:2}
+.stx .study-log li {padding-block:.8em;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.stx .study-log button {color:var(--m-accent);background:transparent;border:0;padding:1em;font-weight:700}

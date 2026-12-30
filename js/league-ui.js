@@ -38,7 +38,7 @@
                     <form class="lgx-add" id="lgx-add" autocomplete="off"><input id="lgx-user" inputmode="text" autocapitalize="off" placeholder="نام کاربری دوست" aria-label="نام کاربری دوست"><button type="submit">${ico('person_add')}<span>افزودن</span></button></form>
                     <div id="lgx-requests"></div><div id="lgx-friends" class="lgx-friends"></div></section>
                 <section class="lg-box" data-pane="settings"><header><div><h3>پروفایل لیگ</h3><p>اطلاعات پروفایل دانش‌آموزی</p></div></header>
-                    <label class="lgx-switch"><span><strong>شرکت در لیگ</strong><small>وقتی مطالعهٔ این ماهت از ۳۰ دقیقه بگذره، نام، آواتار و زمان مطالعه‌ات در جدول نمایش داده می‌شه. با خاموش کردن و ذخیره، از جدول خارج می‌شی.</small></span><input id="lgx-visible" type="checkbox" checked><i aria-hidden="true"></i></label>
+                    <label class="lgx-switch"><span><strong>شرکت در لیگ</strong><small>فقط زمان تایمر فردی و اتاق‌ها امتیاز دارد. وقتی مطالعهٔ این ماهت از ۳۰ دقیقه بگذره، نام، آواتار و زمان مطالعه‌ات در جدول نمایش داده می‌شه. با خاموش کردن و ذخیره، از جدول خارج می‌شی.</small></span><input id="lgx-visible" type="checkbox" checked><i aria-hidden="true"></i></label>
                     <label class="lgx-switch"><span><strong>نمایش پایه تحصیلی</strong><small>شماره تماس و ایمیل هرگز نمایش داده نمی‌شود</small></span><input id="lgx-grade" type="checkbox"><i aria-hidden="true"></i></label>
                     <label class="lgx-field"><span>معرفی کوتاه</span><textarea id="lgx-bio" maxlength="120" rows="2" placeholder="مثلاً: دانش‌آموز تجربی و علاقه‌مند به زیست"></textarea><small id="lgx-bio-n">۰ / ۱۲۰</small></label>
                     <button type="button" class="lgx-save" data-act="save">${ico('check')}ذخیره تنظیمات</button></section>
@@ -71,7 +71,7 @@
         const pct=Math.min(100,Math.max(0,100*(xp-T[level-1])/(T[level]-T[level-1])));
         const month=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric',timeZone:'Asia/Tehran'}).format(new Date());
         const gap=ahead?ahead.seasonPoints-me.seasonPoints+1:0;
-        const message=!model?'':!me?(model.settings?.leagueVisible===false?'شرکت در لیگ خاموشه.':'برای ورود به جدول، مجموع مطالعهٔ این ماهت باید بیشتر از ۳۰ دقیقه باشه.'):
+        const message=!model?'':!me?(model.settings?.leagueVisible===false?'شرکت در لیگ خاموشه.':'برای ورود به جدول، مجموع زمان تایمر فردی و اتاق‌ها در این ماه باید بیشتر از ۳۰ دقیقه باشه.'):
             rank===1?'صدر جدول در اختیار توست':duration(gap)+' تا سبقت از '+esc(ahead?.name);
         $('#lgx-hero').innerHTML=`<div class="lg-season"><span>${month}</span> · ${model?pd(list.length)+' شرکت‌کننده':'لیگ روند'}</div>
             <h2>لیگ مطالعه</h2>
