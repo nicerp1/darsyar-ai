@@ -103,6 +103,7 @@ const App = (function () {
     function checkAuthAndRender() {
         const user = Storage.getCurrentUser();
         ProfileStudio.restoreAppearance(user);
+        window.RavandPhone?.prompt(user);
         const authView = document.getElementById('auth-view');
         const appLayout = document.getElementById('app-main-layout');
 

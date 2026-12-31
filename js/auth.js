@@ -9,6 +9,7 @@ const Auth = (function () {
 
     function init() {
         currentTab = 'login';
+        registerDraft = {accountType:'student',name:'',grade:'دوازدهم تجربی',ageGroup:'adult',legalAccepted:false,parentalConsent:false};
         registerStep = 1;
         let seen = false;
         try { seen = !!localStorage.getItem('ravand.tour.v1'); } catch {}
@@ -99,7 +100,7 @@ const Auth = (function () {
         if (!authContainer) return;
 
         const heading = currentTab === 'login' ? 'ورود به روند' : (registerStep === 1 ? 'حساب تازه بساز' : registerStep === 2 ? 'حریم خصوصی و رضایت' : 'راه ورودت را بساز');
-        const intro = currentTab === 'login' ? 'به برنامهٔ درسی، تایمر تمرکز و گزارش مطالعه‌ات دسترسی پیدا کن.' : (registerStep === 1 ? 'نوع حساب را انتخاب کن و رایگان از روند استفاده کن.' : registerStep === 2 ? 'این موارد برای امن و شفاف بودن تجربه ضروری‌اند.' : 'یک نام کاربری و رمز امن انتخاب کن.');
+        const intro = currentTab === 'login' ? 'به برنامهٔ درسی، تایمر تمرکز و گزارش مطالعه‌ات دسترسی پیدا کن.' : (registerStep === 1 ? 'با شماره موبایلت رایگان ثبت‌نام کن.' : registerStep === 2 ? 'این موارد برای امن و شفاف بودن تجربه ضروری‌اند.' : 'شماره‌ات رو تأیید کن و برای ورود بدون پیامک هم رمز بساز.');
         authContainer.innerHTML = `
             <main class="auth-shell rv-clay" data-tab="${currentTab}">
                 <section class="auth-story" aria-label="درباره روند">
@@ -124,6 +125,7 @@ const Auth = (function () {
                                 <label class="auth-role-option ${registerDraft.accountType === 'student' ? 'active' : ''}"><input type="radio" name="auth-account-type" value="student" ${registerDraft.accountType === 'student' ? 'checked' : ''} onchange="Auth.updateRoleFields()"><span class="material-symbols-outlined" aria-hidden="true">school</span><span><strong>دانش‌آموز</strong><small>برنامه و گزارش مطالعه</small></span></label>
                                 <label class="auth-role-option ${registerDraft.accountType === 'advisor' ? 'active' : ''}"><input type="radio" name="auth-account-type" value="advisor" ${registerDraft.accountType === 'advisor' ? 'checked' : ''} onchange="Auth.updateRoleFields()"><span class="material-symbols-outlined" aria-hidden="true">support_agent</span><span><strong>مشاور</strong><small>مدیریت دانش‌آموزان</small></span></label>
                             </fieldset>
+                            <label class="rv-new-phone">شماره موبایل<input id="rv-signup-phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" required maxlength="18" placeholder="0912 345 6789" value="${escapeHtml(registerDraft.phone||'')}"></label>
                             <div class="form-group"><label class="form-label" for="auth-name">نام و نام خانوادگی</label><input type="text" id="auth-name" class="form-control" value="${escapeHtml(registerDraft.name)}" placeholder="مثلاً علی رضایی" autocomplete="name" required></div>
                             <div id="auth-grade-group" class="form-group"><label id="auth-grade-label" class="form-label" for="auth-grade">رشته و مقطع تحصیلی</label><select id="auth-grade" class="form-control"><option>دوازدهم تجربی</option><option>دوازدهم ریاضی</option><option>دوازدهم انسانی</option><option>دانشجوی کارشناسی</option><option>پایه‌های دهم و یازدهم</option><option>سایر مقاطع</option></select></div>
                             <button type="submit" class="auth-primary-button">ادامه <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span></button>
@@ -154,6 +156,7 @@ const Auth = (function () {
                     <p class="auth-legal-note">با ادامه، استفاده از روند تابع <a href="privacy.html" target="_blank" rel="noopener">قوانین و حریم خصوصی</a> است.</p>
                 </section>
             </main>`;
+        if(currentTab==='login'||registerStep===3)RavandPhone.mount(authContainer.querySelector('#auth-form'),currentTab==='login'?'login':'signup',{phone:currentTab==='login'?'':registerDraft.phone,draft:registerDraft});
         for (const icon of authContainer.querySelectorAll('.material-symbols-outlined')) {
             icon.className = 'rv-symbol';
             icon.innerHTML = entryIcon(icon.textContent);
@@ -188,7 +191,9 @@ const Auth = (function () {
                 if (typeof Utils !== 'undefined') Utils.showToast('نام و نام خانوادگی را وارد کنید.', 'warning');
                 return;
             }
-            registerDraft = {
+            const phone=RavandPhone.number(document.getElementById('rv-signup-phone').value);
+            if(!/^09\d{9}$/.test(phone))return Utils.showToast('شماره موبایل معتبر وارد کن.','warning');
+            registerDraft = {phone,
                 accountType: document.querySelector('input[name="auth-account-type"]:checked')?.value || 'student',
                 name,
                 grade: document.getElementById('auth-grade')?.value || 'سایر مقاطع', ageGroup: registerDraft.ageGroup, legalAccepted: registerDraft.legalAccepted, parentalConsent: registerDraft.parentalConsent

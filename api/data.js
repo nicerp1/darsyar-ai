@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
         if (!key || key.length > 80) return res.status(400).json({ error: 'کلید داده معتبر نیست.' });
         if(key.startsWith('im_'))return res.status(403).json({error:'پیام‌ها فقط از مسیر امن پیام‌رسان قابل تغییر هستند.'});
         if (/^(notice_|news_|read_)/.test(key) || ['task_completions','study_history','room_study_history','personal_timer','focus_records'].includes(key)) return res.status(403).json({error:'این داده فقط از مسیر اختصاصی قابل تغییر است.'});
-        if (['advisor_chat', 'admin_note', 'chat_reports', 'chat_blocked', 'legal_consent', 'account_type', 'linked_students', 'social_profile', 'friends', 'friend_requests', 'league_points'].includes(key)) return res.status(403).json({ error: 'این داده فقط از مسیر امن اختصاصی قابل تغییر است.' });
+        if (['phone','advisor_chat', 'admin_note', 'chat_reports', 'chat_blocked', 'legal_consent', 'account_type', 'linked_students', 'social_profile', 'friends', 'friend_requests', 'league_points'].includes(key)) return res.status(403).json({ error: 'این داده فقط از مسیر امن اختصاصی قابل تغییر است.' });
         if (req.method === 'DELETE') await db(`app_data?username=eq.${encodeURIComponent(user.username)}&key=eq.${encodeURIComponent(key)}`, { method: 'DELETE' });
         else if (req.method === 'POST') await db('app_data?on_conflict=username,key', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: JSON.stringify({ username: user.username, key, value: req.body.value, updated_at: new Date().toISOString() }) });
         else return res.status(405).json({ error: 'Method not allowed' });

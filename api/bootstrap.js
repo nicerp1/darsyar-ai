@@ -9,6 +9,7 @@ module.exports = async (req, res) => {
         const rooms = require('../lib/study-rooms');
         Object.assign(data,require('../lib/study-ledger').project(data,await rooms.settleMember(user.username)));
         const decorated = await decorateUser(user);
+        decorated.phoneVerified=Boolean((await require('../lib/phone-auth').verified(user.username))?.verifiedAt);
         if (decorated.accountType === 'student') decorated.advisor = await findStudentAdvisor(user.username);
         const users = ['admin', 'advisor'].includes(decorated.accountType) ? await listManagedStudents(user) : undefined;
         res.status(200).json({ user: decorated, data, users });
