@@ -6,6 +6,12 @@ module.exports = async (req, res) => {
     try {
         const actor = await getSession(req);
         if (!actor) return res.status(401).json({ error: 'ابتدا وارد حساب شوید.' });
+        if (req.method === 'POST' && req.body?.action === 'revokeOthers') {
+            const token = require('./_supabase').parseCookies(req).studymate_session;
+            if (actor.username !== req.body.expectedUser || req.headers['sec-fetch-site']==='cross-site' || !/^application\/json\b/i.test(req.headers['content-type']||'')) return res.status(403).json({error:'درخواست نامعتبر'});
+            await db('sessions?username=eq.'+encodeURIComponent(actor.username)+'&token=neq.'+encodeURIComponent(token),{method:'DELETE'});
+            return res.status(200).json({ok:true});
+        }
         if (req.method === 'DELETE') {
             if (actor.username === 'kiankaki') return res.status(403).json({ error: 'حساب مدیر اصلی از داخل برنامه قابل حذف نیست.' });
             const confirmation = String(req.body?.confirmation || '').trim().toLowerCase();

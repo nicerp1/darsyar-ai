@@ -10,7 +10,7 @@ window.RavandPhone=(()=>{
         return out;
     }
     function mount(form,purpose,{phone='',username='',draft}={}){
-        const login=purpose==='login',signup=purpose==='signup',link=purpose==='link';
+        const login=purpose==='login',signup=purpose==='signup',link=purpose==='link'||purpose==='change';
         const submit=form.querySelector('[type=submit]');
         const pass=form.querySelectorAll('.auth-field,.rv-recovery');
         const original=form.onsubmit;
@@ -46,7 +46,7 @@ window.RavandPhone=(()=>{
             if(!/^09\d{9}$/.test(n)){status('شماره موبایل رو با ۰۹ وارد کن.',true);mobile.focus();return}
             mobile.value=n;mobile.readOnly=true;
             try{
-                const r=await post('auth',{action:'send-code',phone:n,purpose,expectedUser:username});
+                const r=await post('auth',{action:'send-code',phone:n,purpose,expectedUser:username,currentPassword:form.elements.currentPassword?.value});
                 if(!form.isConnected)return;
                 challenge=r.challenge;verify.hidden=false;pin.disabled=false;pin.value='';pin.focus();
                 status('کد شش‌رقمی پیامک شد. تا ۳ دقیقه فرصت داری.');
@@ -74,7 +74,7 @@ window.RavandPhone=(()=>{
                 if(!/^\d{6}$/.test(code)){status('کد شش‌رقمی رو کامل وارد کن.',true);return}
                 const proof={phone:mobile.value,code,challenge};
                 if(link){
-                    await post('auth',{...proof,action:'link',expectedUser:username});
+                    await post('auth',{...proof,action:purpose,expectedUser:username,currentPassword:form.elements.currentPassword?.value});
                     if(Storage.getCurrentUser()?.username===username)Storage.getCurrentUser().phoneVerified=true;
                     form.closest('dialog')?.close();
                     Utils.showToast('شماره‌ات تأیید شد. از این به بعد با موبایل هم می‌تونی وارد بشی.','success');

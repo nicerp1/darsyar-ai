@@ -44,6 +44,7 @@
     function roundedRect(ctx, x, y, w, h, radius) {
         ctx.beginPath(); ctx.moveTo(x + radius, y); ctx.arcTo(x + w, y, x + w, y + h, radius); ctx.arcTo(x + w, y + h, x, y + h, radius); ctx.arcTo(x, y + h, x, y, radius); ctx.arcTo(x, y, x + w, y, radius); ctx.closePath();
     }
+    let mascot;
     function draw() {
         const P = PALETTES[palette], c = canvas.getContext('2d'), font = getComputedStyle(document.body).fontFamily || 'sans-serif';
         const text = (s, x, y, size, weight, color, align = 'center') => { c.font = `${weight} ${size}px ${font}`; c.fillStyle = color; c.textAlign = align; c.direction = 'rtl'; c.fillText(String(s), x, y); };
@@ -55,6 +56,15 @@
         roundedRect(c, 80, 96, 180, 64, 32); c.fillStyle = '#ffffff1f'; c.fill(); text('روند', 170, 142, 34, 800, P.ink);
         const f = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long' });
         text(`${f.format(data.days[0].d)} تا ${f.format(data.days[6].d)}`, W - 80, 142, 32, 600, P.ink + 'cc', 'right');
+        if (!mascot) {
+            mascot = new Image();
+            mascot.onload = () => { if (canvas && overlay?.classList.contains('on')) draw(); };
+            mascot.src = '/images/avatars/clay-4.webp';
+        }
+        if (mascot.complete && mascot.naturalWidth) {
+            c.save(); c.beginPath(); c.arc(540,172,79,0,Math.PI*2); c.clip();
+            c.drawImage(mascot,461,93,158,158); c.restore();
+        }
         text('هفته‌ی مطالعه‌ی من', W / 2, 330, 58, 800, P.ink); text(data.name, W / 2, 410, 40, 600, P.ink + 'bb');
         glow = c.createRadialGradient(W / 2, 700, 0, W / 2, 700, 420); glow.addColorStop(0, P.accent + '33'); glow.addColorStop(1, P.accent + '00'); c.fillStyle = glow; c.fillRect(0, 380, W, 640);
         text(num(data.total), W / 2, 760, 260, 800, P.ink); text('ساعت مطالعه در ۷ روز', W / 2, 850, 48, 700, P.accent);

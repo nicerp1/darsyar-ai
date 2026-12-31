@@ -109,3 +109,30 @@ button.pf-row:active { background: var(--m-raised); }
 html[data-motion="off"] .pf *, html[data-motion="off"] .pf-sheet { animation: none !important; transition-duration: .01ms !important; }
 
 .pf-close:focus:not(:focus-visible), .pf-sheet :focus:not(:focus-visible) { outline: none; }
+
+/* Profile and settings */
+#view-profile .pf-banner { position:relative; border:0; border-radius:24px; overflow:hidden; aspect-ratio:4/1; width:100%; background:radial-gradient(circle at 16% 100%,#ffbf78 0 12%,transparent 12.4%),radial-gradient(circle at 29% 20%,#aebcff 0 6%,transparent 6.4%),linear-gradient(120deg,#535bd8,#9274ec);cursor:pointer }
+.pf-banner img,.pf-cover-preview {width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.pf-banner span {position:absolute;inset: auto 14px 12px auto; background:#1619389e;color:white;padding:6px 12px;border-radius:18px;font:inherit;font-size:12px}
+.pf-body .pf-cover-preview {position:static;height:auto;border-radius:16px}
+#view-profile .pf-hero {margin-top:-28px;position:relative;margin-inline:12px}
+#view-profile .pf-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+#view-profile .pf-stats span {font-size:11px;white-space:normal}
+.pf-summary {text-align:center;line-height:1.9;font-size:14px;overflow-wrap:anywhere}
+.pf-summary b {display:block;color:var(--m-muted);font-size:13px}
+#view-profile .pf-back {background:none;border:0;justify-self:start;font:inherit;cursor:pointer;color:var(--m-accent);padding:8px 0}
+.pf-title {font-size:22px;margin:0}
+#view-profile .pf-group a {text-decoration:none}
+#pf-sheet .pf-body .pf-check {display:flex;flex-direction:row;align-items:center;gap:12px;min-height:42px;cursor:pointer}
+#pf-sheet .pf-body .pf-check input {width:21px;height:21px;accent-color:var(--m-accent)}
+#pf-sheet .rv-phone {margin:0 20px}
+#pf-sheet .pf-body {max-height:60dvh;overflow:auto}
+html[data-pf-accent="1"] {--personal-color:#286ae2}
+html[data-pf-accent="2"] {--personal-color:#8053cf}
+html[data-pf-accent="3"] {--personal-color:#087960}
+html[data-pf-accent]:not([data-pf-accent=""]) :is(#app-main-layout,#view-profile,.pf-sheet,.pf-group,.view) {--m-accent:var(--personal-color)!important;--m-on-accent:white!important;--primary:var(--personal-color)!important}
+html.pf-large #app-main-layout :is(p,label,button,input,select,.pf-text strong,li) {font-size:max(1.05rem,16px)}
+@media(prefers-reduced-motion:no-preference){
+html:not([data-motion="off"]) #view-profile .pf {animation:pf-arrive .23s ease-out}
+@keyframes pf-arrive {from {opacity:0; transform:translateY(6px)}}
+}

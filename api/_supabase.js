@@ -74,4 +74,4 @@ async function findStudentAdvisor(username) {
     const profile = (await db(`profiles?username=eq.${encodeURIComponent(match.username)}&select=username,name,avatar`))[0];
     return profile ? { username: profile.username, name: profile.name, avatar: profile.avatar } : null;
 }
-module.exports = { db, hashPassword, verifyPassword, getSession, publicUser, getDataValue, getAccountType, getLinkedStudents, canManageStudent, decorateUser, listManagedStudents, findStudentAdvisor, crypto };
+module.exports = { parseCookies, db, hashPassword, verifyPassword, getSession, publicUser, getDataValue, getAccountType, getLinkedStudents, canManageStudent, decorateUser, listManagedStudents, findStudentAdvisor, crypto };

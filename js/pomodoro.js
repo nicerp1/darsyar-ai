@@ -3,6 +3,7 @@
  */
 
 const Pomodoro = (function () {
+    let autoCycle = true;
     let timerState = 'idle'; // 'running', 'paused', 'idle'
     let currentMode = 'work'; // 'work', 'shortBreak', 'longBreak'
     let timeLeft = 40 * 60;
@@ -55,6 +56,7 @@ const Pomodoro = (function () {
                 if(!event&&timerState==='paused'&&p?.running&&p.id===session)return;
                 session=p?.id||null;
                 if(p?.running&&event?.type!=='pause'&&(!event||timerState!=='paused')){
+                    autoCycle=p.auto!==false;
                     currentTaskName=p.subject;
                     currentTaskId=p.taskId;
                     currentMode=p.mode;
@@ -201,6 +203,14 @@ const Pomodoro = (function () {
             currentMode=currentMode==='work'?'shortBreak':'work';
             loadSettings();
             timeLeft=totalDuration;
+            if(!autoCycle){
+                if(owner && currentMode==='work')sync({type:'tick',id:session});
+                clearClock();
+                document.querySelectorAll('.pomo-tab-btn').forEach(btn=>btn.classList.toggle('active',btn.id==='pomo-tab-'+currentMode));
+                updateDisplay();updateControlButtons();renderStats();
+                if(Storage.getSettings().soundEnabled!==false)Utils.playSound('timerEnd');
+                return;
+            }
             timerEndsAt+=totalDuration*1000;
             changed=true;
         }
@@ -213,7 +223,7 @@ const Pomodoro = (function () {
             updateControlButtons();
             renderStats();
             if(typeof Utils!=='undefined'){
-                if(!window.DarsyarPlatform?.native)Utils.playSound('timerEnd');
+                if(Storage.getSettings().soundEnabled!==false&&!window.DarsyarPlatform?.native)Utils.playSound('timerEnd');
                 Utils.showToast(currentMode==='work'?'دور بعدی مطالعه شروع شد.':'مطالعه ثبت شد؛ وقت استراحته!','success');
             }
         }
@@ -282,7 +292,8 @@ const Pomodoro = (function () {
         if(owner){
             const previous=session,settings=Storage.getSettings();
             session=crypto.randomUUID();
-            sync({type:'start',previous,id:session,seconds:timeLeft,mode:currentMode,
+            autoCycle=settings.autoCycle!==false;
+            sync({type:'start',auto:autoCycle,previous,id:session,seconds:timeLeft,mode:currentMode,
                 work:(settings.pomodoroWork||40)*60,rest:(settings.pomodoroShortBreak||10)*60,taskId:currentTaskId,subject:currentTaskName});
             arm();
             return;

@@ -20,19 +20,21 @@ module.exports = async (req, res) => {
         }
         if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
         const { action, username: rawUsername, password, name, grade, accountType: rawAccountType, ageGroup, legalAccepted, parentalConsent } = req.body || {};
-        if(action==='send-code'||action==='link'){
+        if(action==='send-code'||action==='link'||action==='change'){
             otp.guard(req,res);
             if(action==='send-code')return res.status(200).json(await otp.send(req));
-            const {phone,user}=await otp.consume(req,'link');
-            await otp.attach(user,phone);
+            const {phone,user}=await otp.consume(req,action);
+            if(action==='change')await otp.change(user,phone);
+            else await otp.attach(user,phone);
             return res.status(200).json({ok:true});
         }
         let username = String(rawUsername || '').trim().toLowerCase();
         const sms=action==='sms';
         if(sms || action==='register')otp.guard(req,res);
         if(sms){
-            const {phone}=await otp.consume(req,'login');
+            const {phone,user}=await otp.consume(req,'login');
             username=await otp.lookup(phone);
+            if(username && user!==username+':'+(await otp.verified(username))?.rev)otp.fail(409,'کد جدید بگیر.');
             if(!username)otp.fail(404,'این شماره هنوز به حسابی وصل نیست. اگر حساب داری با رمز وارد شو، وگرنه ثبت‌نام کن.');
         }else if(action==='login' && otp.normalizePhone(username) && !req.body.usernameOnly){
             const linked=await otp.lookup(otp.normalizePhone(username));

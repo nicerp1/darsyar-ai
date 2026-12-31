@@ -1,3 +1,4 @@
+window.RavandGrades = Object.freeze(['اول','دوم','سوم','چهارم','پنجم','ششم','هفتم','هشتم','نهم','دهم','یازدهم','دوازدهم','دانشجو','سایر']);
 /**
  * StudyMate Pro - Authentication & Access Management
  */
@@ -5,11 +6,11 @@
 const Auth = (function () {
     let currentTab = 'login';
     let registerStep = 1;
-    let registerDraft = { accountType: 'student', name: '', grade: 'دوازدهم تجربی', ageGroup: 'adult', legalAccepted: false, parentalConsent: false };
+    let registerDraft = { accountType: 'student', name: '', grade: 'دوازدهم', ageGroup: 'adult', legalAccepted: false, parentalConsent: false };
 
     function init() {
         currentTab = 'login';
-        registerDraft = {accountType:'student',name:'',grade:'دوازدهم تجربی',ageGroup:'adult',legalAccepted:false,parentalConsent:false};
+        registerDraft = {accountType:'student',name:'',grade:'دوازدهم',ageGroup:'adult',legalAccepted:false,parentalConsent:false};
         registerStep = 1;
         let seen = false;
         try { seen = !!localStorage.getItem('ravand.tour.v1'); } catch {}
@@ -127,7 +128,7 @@ const Auth = (function () {
                             </fieldset>
                             <label class="rv-new-phone">شماره موبایل<input id="rv-signup-phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" required maxlength="18" placeholder="0912 345 6789" value="${escapeHtml(registerDraft.phone||'')}"></label>
                             <div class="form-group"><label class="form-label" for="auth-name">نام و نام خانوادگی</label><input type="text" id="auth-name" class="form-control" value="${escapeHtml(registerDraft.name)}" placeholder="مثلاً علی رضایی" autocomplete="name" required></div>
-                            <div id="auth-grade-group" class="form-group"><label id="auth-grade-label" class="form-label" for="auth-grade">رشته و مقطع تحصیلی</label><select id="auth-grade" class="form-control"><option>دوازدهم تجربی</option><option>دوازدهم ریاضی</option><option>دوازدهم انسانی</option><option>دانشجوی کارشناسی</option><option>پایه‌های دهم و یازدهم</option><option>سایر مقاطع</option></select></div>
+                            <div id="auth-grade-group" class="form-group"><label id="auth-grade-label" class="form-label" for="auth-grade">مقطع تحصیلی</label><select id="auth-grade" class="form-control">${window.RavandGrades.map(g => `<option ${registerDraft.grade === g ? "selected" : ""}>${g}</option>`).join("")}</select></div>
                             <button type="submit" class="auth-primary-button">ادامه <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span></button>
                         ` : ''}
                         ${currentTab === 'register' && registerStep === 2 ? `<div class="auth-consent-fields">
@@ -156,6 +157,13 @@ const Auth = (function () {
                     <p class="auth-legal-note">با ادامه، استفاده از روند تابع <a href="privacy.html" target="_blank" rel="noopener">قوانین و حریم خصوصی</a> است.</p>
                 </section>
             </main>`;
+        if(currentTab!=='login' && registerStep===1) {
+            const role = authContainer.querySelector('input[name="auth-account-type"][value="'+registerDraft.accountType+'"]');
+            if(role)role.checked=true;
+            updateRoleFields();
+            const select = document.getElementById('auth-grade');
+            if(select && [...select.options].some(o=>o.value===registerDraft.grade))select.value=registerDraft.grade;
+        }
         if(currentTab==='login'||registerStep===3)RavandPhone.mount(authContainer.querySelector('#auth-form'),currentTab==='login'?'login':'signup',{phone:currentTab==='login'?'':registerDraft.phone,draft:registerDraft});
         for (const icon of authContainer.querySelectorAll('.material-symbols-outlined')) {
             icon.className = 'rv-symbol';
@@ -196,7 +204,7 @@ const Auth = (function () {
             registerDraft = {phone,
                 accountType: document.querySelector('input[name="auth-account-type"]:checked')?.value || 'student',
                 name,
-                grade: document.getElementById('auth-grade')?.value || 'سایر مقاطع', ageGroup: registerDraft.ageGroup, legalAccepted: registerDraft.legalAccepted, parentalConsent: registerDraft.parentalConsent
+                grade: document.getElementById('auth-grade')?.value || 'سایر', ageGroup: registerDraft.ageGroup, legalAccepted: registerDraft.legalAccepted, parentalConsent: registerDraft.parentalConsent
             };
         }
         if (step === 3 && registerStep === 2) {
@@ -216,9 +224,11 @@ const Auth = (function () {
         document.querySelectorAll('.auth-role-option').forEach(label => label.classList.toggle('active', label.querySelector('input')?.checked));
         const label = document.getElementById('auth-grade-label');
         const select = document.getElementById('auth-grade');
-        if (label) label.textContent = type === 'advisor' ? 'حوزه تخصص مشاوره' : 'رشته و مقطع تحصیلی';
+        if (label) label.textContent = type === 'advisor' ? 'حوزه تخصص مشاوره' : 'مقطع تحصیلی';
         if (select && type === 'advisor') select.innerHTML = '<option value="مشاور تحصیلی">مشاور تحصیلی</option><option value="مشاور کنکور">مشاور کنکور</option><option value="برنامه‌ریز درسی">برنامه‌ریز درسی</option><option value="مشاور دانشگاهی">مشاور دانشگاهی</option>';
-        else if (select) select.innerHTML = '<option value="دوازدهم تجربی">دوازدهم تجربی</option><option value="دوازدهم ریاضی">دوازدهم ریاضی</option><option value="دوازدهم انسانی">دوازدهم انسانی</option><option value="دانشجوی کارشناسی">دانشجوی کارشناسی</option><option value="پایه‌های دهم و یازدهم">پایه‌های دهم و یازدهم</option><option value="سایر مقاطع">سایر مقاطع</option>';
+        else if (select) {
+            select.replaceChildren(...window.RavandGrades.map(g => new Option(g, g, false, g === registerDraft.grade)));
+        }
     }
 
     function updateConsentFields() {

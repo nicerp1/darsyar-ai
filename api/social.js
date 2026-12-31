@@ -74,7 +74,7 @@ module.exports = async (req, res) => {
                 profiles.forEach(profile => { people[profile.username] = present(profile, socialByName.get(profile.username) || {}); });
             }
             const leaderboard = await monthlyBoard(actor,friends,req.query?.league==='study');
-            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: req.query?.league==='study' ? social.leagueParticipation !== false : social.leagueVisible === true, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
+            return res.status(200).json({ profile: present(actor, social), settings: { leagueVisible: req.query?.league==='study' ? social.leagueParticipation !== false : social.leagueVisible === true, showOnline: social.showOnline !== false, allowRequests: social.allowRequests !== false, showGrade: social.showGrade !== false, bio: String(social.bio || '') }, friends: friends.map(username => people[username]).filter(Boolean), requests: requests.map(username => people[username]).filter(Boolean), leaderboard, season: { title: 'لیگ ماهانه مطالعه', prize: null, verificationRequired: false } });
         }
         if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
         const action = String(req.body?.action || '');
@@ -90,7 +90,8 @@ module.exports = async (req, res) => {
             const current = await getData(actor.username, 'social_profile', {});
             // Participation is independent of the legacy public profile preference.
             const key=req.query?.league==='study'?'leagueParticipation':'leagueVisible';
-            const value = { ...current, ...(typeof req.body.leagueVisible==='boolean'?{[key]:req.body.leagueVisible}:{}), showGrade: req.body.showGrade !== false, bio: String(req.body.bio || '').trim().slice(0, 120), displayName: String(req.body.displayName || actor.name || actor.username).trim().slice(0, 40) };
+            const value = { ...current, ...(typeof req.body.leagueVisible==='boolean'?{[key]:req.body.leagueVisible}:{}), showGrade: (req.body.showGrade ?? current.showGrade) !== false, bio: String(req.body.bio ?? current.bio ?? '').trim().slice(0, 120), displayName: String(req.body.displayName || current.displayName || actor.name || actor.username).trim().slice(0, 40) };
+            for(const property of ['showOnline','allowRequests']) if(typeof req.body[property]==='boolean')value[property]=req.body[property];
             await putData(actor.username, 'social_profile', value);
             return res.status(200).json({ ok: true, settings: value });
         }
@@ -101,6 +102,7 @@ module.exports = async (req, res) => {
         const mine = unique(await getData(actor.username, 'friends', []));
         const theirs = unique(await getData(target, 'friends', []));
         if (action === 'request') {
+            if ((await getData(target,'social_profile',{})).allowRequests === false) return res.status(403).json({error:'این کاربر درخواست دوستی نمی‌پذیرد.'});
             if (mine.includes(target)) return res.status(409).json({ error: 'این دانش‌آموز در فهرست دوستان شماست.' });
             const pending = unique(await getData(target, 'friend_requests', []));
             if (!pending.includes(actor.username)) await putData(target, 'friend_requests', [...pending, actor.username]);

@@ -124,7 +124,7 @@
         if (button.dataset.act === 'report') return window.PlanLog?.open();
         if(button.dataset.act==='settings'){
             window.App.navigate('profile');
-            requestAnimationFrame(()=>document.querySelector('.pf-design')?.scrollIntoView({block:'center'}));
+            requestAnimationFrame(()=>window.ProfileStudio?.openSettings());
         }
     }
     document.addEventListener('dashboard:rendered', paint);
