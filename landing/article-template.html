@@ -1,19 +1,29 @@
 <!doctype html>
 <!-- ============================================================
-  قالب مقاله روند — نسخه v5 (بازطراحی ۳۱ دسامبر ۲۰۲۶)
+  قالب مقاله روند — نسخه v6 (بازطراحی ۱ ژانویه ۲۰۲۷)
   استفاده: این فایل را کپی کن، [PLACEHOLDER]ها را پر کن.
-  - عرض محتوا: .shell در reader.css = 1360px (v5)
+  - فونت: وزیرمتن (Google Fonts) — لینک فونت در head هست
+  - CSS: /landing/reader.css?v=6
+  - عرض محتوا: .shell در reader.css = 1280px؛ متن مقاله 780px
   - تامبنیل: 1200x675 در /landing/images/thumbs/thumb-[slug].webp
   - تصویر داخل مقاله: فقط اسکرین‌شات واقعی اپ (/landing/images/app/)
     یا تصویرسازی با مسکات؛ هرگز اسلاید ساخته‌شده که وانمود کند UI اپ است.
-  - هر مقاله: ۶ سؤال FAQ (متن + JSON-LD)، جعبه اعتماد، نوار پیشرفت،
-    فهرست (TOC)، حداقل ۳ لینک داخلی، زمان مطالعه در byline.
+  - هر مقاله: ۶ سؤال FAQ (متن + JSON-LD، کلمه‌به‌کلمه یکسان)،
+    جعبه اعتماد، نوار پیشرفت، فهرست (TOC)، حداقل ۳ لینک داخلی،
+    زمان مطالعه در byline، ۳ مقاله مرتبط (از لینک‌های داخل متن).
+  - کامپوننت‌های جدید v6:
+    .hero-eyebrow (برچسب دسته) | .callout.tip/.warn/.note (جعبه نکته)
+    .pull (نقل‌قول برجسته) | .key-points (نکات کلیدی با تیک)
+    .guide-steps (لیست قدم‌به‌قدم شماره‌دار) | .table-wrap (دور جدول)
+    .cta-band (باند دعوت) | .author-box | .related (مقاله‌های مرتبط)
+  - سئو: H1 یکی، H2 برای بخش‌ها، H3 برای زیربخش؛ JSON-LD شامل
+    Article + BreadcrumbList + FAQPage؛ og:image همان تامبنیل.
   ============================================================ -->
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#faf9f6">
+    <meta name="theme-color" content="#6d28d9">
     <title>[عنوان مقاله] | روند</title>
     <meta name="description" content="[توضیح ۱۵۰ کاراکتری؛ کلمه کلیدی اصلی در ۸۰ کاراکتر اول]">
     <meta name="keywords" content="[کلمه کلیدی اصلی],[مترادف با ی و بدون ی],[عبارت بلند]">
@@ -41,7 +51,10 @@
     { "@type": "FAQPage", "mainEntity": [ { "@type": "Question", "name": "[سؤال ۱]", "acceptedAnswer": { "@type": "Answer", "text": "[جواب ۱]" } } ] }
   ]
 }</script>
-    <link rel="stylesheet" href="/landing/reader.css?v=5">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/landing/reader.css?v=6">
     <script defer src="/landing/theme.js?v=1"></script>
     <script defer src="/site-feed.js" data-page="site:[slug]"></script>
 </head>
@@ -59,44 +72,74 @@
         </div>
     </header>
     <main class="shell guide-width article-width" id="main">
-        <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="/">روند</a> / <a href="/articles">مقاله‌ها</a> / [عنوان کوتاه]</nav>
+        <nav class="breadcrumb" aria-label="مسیر صفحه"><ol class="crumbs"><li><a href="/">روند</a></li><li><a href="/articles">مقاله‌ها</a></li><li aria-current="page">[عنوان کوتاه]</li></ol></nav>
         <article class="article">
             <header class="article-hero">
                 <div class="guide-intro-copy">
-                    <div class="byline">راهنمای روند <span>•</span> <time datetime="[YYYY-MM-DD]">[تاریخ فارسی]</time> <span>•</span> [N] دقیقه مطالعه</div>
+                    <p class="hero-eyebrow">[دسته: راهنمای مطالعه]</p>
+                    <div class="byline"><span class="author-dot" aria-hidden="true">ر</span><b>راهنمای روند</b><span class="sep">•</span><time datetime="[YYYY-MM-DD]">[تاریخ فارسی]</time><span class="sep">•</span> [N] دقیقه مطالعه</div>
                     <h1>[عنوان مقاله]</h1>
                     <p class="article-lead">[لید: درد مخاطب + وعده مقاله، ۲ تا ۳ جمله]</p>
-                    <a class="button primary" href="https://app.ravandstudy.ir/">[دکمه اقدام — رایگان] <span aria-hidden="true">↖</span></a>
+                    <div class="hero-cta"><a class="button primary" href="https://app.ravandstudy.ir/">[دکمه اقدام — رایگان]</a><a class="button ghost" href="/articles">همه مقاله‌ها</a></div>
                 </div>
                 <div class="mascot pose-1" aria-hidden="true"></div>
             </header>
             <figure class="article-hero-img"><img src="/landing/images/thumbs/thumb-[slug].webp" alt="" width="1200" height="675" fetchpriority="high"><figcaption>[زیرنویس تصویر شاخص]</figcaption></figure>
             <div class="article-body">
-                <div class="reading"><aside><nav aria-label="فهرست مقاله"><strong>در این مقاله</strong><a href="#[id]">[بخش ۱]</a><a href="#faq">پرسش‌های پرتکرار</a></nav></aside><div class="prose">
+                <div class="reading"><aside class="toc"><details class="toc-box" open><summary>در این مقاله</summary><nav aria-label="فهرست مقاله"><span class="toc-title">در این مقاله</span><a href="#[id]">[بخش ۱]</a><a href="#faq">پرسش‌های پرتکرار</a></nav></details></aside><div class="prose">
                 <!-- هر بخش: <section class="article-panel"><h2 id="...">…</h2><p>…</p></section> -->
+                <!-- نکته: <div class="callout tip"><span class="callout-label">نکته</span><p>…</p></div> (tip / warn / note) -->
+                <!-- مثال: <div class="example"><strong>مثال عملی:</strong> …</div> -->
+                <!-- نقل‌قول: <blockquote class="pull">…</blockquote> -->
+                <!-- نکات کلیدی: <div class="key-points"><h3>نکات کلیدی</h3><ul><li>…</li></ul></div> -->
+                <!-- قدم‌ها: <ol class="guide-steps"><li><strong>قدم ۱:</strong> …</li></ol> -->
+                <!-- جدول: <div class="table-wrap"><table class="article-table">…</table></div> -->
                 <!-- تصویر واقعی اپ: <figure class="article-figure"><img src="/landing/images/app/....png" alt="..." loading="lazy"><figcaption>…</figcaption></figure> -->
-                <!-- جدول: <table class="article-table">…</table> | نکته: <div class="example">…</div> -->
                 <aside class="trust-box" aria-label="درباره این مقاله"><span class="trust-mark" aria-hidden="true">✓</span><p><strong>این مقاله را تیم روند نوشته است.</strong> همه روش‌ها و نمونه‌ها بر اساس امکانات واقعی اپ روند و روش‌های شناخته‌شده مطالعه‌اند؛ هیچ آمار، رتبه یا تجربه ساختگی‌ای در آن نیست. اگر جایی از اپ تغییر کند، این مقاله هم به‌روز می‌شود. سؤالی داری؟ از <a href="/advisors">مشاور تحصیلی</a> یا <a href="/study-planner">برنامه‌ریز درسی روند</a> شروع کن.</p></aside>
                 <section class="article-panel">
                     <h2 id="faq">پرسش‌های پرتکرار</h2>
                     <div class="questions">
                         <details><summary>[سؤال]</summary><p>[جواب]</p></details>
                     </div>
-                    <p><a class="button primary" href="https://app.ravandstudy.ir/">[دکمه اقدام — رایگان]</a></p>
                 </section>
+                <div class="cta-band"><h2>همین امروز شروع کن</h2><p>رایگان؛ بدون نصب، مستقیم در مرورگر باز می‌شود.</p><a class="button primary" href="https://app.ravandstudy.ir/">[دکمه اقدام — رایگان]</a></div>
+                <p>مقاله‌های بیشتر را در <a href="/articles">مجله روند</a> ببین.</p>
             </div></div></div>
+            <div class="author-box"><img src="/icons/ravand-64.png" alt="لوگوی روند" width="60" height="60" loading="lazy"><div><div class="author-name">تیم روند</div><div class="author-role">نویسنده مجله روند</div><p>تیم روند مقاله‌ها را بر اساس امکانات واقعی اپ و روش‌های شناخته‌شده مطالعه می‌نویسد؛ بدون آمار و تجربه ساختگی.</p></div></div>
+            <section class="related" aria-label="مقاله‌های مرتبط"><h2>مقاله‌های مرتبط</h2><div class="card-grid">
+                <!-- ۳ کارت مقاله مرتبط: از لینک‌های داخل متن + تازه‌ترین‌ها؛ ساختار کارت مثل مجله -->
+                <a class="article-card" href="/[slug]"><div class="card-media"><img src="/landing/images/thumbs/thumb-[slug].webp" alt="تصویر مقاله [عنوان]" loading="lazy" width="1200" height="675"></div><div class="card-body"><span class="card-tag">راهنمای مطالعه ←</span><h2>[عنوان]</h2><p>[توضیح کوتاه]</p><div class="card-meta"><span>[N] دقیقه مطالعه</span><span>[تاریخ فارسی]</span></div></div></a>
+            </div></section>
             <nav class="pager" aria-label="ارتباط مقاله‌های قبلی و بعدی">
-                <a href="[prev]"><span>قبل‌تر: [عنوان قبلی]</span><strong>← راهنمای قبلی</strong></a>
-                <a class="next" href="[next]"><span>بعدی: [عنوان بعدی]</span><strong>[عنوان بعدی] →</strong></a>
+                <a href="[prev]"><span>مقاله قبلی</span><strong>← [عنوان قبلی]</strong></a>
+                <a class="next" href="[next]"><span>مقاله بعدی</span><strong>[عنوان بعدی] →</strong></a>
             </nav>
         </article>
     </main>
     <footer class="shell guide-width footer">
         <a class="brand" href="/" aria-label="روند، صفحهٔ اصلی"><img src="/icons/ravand-64.png" width="36" height="36" alt="لوگوی روند"><span>روند</span></a>
         <div><a href="/">صفحهٔ اصلی</a><a href="/study-planner">برنامه‌ریز درسی</a><a href="/pomodoro">تایمر پومودورو</a><a href="/advisors">پلتفرم مشاورهٔ تحصیلی</a><a href="/privacy.html">حریم خصوصی</a></div>
+        <p class="footer-note">روند — برنامه‌ریز درسی، اتاق مطالعه آنلاین و تایمر تمرکز؛ همه در یک اپ، بدون نصب.</p>
     </footer>
 <script>
-(function(){var b=document.getElementById('readProgressBar');if(!b)return;var on=function(){var h=document.documentElement,s=h.scrollTop,m=h.scrollHeight-h.clientHeight;b.style.width=(m>0?Math.min(100,s/m*100):0)+'%';};addEventListener('scroll',on,{passive:true});on();})();
+(function(){
+  /* نوار پیشرفت مطالعه */
+  var b=document.getElementById('readProgressBar');
+  var onProg=function(){if(!b)return;var h=document.documentElement,s=h.scrollTop,m=h.scrollHeight-h.clientHeight;b.style.width=(m>0?Math.min(100,s/m*100):0)+'%';};
+  addEventListener('scroll',onProg,{passive:true});onProg();
+  /* فهرست موبایل: پیش‌فرض بسته */
+  var toc=document.querySelector('.toc-box');
+  if(toc&&window.innerWidth<900){toc.removeAttribute('open');}
+  /* هایلایت بخش فعال در فهرست */
+  var links=Array.prototype.slice.call(document.querySelectorAll('.toc-box nav a'));
+  if(!('IntersectionObserver' in window)||!links.length)return;
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var obs=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){links.forEach(function(a){a.classList.remove('active');});
+      var a=map[e.target.id];if(a)a.classList.add('active');}
+  });},{rootMargin:'-15% 0px -70% 0px'});
+  document.querySelectorAll('.prose h2[id]').forEach(function(h){obs.observe(h);});
+})();
 </script>
 </body>
 </html>
